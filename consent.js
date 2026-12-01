@@ -1,7 +1,7 @@
 // Shared by the document and capture workers. The installation marker lives outside
 // the decision database so copying monitoring records cannot transfer consent.
 const Consent=(()=>{
-  const version='web-2026-12-01.4';
+  const version='web-2026-12-01.5';
   const notice=`메카이브는 메이플스토리 플레이를 기록하는 비공식 웹 도구입니다. 넥슨의 공식 승인을 받지 않았으며, 이용 중 제재 여부를 보장할 수 없습니다. 사용 전 게임 운영정책을 확인해 주세요.
 
 화면 공유와 분석
@@ -17,7 +17,7 @@ Chrome에서 직접 선택한 게임 창을 분석해 사냥 상태, 경험치, 
 계정과 캐릭터 정보를 조회할 때 넥슨 Open API를 호출합니다.
 
 동의 기록
-안내문 버전과 확인용 해시, 동의 여부와 시각을 이 브라우저에 저장합니다. 중요한 내용이 바뀌거나 동의 기록을 확인할 수 없으면 다시 동의를 요청합니다.`;
+이 PC에 동의 여부와 시각을 저장합니다.`;
   const message='이용 안내를 확인하고 동의한 뒤 시작해주세요.';
   const digest=async()=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
     new TextEncoder().encode(notice))),b=>b.toString(16).padStart(2,'0')).join('');
