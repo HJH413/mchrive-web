@@ -1,0 +1,133 @@
+import {accessAccountProfile as access, growthDomain as domain} from './account-store.js';
+import {kstDay} from './boss-ledger.js';
+import {journalKernels,midnight,readJournal} from './hunting-journal.js';
+import {journalRows} from './journal-store.js';
+export const shift=(day,n)=>new Date(Date.parse(day)+86400000*n).toISOString().slice(0,10);
+export const historyEnd=(now=Date.now())=>kstDay(now-26*3600000);
+export function identity(doc,target){
+  const [cid,aid,id]=target.split(':');
+  const connection=doc.rows.find(c=>c.id===cid);
+  const account=doc.catalogs[cid]?.accounts.find(a=>a.id===aid&&a.present);
+  for(const w of account?.worlds??[]){
+    const ledger=doc.ledgers.find(l=>l.active&&l.connection===cid&&l.account===aid&&l.world===w.name);
+    const c=w.characters.find(c=>c.id===id&&c.present);
+    if(ledger&&w.present&&connection&&c)return {key:connection.key,ocid:c.providerId,name:c.name,level:c.level,world:w.name,scope:[cid,aid,w.name].join(':')};
+  }
+  throw Error('등록된 월드의 조회 대상을 확인해주세요.');
+}
+export const who=target=>access(doc=>identity(doc,target));
+export function api(person,endpoint,params={}){
+  const query=new URLSearchParams(endpoint==='id'?params:{ocid:person.ocid,...params});
+  return nexonRead(endpoint+'?'+query,person.key,undefined,'growth/'+endpoint,true);
+}
+export function samePerson(doc,target,person){
+  const current=identity(doc,target);
+  if(current.key!==person.key||current.ocid!==person.ocid||current.scope!==person.scope)throw Error('조회 대상이 변경되었습니다.');
+}
+export function observation(day,p){
+  const level=p.character_level, exp=p.character_exp, raw=p.character_exp_rate, percent=Number(raw);
+  if(!Number.isInteger(level)||level<1||level>300||typeof exp!=='string'||!/^\d{1,80}$/.test(exp)||
+     typeof raw!=='string'||!raw.trim()||!Number.isFinite(percent)||percent<0||percent>100||p.date!=null&&p.date.slice?.(0,10)!==day)return null;
+  return {day,level,exp,percent};
+}
+export async function history(target){
+  const end=historyEnd(),first=shift(end,-30);
+  return access(doc=>({target,end,rows:Object.values(doc.growth?.history?.[target]??{}).filter(r=>r.day>=first&&r.day<=end).sort((a,b)=>a.day.localeCompare(b.day))}));
+}
+export async function fetchHistory(target,days,name){
+  const owner=await who(target);let person=owner,key=target;
+  if(name){
+    const {ocid}=await api(owner,'id',{character_name:name});
+    if(typeof ocid!=='string'||!ocid||ocid===owner.ocid)throw Error('기준 캐릭터 또는 닉네임을 확인해주세요.');
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ocid));
+    key='public:'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')+':daily';
+    person={...owner,ocid};
+  }
+  const {rows,end}=await history(key),known=new Set(rows.map(r=>r.day)),added={};let warning='',created;
+  for(let i=0;i<=days;i++){
+    const day=shift(end,-i);
+    if(created&&day<created)break;
+    if(known.has(day))continue;
+    try{
+      const p=await api(person,'character/basic',{date:day});
+      if(/^\d{4}-\d\d-\d\d/.test(p.character_date_create))created=p.character_date_create.slice(0,10);
+      const row=observation(day,p);if(row)added[day]=row;
+    }catch(e){warning=e.message;break;}
+  }
+  if(Object.keys(added).length)await access(doc=>{
+    samePerson(doc,target,owner);
+    const g=doc.growth??={},h=g.history??={};Object.assign(h[key]??={},added);
+  },true);
+  return {identity:key,warning};
+}
+let kernels;
+export async function hunting(day){
+  const start=midnight(day);
+  const [k,rows,characters]=await Promise.all([kernels??=journalKernels(),journalRows(start-60,start+86460),access(doc=>doc.ledgers.filter(l=>l.active).flatMap(l=>
+    (doc.catalogs[l.connection]?.accounts.find(a=>a.id===l.account)?.worlds.find(w=>w.name===l.world)?.characters??[]).flatMap(c=>{
+      const key=[l.connection,l.account,c.id].join(':');
+      const local=(l.characters??[]).find(r=>r.api_character_id===c.id||!r.api_character_id&&r.nickname===c.name);
+      return [{id:'api:'+c.id,targetKey:key},...(local?[{id:local.id,targetKey:key}]:[])];
+    })))]);
+  return {...readJournal(k.reader,rows,day),characters};
+}
+const attempted=new Map();
+let lastSweep=0;
+export async function dueGrowth(){
+  const now=Date.now(),age=now-lastSweep;
+  if(lastSweep&&age>=0&&age<300000&&kstDay(lastSweep)===kstDay(now))return;
+  lastSweep=now;
+  await dailyExperience();
+}
+export async function dailyExperience(){
+  if(!['normal','screen_stop'].includes(RuntimePolicy.mode()))return;
+  return navigator.locks.request('mchrive-growth-exp',async()=>{
+    const day=kstDay(),now=Date.now();
+    for(const [key,at] of attempted)if(now-at>=300000||!key.startsWith(day))attempted.delete(key);
+    const jobs=await access((doc,_,run)=>doc.rows.flatMap(c=>run('assigned_jobs',{cid:c.id,accounts:doc.catalogs[c.id]?.accounts??[],day,attempts:[...attempted.keys()].map(k=>k.slice(10))})));
+    const results=[];
+    for(const [target,ocid,world] of jobs){
+      attempted.set(day+target,now);
+      try{
+        const person=await who(target),r=observation(day,await api(person,'character/basic'));
+        if(r&&person.ocid===ocid&&person.world===world)results.push([target,ocid,world,{day,level:r.level,exp:r.exp}]);
+      }catch{/* Keep the previous observation and retry after the desktop cooldown. */}
+    }
+    if(results.length&&kstDay()===day)await access((doc,_,run)=>{
+      const updated=run('assigned_results',{document:{version:1,connections:doc.catalogs},results});
+      if(updated)doc.catalogs=updated.connections;
+    },true);
+  });
+}
+export async function assignments([cid,aid,world],ids){
+  const get=doc=>doc.catalogs[cid]?.accounts.find(a=>a.id===aid&&a.present)?.worlds.find(w=>w.name===world&&w.present)?.characters??[];
+  const desired=c=>c.present&&ids.includes(c.id)?world:null;
+  if(await access(doc=>get(doc).some(c=>(c.growthWorld??null)!==desired(c))))await access(doc=>{
+    for(const c of get(doc)){if(desired(c))c.growthWorld=world;else delete c.growthWorld;}
+  },true);
+  await dailyExperience();
+}
+export async function unionQuery(target,previous,artifact){
+  const person=await who(target),result={};let failed=false;
+  if(artifact){
+    for(const [op,endpoint] of [['artifact_summary','user/union'],['artifact','user/union-artifact']]){
+      try{Object.assign(result,await domain(op,await api(person,endpoint)));}catch{failed=true;}
+    }
+  }else{
+    try{const p=await api(person,'user/union');if(!Number.isInteger(p.union_level)||p.union_level<0||p.union_level>30000)throw Error();
+      Object.assign(result,{level:p.union_level,grade:p.union_grade??'',error:''});}catch{result.error='공식 유니온 레벨 조회 실패';}
+    try{Object.assign(result,await domain('champions',await api(person,'user/union-champion')),{championError:''});}catch{result.championError='유니온 챔피언 조회 실패';}
+    try{const p=(await api(person,'user/union-raider')).union_max_point;result.maxPoints=Number.isSafeInteger(p)&&p>=0?p:null;result.pointsRefreshFailed=false;}catch{result.pointsRefreshFailed=true;}
+    const day=kstDay(), time=new Date(Date.now()+32400000).toISOString().slice(11,16);
+    for(const date of [...(time>='09:30'?[day]:[]),shift(day,-1)]){
+      try{
+        const {ranking}=await api(person,'ranking/union',{date});
+        const r=ranking.find(r=>r.world_name===person.world&&r.character_name===person.name&&Number.isSafeInteger(r.union_power)&&r.union_power>=0);
+        result.powerError=r?'':'전투력 정보 없음';
+        if(r){result.power=r.union_power;result.powerDate=/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:null;break;}
+      }catch{result.powerError='유니온 전투력 조회 실패';}
+    }
+  }
+  await access(doc=>samePerson(doc,target,person));
+  return domain('union_result',{previous,result,same:true,artifact,failed});
+}

@@ -1,0 +1,256 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>메카이브 · 사냥 모니터링</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#e8edf0;color:#203545;font:16px system-ui,sans-serif}header{background:#263640;color:white;padding:20px max(5%,calc((100% - 880px)/2));font-weight:bold}small{color:#a8c5cf}main{max-width:880px;margin:36px auto;padding:0 18px}section{border:1px solid #b1c1ca;background:#fafbfc;border-radius:8px;padding:22px}button{border:0;background:#087f91;color:white;font:inherit;font-weight:600;border-radius:6px;padding:9px 18px;cursor:pointer}button:disabled{opacity:.55}dt{color:#536975}dd{margin:4px 0 16px}p{line-height:1.6}figure{margin:16px 0 0}.feed{position:relative}.feed video{display:block;width:100%;height:auto;background:#19232b}.feed canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}figcaption{padding:6px 0;color:#435663;font-size:.9rem}pre.notice{white-space:pre-wrap;font:inherit;line-height:1.65;overflow-wrap:anywhere}#consent-decline{background:#526572;margin-left:8px}#accounts{margin-bottom:18px}#accounts form,#account-actions{margin:12px 0}#accounts label{display:inline-block;margin:4px 8px 4px 0}#accounts select,#accounts input{max-width:100%;padding:5px}#api-maintenance{padding:12px;background:#fff2c4}#world-characters{margin:12px 0}.hunt-panel{margin:16px 0}.hunt-panel select,.hunt-panel input{max-width:100%}.hunt-panel details{margin-top:12px}
+#hunt-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.hunt-day{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;padding:5px 1px;font-size:.8rem;background:#e6eff1;color:#274453}.hunt-day[aria-pressed=true]{outline:2px solid #087f91}.hunt-day i{display:block;width:48%;background:#087f91;margin:4px auto}
+.hunt-track{height:14px;position:relative;background:repeating-linear-gradient(to right,#e6edef 0, #e6edef calc(25% - 1px),#92a9b1 25%)}.hunt-track i{position:absolute;height:100%;background:#087f91;min-width:1px}.hunt-axis{display:flex;justify-content:space-between;font-size:.75rem}.hunt-panel label{display:inline-block;margin:4px}.hunt-panel img{max-width:150px;vertical-align:middle}.hunt-panel h3{margin-top:20px}
+@media(max-width:500px){.hunt-panel{padding:14px}.hunt-day{font-size:.7rem}}
+.alert-panel{margin:16px 0}.alert-panel label{display:inline-flex;align-items:center;gap:.3rem;margin:4px;flex-wrap:wrap}
+.alert-panel input,.alert-panel select{max-width:100%;padding:4px}.alert-panel input[type=number]{width:6.2em}
+.alert-panel button{margin:3px;padding:6px 11px}.alert-panel details{margin-top:10px}.alert-panel ul{padding-left:1.2rem}
+#alert-stack{position:fixed;right:12px;bottom:12px;width:min(330px,92vw);z-index:20;display:grid;gap:8px;pointer-events:none}
+.alert-card{display:flex;align-items:center;justify-content:space-between;pointer-events:auto;background:#27353d;color:white;
+border:1px solid #65818d;border-radius:9px;padding:10px 14px;font-size:1.1rem}.alert-card button{background:transparent;color:white;font-size:1.25rem;padding:4px 10px}
+.alert-life{display:none}
+.alert-window{color-scheme:dark;height:100dvh;display:grid;grid-template: auto minmax(0,1fr) / minmax(0,1fr);overflow:hidden;background:#19252c;color:#edf6f7;font:500 13px/1.35 system-ui,sans-serif}
+.alert-window header{grid-column:1/-1;display:flex;align-items:center;gap:7px;padding:5px 12px;border-bottom:1px solid #32434a;background:#1d2b32;color:#adc5ca;font-size:11px;font-weight:600}
+.alert-window header img{width:18px;height:18px}
+.alert-window .alert-content{margin:0;min-width:0;padding:0;border:0;border-radius:0;background:#152127;overflow-y:auto;scrollbar-width:thin}
+.alert-window #alert-stack{position:static;display:flex;flex-direction:column;min-height:100%;width:100%;gap:0}
+.alert-window .alert-card{position:relative;flex:1;gap:10px;min-width:0;padding:6px 12px 9px;border:0;border-inline-start:5px solid #ffda85;border-radius:0;background:#583b17;color:#fff5dd;font-size:clamp(14px,3.8vw,21px);font-weight:700;line-height:1.15}
+.alert-window .alert-card img{flex:none;width:clamp(20px,16vh,32px);height:auto}
+.alert-window .alert-card span{overflow-wrap:anywhere}
+.alert-window .alert-card button{margin-left:auto;padding:1px 6px;color:#ffebbc}
+.alert-window .alert-card button:hover{background:#795424}
+.alert-window .alert-card button:focus-visible{outline:2px solid #ffda85;outline-offset:1px}
+.alert-window .alert-card:has(+.alert-card){border-bottom:1px solid #152127}
+.alert-window .alert-life:not([hidden]){display:block;position:absolute;bottom:0;inset-inline:0;width:100%;height:4px;border:0;appearance:none;overflow:hidden}
+.alert-life::-webkit-progress-bar{background:#342511}
+.alert-life::-webkit-progress-value{background:#ffda85;transition:width .2s linear}
+.alert-window .alert-card[data-key="asset-reading"]{--alert-enter:#2b655b;--alert-surface:#234a42;background:var(--alert-surface);border-inline-start-color:#70d4c3;color:#edfff9}
+.alert-card[data-key="asset-reading"] .alert-life::-webkit-progress-bar{background:#193831}
+.alert-card[data-key="asset-reading"] .alert-life::-webkit-progress-value{background:#70d4c3}
+.alert-window .alert-idle{display:flex;align-items:center;gap:6px;font-size:13px;color:#d5e2e4}
+.alert-window .alert-empty{display:flex;min-height:100%;align-items:center;justify-content:center;gap:5px;color:#93a9ad;font-size:12px}
+.alert-idle::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#829299}
+.alert-window[data-hunting=running] .alert-idle::before{background:#70d4c3}
+.alert-window:is([data-hunting=paused],[data-hunting=boss]) .alert-idle::before{background:#dfb965}
+.alert-window #alert-stack:not(:empty)+.alert-empty,.alert-window #alert-stack:empty,.alert-window [hidden]{display:none}
+.alert-controls{display:flex;align-items:center;gap:5px;margin-inline-start:auto}
+.hunt-control,.boss-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:74px;padding:4px 9px;border:1px solid #49636a;background:#25383e;color:#dcebea;font-size:12px;white-space:nowrap}
+.hunt-control{inline-size:86px}
+.boss-control{inline-size:100px}
+.boss-control[aria-pressed=true]{background:#513d20;border-color:#dfb965;color:#ffdfa1}
+.hunt-glyph{position:relative;width:12px;height:12px;flex:none}
+.hunt-glyph::before,.hunt-glyph::after{content:'';position:absolute;top:1px;width:3px;height:10px;border-radius:1px;background:currentColor}
+.hunt-glyph::before{left:2px}.hunt-glyph::after{right:2px}
+.alert-window[data-hunting=paused] .hunt-glyph::before{left:2px;top:0;width:0;height:0;background:transparent;border-radius:0;border-left:9px solid currentColor;border-block:6px solid transparent}
+.alert-window[data-hunting=paused] .hunt-glyph::after{display:none}
+.waiting-dots{display:inline-flex;gap:3px;align-items:center}
+.waiting-dots i{width:3px;height:3px;border-radius:50%;background:currentColor}
+@keyframes waiting-dot{0%,65%,100%{opacity:.3}30%{opacity:1}}
+@media (prefers-reduced-motion:no-preference){.waiting-dots i{animation:waiting-dot 1.5s ease-in-out infinite}.waiting-dots i:nth-child(2){animation-delay:.18s}.waiting-dots i:nth-child(3){animation-delay:.36s}}
+.hunt-control:hover,.boss-control:enabled:not([aria-pressed=true]):hover{background:#334a50}
+.hunt-control:focus-visible,.boss-control:focus-visible{outline:2px solid #70d4c3;outline-offset:2px}
+@keyframes alert-rise{from{background-color:var(--alert-enter,#795424);transform:translateY(3px)}to{background-color:var(--alert-surface,#583b17);transform:translateY(0)}}
+@media (prefers-reduced-motion:no-preference){.alert-window .alert-card{animation:alert-rise 180ms ease-out both}}
+@media (prefers-reduced-motion:reduce){.alert-life::-webkit-progress-value{transition:none}}
+#mvp-panel fieldset{min-width:0;display:grid;gap:10px;margin:12px 0;padding:12px}
+#mvp-panel label:not([hidden]){display:block}#mvp-panel input,#mvp-panel select{max-width:100%;padding:4px}
+#mvp-panel dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+#mvp-panel dd{text-align:right;margin:0;font-weight:600;overflow-wrap:anywhere}
+#main-menu{display:flex;flex-wrap:wrap;gap:4px 8px;background:#f5f8f9;border-block:1px solid #aebec5;padding:8px 0;position:sticky;top:0;z-index:5}
+#main-menu div{display:flex;gap:2px;flex-wrap:wrap}#main-menu button{background:transparent;color:#244859;font-weight:500;padding:6px 8px}
+#main-menu button[aria-current=location]{background:#d8eeef;box-shadow:inset 0 -2px #087f91}
+#monitoring [tabindex="-1"]{scroll-margin-top:var(--menu-height,80px)}
+#general-settings{margin:12px 0}#menu-order{max-width:24rem;padding:0;list-style:none}
+#menu-order li{display:flex;align-items:center;gap:6px;margin:5px 0}#menu-order li span{flex:1}#menu-order button{padding:4px 12px}
+#general-settings label{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+#capture-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px}#capture-controls p{margin:8px 0}
+@media(max-width:480px){#main-menu{position:static}}
+@font-face{font-family:MapleStory;src:url(./fonts/Maplestory%20Light.ttf)}body.tool-window{padding:14px;background:#e8ebed;color:#34434d;font-family:MapleStory,"Malgun Gothic",sans-serif}
+body.tool-window>:not(.tool-visible),body.tool-window #monitoring>:not(.tool-visible){display:none}
+body.tool-window .tool-path>:not(.tool-visible){display:none!important}body.tool-window #monitoring{margin:0;max-width:none;padding:0}body.tool-window section{background:#eeeeee}
+</style>
+<header>Mchrive <small>웹 <span id="web-version">3.0.0</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><p><a href="https://github.com/HJH413/Mchrive-Releases" target="_blank" rel="noopener noreferrer">공식 배포처</a></p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않고 종료</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
+<nav id="main-menu" aria-label="주 메뉴"></nav>
+<details id="general-settings"><summary>일반 설정</summary>
+<label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
+<p>화면 공유 시작·중지 단축키는 Alt+Shift+S입니다. 메카이브에 포커스가 있고 입력란 밖에 있을 때 사용할 수 있습니다.</p>
+<details><summary>성능 상세</summary><label><input type="checkbox" id="perf-enabled" checked> 분석 통계 표시</label>
+<label>목표 분석 FPS <input type="number" id="analysis-fps" min="5" max="60" step="1" placeholder="자동"></label>
+<p>자동은 초당 15프레임을 목표로 새 프레임을 분석합니다. 처리 시간은 화면 읽기와 작업자 응답을 포함합니다.</p><output id="perf-values">공유 대기</output></details>
+<details><summary>문제 제보용 진단 로그</summary>
+<label>문제 시각 (한국 시간) <input id="report-time" type="datetime-local" step="1"></label>
+<button id="report-read" type="button">앞뒤 5분 미리보기</button><pre class="notice" id="report-preview"></pre>
+<button id="report-save" type="button" disabled>미리 본 로그 저장</button><p>최근 7일의 고정 이벤트를 이 기기에 기록합니다. 저장한 파일은 직접 전달할 수 있습니다.</p></details>
+<p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
+<button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
+<details id="release-notes"><summary>웹 버전·패치노트</summary><p>웹 3.0.0 · EXE 백업 복원, 홈 플레이 달력, 사냥·자산·보스 기록과 육성 계산기를 지원합니다. 이번 버전에 진단 로그 저장, 성능 상세, 공유 중 백업과 선택형 시스템 알림을 추가했습니다. 푸터에서 전체 음량을 조절할 수 있고, 사냥 중 미니맵이 사라지면 알림을 표시합니다. 창고 감지는 모니터링과 함께 시작하며 판독한 창고·소지 메소를 표시합니다. 복원한 닉네임 이미지를 사냥 캐릭터 및 정령의 펜던트 조회에 사용합니다. 기록을 여는 동안 화면 가운데에 메카이브 로고를 표시합니다. 화면 크기는 브라우저의 확대·축소로 조절할 수 있습니다. 새 배포는 다음 접속이나 새로고침 때 적용됩니다.</p></details>
+<h2>상위 메뉴 순서</h2><ol id="menu-order"></ol><button id="menu-reset" type="button">기본 순서 복원</button>
+<p>탭을 닫으면 화면 공유가 종료됩니다. 다시 열면 홈에서 공유를 시작할 수 있습니다.</p></details>
+<details id="dev-panel" hidden><summary>개발자 테스트</summary>
+<label>장비 조회 캐릭터 <select id="dev-target"></select></label><button id="preset-read">장비 조회</button>
+<label>표시할 장비 <select id="dev-preset"></select></label><output id="dev-status"></output><div id="preset-result"></div>
+<label>알림 이벤트 <select id="dev-alert"></select></label><button id="dev-fire">토스트·음성 시험</button>
+<label>로컬 정책 모의 검사 <select id="dev-mode"><option value="normal">정상</option><option value="screen_stop">화면 감지만 중단</option><option value="all_stop">전체 중단</option></select></label><output id="dev-mode-status"></output>
+<details id="diagnostic-screen"><summary>감지 테스트 화면</summary><label><input id="diagnostic-outline" type="checkbox" checked> 감지 영역 표시</label><label><input type="checkbox" id="diagnostic-fit" checked> 창에 맞추기</label><label><input type="checkbox" id="diagnostic-info"> 캡처 정보</label><output id="diagnostic-details" style="white-space:pre-line" hidden></output><button id="diagnostic-save" disabled>원본 PNG 저장</button><div style="overflow:auto"><canvas id="diagnostic-frame" width="1" height="1" style="max-width:100%;height:auto"></canvas></div></details>
+<details id="diagnostic-logs"><summary>오류 로그</summary><label>기능 <select id="log-feature"><option value="">전체</option></select></label><label><input type="checkbox" id="log-pause"> 일시정지</label>
+<button id="log-test">테스트 로그</button><button id="log-clear">화면 지우기</button><pre id="log-list" class="notice" style="max-height:16rem;overflow:auto"></pre></details>
+<details id="ops-panel"><summary>공지·이벤트 편집</summary><label>운영 JSON 불러오기 <input id="ops-file" type="file" accept=".json"></label>
+<label>편집할 항목 <select id="ops-section"><option value="notices">공지</option><option value="events">심볼 이벤트</option></select></label>
+<textarea id="ops-json" aria-label="운영 JSON" rows="12" style="width:100%"></textarea><button id="ops-save">로컬 초안 저장</button><button id="ops-export">배포용 JSON 내보내기</button><output id="ops-status"></output></details></details>
+<details id="app-notices"><summary>앱 공지사항</summary><div id="notice-list"></div><button id="notice-ack" hidden>읽음 확인</button></details><div id="capture-controls"><p role="status" id="policy-status">운영 정책 확인 중</p><button id="toggle" disabled>화면 공유 시작</button><p role="status" id="status">저장소 여는 중</p></div><aside id="api-maintenance" role="status" hidden>넥슨 Open API 점검 중입니다. <a href="https://openapi.nexon.com/ko/support/notice/" target="_blank" rel="noopener noreferrer">넥슨 공지사항</a> <button type="button" id="api-dismiss" aria-label="점검 안내 닫기">닫기</button></aside>
+<details id="home-panel" open><summary>홈 · 플레이 달력</summary><p id="home-status" role="status"></p><iframe id="home-frame" title="홈 플레이 달력" style="border:0;width:100%;height:min(82vh,920px);min-height:300px"></iframe></details>
+<section class="hunt-panel"><h2>홈 · 일일 사냥 기록</h2><details><summary id="hunt-home"></summary><ul id="hunt-home-characters"></ul><a href="#journal-heading">선택일 사냥 일지 보기</a></details></section>
+<section id="accounts"><h2>계정 관리</h2>
+<label>API 연결 <select id="account-link"></select></label>
+<form id="account-form"><label>연결 이름 <input id="account-alias" maxlength="64" required></label>
+<label>API 키 <input id="account-key" type="password" autocomplete="off" placeholder="변경할 때만 입력"></label>
+<button type="submit">저장</button></form>
+<div id="account-actions" hidden><button id="account-sync">목록 갱신</button> <button id="account-delete">연결 삭제</button>
+<p id="account-result"></p><label>메이플ID <select id="account-game"></select></label>
+<label>관리할 월드 <select id="account-world"></select></label>
+<button id="world-register">월드 등록 완료</button><button id="world-unlink">월드 연동 해제</button>
+<fieldset id="world-characters"><legend>조회할 캐릭터</legend><div></div></fieldset></div>
+<p role="status" id="account-message"></p>
+<label>공통 조회 대상 <select id="account-target"></select></label> <button id="account-basic">기본 정보 조회</button>
+<p id="account-basic-result" role="status"></p></section><section id="hunting-screen"><h2>사냥 상태</h2><p>공유할 메이플 창을 선택하세요. 화면은 이 브라우저에서 분석하고 마지막 미니맵 위치를 이 기기에 저장합니다. 자산 감지를 켜면 판독값과 캐릭터 확인용 닉네임 영역도 이 브라우저에 저장합니다.</p><dl><dt>공유 해상도</dt><dd id="size">—</dd><dt>장소</dt><dd id="location">미확인</dd><dt>룬</dt><dd id="rune">미확인</dd><dt>경험치바</dt><dd id="rail">미확인</dd><dt>사냥 상태</dt><dd id="idle">미확인</dd><dt>부스터</dt><dd id="booster">미확인</dd><dt>에르다 파운틴</dt><dd id="fountain">미확인</dd><dt>솔 야누스</dt><dd id="janus">미확인</dd><dt><label><input type="checkbox" id="buff-enable"> 일반 버프 감지</label></dt><dd id="buff-status">꺼짐</dd><dt><label><input type="checkbox" id="pendant-enable"> 정령의 펜던트 확인</label></dt><dd id="pendant-status">꺼짐</dd><dt>마지막 미니맵 감지</dt><dd id="last">—</dd></dl><details id="pendant-setup" hidden><summary>펜던트 조회 대상</summary>
+<p>공유 화면의 닉네임과 같은 캐릭터를 선택하세요. API 키와 연결은 이 공유 세션 동안만 사용합니다.</p>
+<label>넥슨 API 키 <input id="gear-key" type="password" autocomplete="off"></label>
+<button id="gear-load" type="button">내 캐릭터 조회</button>
+<label>조회 캐릭터 <select id="gear-character"></select></label>
+<p>감지된 닉네임 <canvas id="gear-hud" width="1" height="1"></canvas></p>
+<button id="gear-bind" type="button" disabled>이 캐릭터로 확인</button> <button id="gear-unbind" type="button">연결 해제</button>
+<p role="status" id="gear-message"></p></details><h2>창고·인벤토리</h2>
+<label><input type="checkbox" id="asset-enable" checked> 자산 감지</label>
+<p id="asset-scope"></p><p id="asset-reading">꺼짐</p><details id="asset-review" hidden><summary>캐릭터 확인 대기</summary>
+<label>감지 기록 <select id="asset-pending"></select></label>
+<img id="asset-nickname-image" alt="캡처된 닉네임" hidden>
+<label>계정 <input id="asset-account" maxlength="50"></label>
+<label>닉네임 <input id="asset-name" maxlength="14"></label>
+<button id="asset-confirm" type="button">이 캐릭터에 기록</button></details>
+<p role="status" id="asset-message"></p><figure id="preview" hidden><figcaption>공유 화면 · 청록 점선은 검색 범위, 노란 실선은 감지된 미니맵</figcaption><div class="feed"><video id="feed" muted playsinline aria-label="실시간 공유 화면"></video><canvas id="frame" aria-hidden="true"></canvas></div></figure></section><section class="hunt-panel menu-page" aria-labelledby="journal-heading"><h2 id="journal-heading">사냥 일지</h2>
+<label><input type="checkbox" id="hunt-enable" disabled> 경험치 변화로 사냥 기록</label>
+<details><summary>기록 대상 설정</summary><label><input type="checkbox" id="hunt-all"> 모든 캐릭터 기록</label>
+<div id="hunt-targets"></div></details>
+<p><button id="hunt-prev" aria-label="이전 날">‹</button> <label>조회 날짜 <input type="date" id="hunt-day"></label> <button id="hunt-next" aria-label="다음 날">›</button> <button id="hunt-today">오늘</button> <label>조회 캐릭터 <select id="hunt-filter"></select></label></p>
+<h3>최근 7일</h3><div id="hunt-week"></div><h3>24시간 타임라인</h3><div id="hunt-timeline"></div>
+<div id="hunt-review" hidden><h3>미확인 구간 보정</h3><div id="hunt-unknown"></div>
+<label>보정할 캐릭터 <select id="hunt-assignee"></select></label>
+<button id="hunt-assign">선택 구간 보정</button> <button id="hunt-assign-all">전체 구간 보정</button></div>
+<p role="status" id="hunt-status"></p></section><section class="alert-panel" aria-labelledby="alerts-title"><h2 id="alerts-title">사냥 알림과 타이머</h2>
+<p role="status" id="alerts-status"></p>
+<h3>감지 알림</h3><label>종류 <select id="alert-rule"></select></label>
+<form id="alert-rule-form"><div id="alert-rule-fields"></div><button>알림 조건 저장</button></form>
+<h3>메소 회수·사용자 타이머</h3>
+<label><input type="checkbox" id="meso-enabled"> 메소 회수 사용</label>
+<label><input type="checkbox" id="meso-auto"> 사냥터 진입 시 시작·마을에서 일시정지</label>
+<ul id="timer-list"></ul>
+<form id="timer-form"><label>편집 대상 <select id="timer-edit"></select></label>
+<label>이름 <input id="timer-name" required maxlength="60"></label>
+<label>주기(초) <input type="number" id="timer-duration" min="1" max="604800" required></label>
+<label>알림 종류 <select id="timer-event"><option value="custom">사용자 음성</option><option value="meso">메소 회수</option><option value="fountain">파운틴</option><option value="janus">야누스</option></select></label>
+<label>알림음 <select id="timer-sound"></select></label><label>음량(%) <input id="timer-volume" type="number" min="0" max="100" required></label>
+<label>종료 전 알림(초) <input id="timer-before" type="number" min="0" max="3600" required></label>
+<label>재생 횟수 <input id="timer-count" type="number" min="1" max="100" required></label>
+<label>반복 간격(초) <input id="timer-interval" type="number" min="1" max="3600" required></label>
+<label><input type="checkbox" id="timer-restart"> 주기 자동 재시작</label><button>타이머 저장</button></form>
+<h3>음성과 팝업</h3><label>전체 음량(%) <input id="alert-master" type="number" min="0" max="100"></label>
+<label><input id="alert-muted" type="checkbox"> 전체 음소거</label><label><input id="alert-popups" type="checkbox"> 팝업 표시</label>
+<button id="alert-floating">게임 위 알림 창 열기·닫기</button>
+<details><summary>음성팩과 기능별 알림음</summary>
+<label>음성팩 <select id="alert-pack"></select></label><label>음성팩 폴더 추가 <input id="pack-add" type="file" webkitdirectory multiple></label>
+<button id="pack-remove">선택한 음성팩 삭제</button>
+<label>알림 종류 <select id="audio-event"></select></label><label>알림음 <select id="audio-sound"></select></label>
+<label>기능 음량(%) <input type="number" id="audio-volume" min="0" max="100"></label>
+<button id="audio-preview">소리 미리 듣기</button><button id="audio-follow">기본음 복귀</button>
+<label>개별 음성 추가 <input id="sound-add" type="file" accept=".wav,.mp3,.ogg,.flac,.m4a"></label>
+<label>사용자 음성 이름 <input id="sound-name" maxlength="100"></label><button id="sound-rename" type="button">이름 저장</button>
+<button id="sound-remove">선택한 사용자 음성 삭제</button></details></section>
+<section><details id="split-panel"><summary>분배금 계산기·이력</summary>
+<fieldset id="split-input" disabled><legend>경매장 분배금</legend>
+<label>판매 금액(메소) <input id="split-price" inputmode="numeric" maxlength="100"></label>
+<label>수수료 <select id="split-fee"><option value="3">3%</option><option value="5">5%</option></select></label>
+<label>분배 방식 <select id="split-mode"><option value="equal">균등</option><option value="ratio">수기 비율</option><option value="damage">딜점유율</option></select></label>
+<label>인원 <select id="split-count"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<div id="split-capture" tabindex="0" hidden><button id="split-paste" type="button">클립보드 이미지 붙여넣기</button> 또는 이 영역에서 Ctrl+V
+<p>인원 카드 전체를 붙여넣고 닉네임·딜점유율을 확인하세요. 첫 번째 인원이 습득자입니다.</p></div>
+<div id="split-members"></div><div id="split-result" aria-live="polite"></div>
+<label>정산일 <input id="split-date" type="date"></label><label>아이템 <input id="split-item" list="split-items" maxlength="100"></label><datalist id="split-items"></datalist>
+<label>비고 <input id="split-note" maxlength="1000"></label><button id="split-save" type="button">분배 이력 저장</button></fieldset>
+<p id="split-status" role="status"></p><h3>분배 이력</h3><label>검색 <input id="split-search" maxlength="100"></label>
+<div id="split-history"></div><button id="split-prev">이전</button> <span id="split-page"></span> <button id="split-next">다음</button>
+<div id="split-preview" hidden><button id="split-close">이미지 닫기</button><img id="split-image" alt="저장된 파티 캡처" style="max-width:100%;height:auto"></div>
+</details></section>
+<section><details id="mvp-panel"><summary>MVP작 계산기</summary>
+<form id="mvp-form" autocomplete="off">
+<fieldset id="mvp-input" disabled><legend>목표와 구매 계획</legend>
+<label>목표 MVP 등급 <select name="target"></select></label>
+<label>현재 13주 구매 인정액 (캐시) <input name="credited" inputmode="numeric" placeholder="게임 내 MVP 화면에서 확인"></label>
+<label>예정 구매금액 (캐시) <input name="purchase" inputmode="numeric" placeholder="빈칸이면 목표 부족분 자동 적용"></label>
+<label>충전 할인율 (%) <input name="discount" inputmode="decimal" value="0"></label>
+<label>회수 계산 방식 <select name="recoveryMode"><option value="rate">회수율</option><option value="meso">회수 메소</option></select></label>
+<label id="mvp-rate">구매금액 대비 회수율 (%) <input name="recoveryRate" inputmode="decimal" value="0"></label>
+<div id="mvp-meso" hidden><label>수수료 차감 후 회수 메소 <input name="mesos" inputmode="numeric"></label>
+<span id="mvp-meso-amount"></span><label>1억 메소 환산가 (원) <input name="mesoPrice" inputmode="numeric"></label></div>
+<details><summary>다음 주 등급 유지 계산</summary>
+<label>다음 주에 제외될 인정액 (캐시) <input name="expiring" inputmode="numeric" placeholder="현재 13주 중 가장 오래된 주"></label>
+<div id="mvp-carry" hidden><label>현재 블랙 이월액 (캐시) <input name="carry" inputmode="numeric" value="0"></label></div></details>
+<span>예정 구매금액은 전액 MVP에 인정되는 금액을, 회수율은 판매 수수료 차감 후 금액의 비율을 입력하세요.</span>
+<button id="mvp-reset" type="button">입력 초기화</button></fieldset></form>
+<p id="mvp-period"></p><a href="https://maplestory.nexon.com/Guide/N23GameInformation/Articles/425" target="_blank" rel="noopener noreferrer">공식 선정 기준</a>
+<h3>계산 결과</h3><div id="mvp-result" aria-live="polite"></div></details></section>
+<section><details id="growth-panel"><summary>육성 관리 · 캐릭터·심볼·유니온·아티팩트</summary>
+<p id="growth-status" role="status"></p><iframe id="growth-frame" title="육성 관리" style="border:0;width:100%;height:min(82vh,920px);min-height:300px"></iframe></details></section>
+<section><details id="boss-panel"><summary>보스 계획·완료 및 정산</summary>
+<label>API 조회 대상 <select id="boss-target"></select></label><button id="boss-bind" type="button">대상을 원장에 등록</button><button id="boss-sync" type="button">스케줄러 조회</button>
+<label>캐릭터 <select id="boss-character"></select></label><label>조회·계획일 <input type="date" id="boss-day"></label>
+<label>통계 월 <input type="month" id="boss-month"></label><p id="boss-summary"></p><div id="boss-events"></div>
+<h3>보스 계획·완료</h3><label>보스 <select id="boss-name"></select></label><label>난이도 <select id="boss-level"></select></label>
+<button id="boss-plan">계획 등록</button><button id="boss-unplan">계획 해제</button>
+<label>기록 <select id="boss-run"></select></label><label>파티 인원 <input id="boss-party" type="number" min="1" max="6" value="1"></label>
+<label>수동 완료 <select id="boss-clear"><option value="">자동</option><option value="true">완료</option><option value="false">미완료</option></select></label>
+<label>완료일 <input id="boss-clear-day" type="date"></label><span id="boss-api-status"></span>
+<label>결정석 실수령 메소 <input id="boss-crystal" inputmode="numeric"></label><label>기록 메모 <input id="boss-note"></label><button id="boss-save">기록 저장</button>
+<details><summary>결정석 가격표</summary><div id="boss-prices"></div>
+<label>적용 시작 <input id="boss-from" type="date"></label><label>적용 종료 <input id="boss-to" type="date"></label>
+<label>결정석 가격 <input id="boss-price" inputmode="numeric"></label><button id="boss-saveprice">가격 저장</button></details>
+<h3>드롭·판매·수령</h3><label>획득 가능 아이템 <select id="boss-item"></select></label><label>획득 수량 <input id="boss-quantity" type="number" min="1" value="1"></label>
+<button id="boss-adddrop">드롭 등록</button><label>정산할 드롭 <select id="boss-drop"></select></label>
+<label>판매 수량 <input id="boss-soldqty" type="number" min="1" value="1"></label><label>판매일 <input id="boss-sold" type="date"></label>
+<label>수령일 <input id="boss-received" type="date"></label><label>수령 메소 <input id="boss-amount" inputmode="numeric"></label>
+<label>정산 메모 <input id="boss-memo"></label><label><input id="boss-settled" type="checkbox">수령 완료</label>
+<details><summary>파티 정산</summary><label>분배 방식 <select id="boss-split"><option value="">직접 입력</option><option value="equal">균등</option><option value="ratio">비율</option></select></label>
+<label>판매 총액 <input id="boss-gross" inputmode="numeric"></label><label>수수료 <select id="boss-fee"><option>3</option><option>5</option><option>0</option></select>%</label>
+<label>파티원 이름 (쉼표 구분) <input id="boss-members"></label><label>파티원별 비율 (쉼표 구분) <input id="boss-weights"></label>
+<label>내 순번 <input type="number" id="boss-mine" min="1" max="6" value="1"></label></details>
+<button id="boss-income">판매 등록</button><label>판매 기록 <select id="boss-sale"></select></label>
+<label>영수증 <select id="boss-receipt"></select></label><button id="boss-pay">수령 추가·수정</button>
+<button id="boss-total">드롭 수령 총액 보정</button><p id="boss-distribution"></p><p id="boss-message" role="status"></p></details></section>
+<section><details id="ledger-panel"><summary>자산 원장</summary>
+<form id="ledger-add"><label>계정·월드 그룹 <input id="ledger-name" maxlength="100" required></label>
+<label>등록할 닉네임 <input id="ledger-nick" maxlength="100"></label><button>그룹·캐릭터 등록</button></form>
+<form id="ledger-settings"><label>기록 모드 <select id="ledger-mode"></select></label>
+<label>조각당 메소 <input id="ledger-price" inputmode="numeric" pattern="[0-9]*"></label>
+<label>경매장 수수료 <select id="ledger-fee"><option>3</option><option>5</option></select>%</label><button>설정 저장</button></form>
+<h3>계정별 자산과 비중</h3><div id="ledger-totals"></div><button id="ledger-copy" type="button">자산 요약 복사</button>
+<label>일중 조회일 <input id="ledger-day" type="date"></label><label>기간 단위 <select id="ledger-period">
+<option value="day">일</option><option value="month">월</option><option value="quarter">분기</option><option value="year">년</option></select></label>
+<div id="ledger-intraday"></div><div id="ledger-series"></div>
+<h3>측정 이력</h3><label>조회 계정 <select id="ledger-filter"></select></label>
+<label>시작일 <input id="ledger-start" type="date"></label><label>종료일 <input id="ledger-end" type="date"></label>
+<button id="ledger-csv" type="button">CSV 내보내기</button><label>측정 기록 <select id="ledger-history"></select></label>
+<form id="ledger-edit"><label>지갑 메소 <input id="ledger-wallet" inputmode="numeric" required pattern="[0-9]+"></label>
+<label>창고 메소 <input id="ledger-bank" inputmode="numeric" required pattern="[0-9]+"></label>
+<label>창고 조각 <input id="ledger-shards" inputmode="numeric" pattern="[0-9]*"></label><button>측정값 보정</button></form>
+<button id="ledger-exclude" type="button">선택 기록 통계 제외</button>
+<label>제외된 기록 <select id="ledger-excluded"></select></label><button id="ledger-include" type="button">다시 포함</button>
+<label>변경 이력 <select id="ledger-changes"></select></label><button id="ledger-restore" type="button">선택 변경 되돌리기</button>
+<p id="ledger-message" role="status"></p></details></section>
+<div id="alert-stack" aria-label="현재 알림"></div><section aria-labelledby="backup-heading"><h2 id="backup-heading">데이터 백업 및 복원</h2>
+<p>EXE 데이터베이스(.sqlite3), EXE 백업(.mchrive) 또는 웹 백업(.mchrive-web)을 선택하세요. 검증한 복사본을 새 프로필에서 엽니다. 웹 백업에는 저장한 API 키와 가져온 원본이 포함됩니다.</p>
+<p>복원하려면 먼저 웹의 사냥 모니터링을 중지하세요. 공유 중에도 웹 백업은 내보낼 수 있습니다.</p>
+<label>백업 파일 <input id="backup-file" type="file" accept=".sqlite3,.mchrive,.mchrive-web"></label>
+<button id="backup-restore" type="button" disabled>확인 후 복원</button> <button id="backup-export" type="button">웹 백업 내보내기</button>
+<p id="backup-status" role="status"></p><p id="backup-summary"></p><button id="backup-previous" type="button" hidden>직전 프로필로 돌아가기</button><ul id="backup-ledgers"></ul>
+<select id="backup-voices" aria-label="복원된 음성" hidden></select><audio controls id="backup-audio" hidden></audio></section>
+<details><summary>이용 안내 및 동의 내역</summary><p id="notice-at"></p><pre class="notice" id="notice-copy"></pre></details></main><script src="./consent.js"></script><script src="./runtime-policy.js"></script><script src="./api-transport.js"></script><script src="./pendant.js"></script><script type="module" src="./first-run.js"></script></html>

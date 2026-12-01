@@ -1,0 +1,294 @@
+import * as account from './account-store.js';
+import {liveShardOwner,loadLedger,report} from './asset-ledger.js';
+import {viewBoss} from './boss-store.js';
+import {kstDay,bossPeriods} from './boss-ledger.js';
+import {dailyActivity} from './home-data.js';
+import {readBrowserSettings,defaultAnalysisFps,desktopNoticeState} from './browser-settings.js';
+import {readProfile,profileName} from './profile-store.js';
+import {preferences} from './growth-preferences.js';
+import {savedMenu} from './menu-ui.js';
+import {orderKey} from './menu-format.js';
+import {events as sounds,numbers,female,male,slots,slotLabels} from './alert-settings.js';
+import {buffCatalog} from './buff-tracker.js';
+import {journalEvents,journalRows} from './journal-store.js';
+import {journalKernels,midnight,daySeconds,dateAt,readJournal,resolveRecordingTargets} from './hunting-journal.js';
+import {listSplit} from './split-store.js';
+import {browserCommands} from './browser-commands.js';
+const el=id=>document.getElementById(id);
+const quantity=v=>v==null?null:String(v);
+const sum=values=>values.some(v=>v!=null)?String(values.reduce((a,v)=>a+BigInt(v??0),0n)):null;
+const region=v=>v?{x:v[0],y:v[1],width:v[2],height:v[3]}:null;
+const voiceEvents=Object.entries(sounds).map(([event,label])=>({event,label,number:numbers[event],available:true}));
+const builtInSounds=voiceEvents.map(v=>({id:'voice:'+v.number,name:v.label,builtin:true,missing:false}));
+const panels={'general-settings':'웹 환경 설정','backup-heading':'데이터 백업 및 복원','perf-values':'성능 상세','report-time':'문제 제보용 진단 로그',
+ 'release-notes':'웹 버전·패치노트','dev-panel':'개발자 테스트','diagnostic-screen':'감지 테스트 화면','diagnostic-logs':'오류 로그','ops-panel':'공지·이벤트 편집',
+ 'hunting-screen':'공유 화면 및 감지','ledger-panel':'자산 기록','journal-heading':'사냥 일지','accounts':'계정 관리','boss-panel':'보스 기록','split-panel':'분배금','app-notices':'앱 공지사항','alert-rule':'알림 설정'};
+export function browserServices({home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,isHunting,setBossMode,isBossMode,developer,dismissAsset,selectDetectedCharacter}){
+ let change,notify,open,fail,base,targets=[],frame=null,diagnostic=null,lastPaint=0,seq=0,dayRevision=0,summary={},capture={},cardId=0;
+ const gear=new Map();let equipmentRevision=0;
+ let query='',page=1,preview=null,detail=null;
+ let candidate=null,accepted=null,heldIcons=null;
+ let shardProfile,liveReading,liveBalances;
+ let displayedName=null,displayedEquipment=null,nameTimeout,equipmentTimeout;
+ let displayedAccount=null,displayedHud=null,pendingCharacter=null;
+ function clearCharacterDisplay(){
+   displayedName=null;displayedAccount=null;displayedHud=null;displayedEquipment=null;pendingCharacter=null;
+ }
+ function updateCharacterDisplay(value){
+   const name=value?.detectedCharacter;
+   if(!el('feed').srcObject){
+     clearTimeout(nameTimeout);clearTimeout(equipmentTimeout);
+     clearCharacterDisplay();return;
+   }
+   const hud=value?.detectedHud;
+   const changed=name!==displayedName || (hud?.account && hud.account!==displayedAccount);
+   const key=name?JSON.stringify([name,hud?.account]):null;
+   if(name && (!displayedName || !changed || value.choiceApplied || key===pendingCharacter)){
+     if(changed){displayedEquipment=null;displayedHud=null;}
+     displayedName=name;displayedAccount=hud?.account??null;
+     if(hud?.image)displayedHud=hud;
+     pendingCharacter=null;
+     clearTimeout(nameTimeout);
+     nameTimeout=setTimeout(()=>{clearCharacterDisplay();emit();},5000);
+   }else pendingCharacter=key;
+   const equipment=value?.pendant;
+   if(!displayedName || value?.location===3 || !el('pendant-enable').checked)displayedEquipment=null;
+   else if(equipment?.character?.name===displayedName && equipment.locations){
+     displayedEquipment={pendantGear:equipment.locations,pendantItems:equipment.items,pendantStatus:equipment.status,pendantCharacter:displayedName};
+     clearTimeout(equipmentTimeout);
+     equipmentTimeout=setTimeout(()=>{displayedEquipment=null;emit();},5000);
+   }
+ }
+ const times={lastRune:null,lastStop:null,lastExpChange:null};
+ const formatClock=new Intl.DateTimeFormat('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ function observe(value){
+   if(!value||value.discontinuity){candidate=null;accepted=null;}
+   if(!value)return;
+   const clock=()=>formatClock.format(value.wallTime*1000);
+   if(value.rune===1&&(value.discontinuity||frame?.rune!==1))times.lastRune=clock();
+   if(value.idle===3&&(value.discontinuity||frame?.idle!==3))times.lastStop=clock();
+   const next=value.signature??null;
+   if(next!==null&&candidate===next){
+     if(accepted!==null&&accepted!==next)times.lastExpChange=clock();
+     accepted=next;
+   }
+   candidate=next;
+ }
+ const cards=new Map();
+ const services={openDiagnostic:()=>developer?.openPopup(),async dismissAsset(id){
+   const pending=await dismissAsset(id);
+   if(frame)frame={...frame,pending};
+   emit();
+ },preferences,captureGameFrame,selectScreen,toggleHunting,setBossMode,report:e=>fail(e?.message??String(e)),title:id=>panels[id]??'메카이브',
+   captureTimerStatus(){
+     const config=alerts.config(),meso=config.timers.find(t=>t.id===config.meso);
+     const mode={running:'진행 중',paused:'일시정지',ready:'대기',finished:'종료'};
+     const read=frame?.fountainRead;
+     const elapsed=read?Math.max(0,performance.now()/1000-read.at).toFixed(1):null;
+     const value=read?.seconds==null?'숫자 없음':read.seconds+'초';
+     const fountain=read?`${value} (${elapsed}초 전${read.discarded?', '+read.discarded+'로 제외':''})`:'판독 결과 대기';
+     return '파운틴 최근 판독 · '+fountain+'     메소 회수 · '+(!config.enabled?'미사용':mode[alerts.clock(meso).status]);
+   },
+   buffPreviews:false,setBuffPreviews:visible=>{services.buffPreviews=visible;},
+   selectPanel(id){
+     const node=el(id);if(!node)throw Error('해당 화면을 열 수 없습니다.');
+     document.body.classList.add('tool-window');document.querySelectorAll('.tool-visible,.tool-path').forEach(n=>n.classList.remove('tool-visible','tool-path'));
+     const box=node.closest('details')??node.closest('section')??node;
+     for(let e=box;e&&e!==document.body;e=e.parentElement){e.classList.add('tool-visible');if(e!==box)e.classList.add('tool-path');if(e.tagName==='DETAILS')e.open=true;}
+     requestAnimationFrame(()=>node.scrollIntoView({block:'start'}));
+   },
+   connect:async(fn,onAlerts,onOpen,onError)=>{
+     change=fn;notify=onAlerts;open=onOpen;fail=onError;
+     let refreshing=false,requested=false;
+     async function update(){
+       requested=true;
+       if(refreshing)return;
+       refreshing=true;
+       try{
+         while(requested){
+           requested=false;
+           try{await refresh();}catch(e){fail(e.message);}
+         }
+       }finally{refreshing=false;}
+     }
+     account.events.addEventListener('change',update);
+     alerts.settingsEvents.addEventListener('change',emit);
+     window.addEventListener('desktop-notice-change',emit);
+     parent.addEventListener('focus',emit);
+     journalEvents.addEventListener('message',()=>{dayRevision++;emit();});
+     new MutationObserver(emit).observe(el('toggle'),{attributes:true,attributeFilter:['disabled'],childList:true});
+     document.addEventListener('change',()=>queueMicrotask(emit));
+     new MutationObserver(emit).observe(el('policy-status'),{childList:true});
+     const stack=el('alert-stack');
+     new MutationObserver(()=>{
+       const shown=[...stack.children].map(card=>{
+         if(!cards.has(card))cards.set(card,++cardId);
+         return {id:cards.get(card),label:card.dataset.label,icon:card.querySelector('img').src};
+       });for(const card of cards.keys())if(!card.isConnected)cards.delete(card);notify(shown);
+     }).observe(stack,{childList:true});
+     home.subscribe(v=>{summary=v.props;emit();});
+     function scheduleMidnight(){
+       const next=(midnight(kstDay())+daySeconds)*1000;
+       setTimeout(()=>{update();scheduleMidnight();},Math.max(1,next-Date.now()));
+     }
+     scheduleMidnight();
+     setInterval(()=>{if(alerts.config().timers.some(t=>alerts.clock(t).status==='running'))emit();},500);
+     await refresh();
+   },
+   dismiss:id=>{for(const [card,k] of cards)if(k===id)card.querySelector('button')?.click();},
+   storageShards(reading){liveReading=reading;liveBalances=previewShards();emit();},
+   frame(value,held=null){observe(value);updateCharacterDisplay(value);frame=value;heldIcons=held;
+     if(el('feed').srcObject && el('asset-enable').checked)alerts.assetReading(value?.asset);
+     const reading=value?.shardReading;
+     if(reading || !value || value.asset?.source!=='storage' || value.discontinuity){
+       liveReading=reading;liveBalances=previewShards();
+     }
+     if(!frame){diagnostic=null;lastPaint=0;emit();}else if(reading || performance.now()-lastPaint>=250){lastPaint=performance.now();emit();}},
+   preview(kind){
+     const r=kind==='minimap'?frame?.region:kind==='experience'?frame?.rail:frame?.icons?.[kind==='fountain'?1:2]?.region;
+     diagnostic=null;
+     if(kind&&r&&r[2]>0&&r[3]>0){
+       const canvas=document.createElement('canvas');[canvas.width,canvas.height]=r.slice(2);
+       canvas.getContext('2d').drawImage(el('feed'),...r,0,0,canvas.width,canvas.height);
+       diagnostic={kind,image:canvas.toDataURL(),width:canvas.width,height:canvas.height,region:region(r),detail:null};
+     }
+     emit();
+   },
+   order(o){localStorage.setItem(profileName(orderKey),JSON.stringify(o));emit();},
+   closeGrowth:()=>{el('growth-panel').open=false;},growth:async()=>{el('growth-panel').open=true;const bridge=await growth();return {...bridge,openManagement:()=>parent.document.querySelector('[role="tab"][aria-label="계정"]')?.click()};},
+   changeTargets:async(keys,enabled)=>{
+     const a=await account.snapshot();
+     for(const l of a.ledgers){
+       const ids=keys.filter(k=>k.startsWith(l.connection+':'+l.account+':')).map(k=>k.split(':').at(-1));if(!ids.length)continue;
+       const next=new Set(l.selected);for(const id of ids)enabled?next.add(id):next.delete(id);
+       if(ids.some(id=>l.selected.includes(id)!==enabled))await account.selectCharacters(l.id,[...next]);
+     }
+   },
+   async day(date,month,cid){
+     const start=midnight(date),count=month?new Date(Date.UTC(+date.slice(0,4),+date.slice(5,7),0)).getUTCDate():1;
+     const [k,rows,settings,roster]=await Promise.all([journalKernels(),journalRows(start,start+count*daySeconds),readProfile('hunt-settings'),account.huntingRoster()]);
+     const r=readJournal(k.reader,rows,date,cid,month?Array.from({length:count},(_,i)=>dateAt(start+i*daySeconds)):null);
+     return {...r,recordingCharacters:resolveRecordingTargets(settings?.targets,roster),characters:roster.map(c=>({id:c.id,name:c.name,targetKey:c.targetKey}))};
+   },
+   async queryEquipment(key){
+     try{gear.set(key,await account.readEquipment(key.split(':').at(-1)));}
+     catch(e){gear.set(key,{error:e.message});}
+     equipmentRevision++;emit();
+   },
+   equipment:async key=>gear.get(key)??null,
+   command:cmd=>command(cmd)
+ };
+ async function refresh(){
+   const ticket=++seq,today=kstDay();
+   const [a,b,split,doc]=await Promise.all([account.snapshot(),viewBoss(),listSplit(query,page),loadLedger().then(()=>account.accessAccountProfile((d,tracked)=>({
+     report:report(d),
+     ledgers:d.ledgers.filter(l=>l.active),catalogs:d.catalogs,options:d.assetOptions??{},mvp:d.growth?.mvp??{},memos:d.homeMemos??{},operations:d.operationData,reads:d.noticeReads??[],
+     ...dailyActivity(d.ledgers,tracked,today)})))]);
+   const r=doc.report;
+   if(ticket!==seq)return;
+   const accounts=r.accounts.map(row=>{
+     const l=doc.ledgers.find(l=>l.id===row.id);
+     const changes=doc.todayByAccount[l.id],meso=changes?.account_meso,shards=changes?.storage_shards;
+     return {...l,name:row.name,apiLink:l.connection?{connectionId:l.connection,accountId:l.account,world:l.world}:null,apiAvailable:!!a.rows.find(c=>c.id===l.connection)?.catalog,
+       todayMesoDelta:meso?.delta??null,todayMesoBasis:meso?.basis??'unmeasured',todayReferenceDay:meso?.referenceDay??null,
+       todayGapDays:meso?(midnight(today)-midnight(meso.referenceDay))/daySeconds:null,
+       todayShardDelta:shards?.delta??null,todayShardBasis:shards?.basis??'unmeasured',todayShardReferenceDay:shards?.referenceDay??null,
+       todayInventoryShardDelta:sum(Object.values(changes?.characters??{}).map(c=>c.value.delta)),
+       totalMeso:row.meso,totalShards:row.shards,maplePoints:row.points,storageMeso:quantity(l.storageMeso),storageShards:quantity(l.storageShards),walletMeso:quantity(l.observedWallet),inventoryShards:row.shards==null?null:String(BigInt(row.shards)-BigInt(l.storageShards??0)),
+       unknownCharacters:0,characters:(l.characters??[]).filter(c=>c.active!==false).map(c=>({...c,apiManaged:!!c.api_character_id,nicknameImages:c.nickname_images??[],walletMeso:quantity(c.wallet_meso),walletShards:quantity(c.wallet_shards),lastSeen:c.last_seen??null,
+         todayInventoryShardDelta:changes?.characters[c.id]?.value.delta??null,inventoryShardBasis:changes?.characters[c.id]?.value.basis??null}))};
+   });
+   const options=doc.options,items=Object.entries(b.catalog.rewards.items).map(([id,item])=>({id,...item}));
+   const week=bossPeriods(today).week;
+   const selectedTargets=a.targets.map(t=>[t.connection,doc.ledgers.find(l=>l.id===t.ledger)?.account,t.id].join(':'));
+   if(selectedTargets.join()!==targets.join())targets=selectedTargets;
+   base={statusVisible:doc.options.status_visible??{},accountMvp:doc.mvp,homeMemos:doc.memos,splitHistory:{...split,query,items,preview},partyCapture:capture,
+     appNotices:(doc.operations?.notices??[]).filter(n=>n.start<=today).map(n=>({...n,read:doc.reads.includes(n.id)})),
+     nexonApi:{connections:a.rows,warning:'',locked:false,testing:false,ledger:{...b,targetMap:summary.ledger?.targetMap??{},items,today,week,dataFile:'',schemaVersion:1}},
+     assets:{accounts,totalMeso:sum(accounts.map(l=>l.totalMeso)),totalShards:sum(accounts.map(l=>l.totalShards)),totalStorageShards:sum(accounts.map(l=>l.storageShards)),totalInventoryShards:sum(accounts.map(l=>l.inventoryShards)),recordDetail:detail,
+       todayMesoDelta:sum(accounts.map(l=>l.todayMesoDelta)),todayMeasuredAccounts:accounts.filter(l=>l.todayMesoDelta!=null).length,
+       todayShardDelta:sum(accounts.map(l=>l.todayShardDelta)),todayShardMeasuredAccounts:accounts.filter(l=>l.todayShardDelta!=null).length,
+       todayInventoryShardDelta:sum(accounts.map(l=>l.todayInventoryShardDelta)),
+       records:doc.ledgers.flatMap(l=>l.records??[]),recordCount:r.measurements.length,measurements:r.measurements,excludedMeasurements:r.excluded.map(v=>({...v,account_meso:quantity(v.account_meso),storage_shards:quantity(v.storage_shards)})),
+       daily:r.daily,shardDaily:r.shardDaily,dailyActivity:doc.activity,dailyActivityByAccount:doc.accountActivity,graphColors:options.graph_colors??{},pending:[],shardScan:{seen:0,total:null,visible:null,complete:false},
+       simpleMode:!!options.simple_mode,simpleAccountId:options.simple_account_id,valuation:{unitPrice:quantity(options.shard_unit_price),feePercent:options.auction_fee_percent??3},status:'waiting',message:'창고를 열면 자동으로 기록합니다.'}};
+   shardProfile={ledgers:doc.ledgers,catalogs:doc.catalogs,assetOptions:options};
+   liveBalances=previewShards();
+   emit();
+ }
+ function previewShards(){
+   if(!base || !shardProfile || !liveReading)return null;
+   const found=liveShardOwner(shardProfile,liveReading);
+   if(!found)return null;
+   const {l,c,api}=found,assets=base.assets;
+   const value=String(liveReading.walletShards);
+   const wasCounted=c.shards_at && (!l.connection || l.selected.includes(c.api_character_id));
+   if(wasCounted && String(c.wallet_shards)===value)return null;
+   const owner=assets.accounts.find(a=>a.id===l.id);
+   const delta=BigInt(value)-BigInt(wasCounted?c.wallet_shards??0:0);
+   const totalShards=String(BigInt(owner.totalShards??0)+delta);
+   const inventoryShards=String(BigInt(totalShards)-BigInt(owner.storageShards??0));
+   const existing=owner.characters.find(row=>row.id===c.id);
+   const updated={...existing,id:c.id,nickname:c.nickname,apiManaged:!!api,walletShards:value};
+   const characters=existing?owner.characters.map(row=>row===existing?updated:row):[...owner.characters,updated];
+   const accounts=assets.accounts.map(a=>a===owner?{...a,characters,totalShards,inventoryShards}:a);
+   return {accounts,totalShards:sum(accounts.map(a=>a.totalShards)),totalInventoryShards:sum(accounts.map(a=>a.inventoryShards))};
+ }
+ function assetState(){
+   const r=frame?.asset;
+   const owner=displayedAccount&&base.assets.accounts.find(a=>a.id===displayedAccount||a.name===displayedAccount);
+   const hud=displayedName?displayedHud:frame?.unknownHud;
+   const status=!el('asset-enable').checked?'disabled':!r?'waiting':r.error?'error':
+     ['판독 중','두 번째 판독 대기','오래된 판독'].includes(r.status)?'settling':'ready';
+   const format=v=>v==null?'미확인':BigInt(v).toLocaleString('ko-KR');
+   const values=r?.source==='storage'?['창고 메소 '+format(r.bank),'소지 메소 '+format(r.wallet)]:r?['소지 메소 '+format(r.wallet)]:[];
+   return {...base.assets,...liveBalances,status,message:r?.error?'가려진 잔액을 확인할 수 없어 이전 기록을 유지합니다.':r?.status??base.assets.message,
+     reading:values.length?values.join(' · '):null,
+     ocrNickname:'',ocrKey:hud?.key??'',ocrImage:hud?.image??'',ocrAt:r?.capturedAt??null,
+     matchedAccountId:owner?.id??null,matchedNickname:displayedName,
+     pending:(frame?.pending??[]).filter(p=>p.bank!=null&&p.wallet!=null).map(p=>({id:p.id,nickname:p.name,nickname_image:p.image?'data:image/png;base64,'+p.image:'',
+       captured_at:p.at??'',wallet_meso:quantity(p.wallet),storage_meso:quantity(p.bank),wallet_shards:quantity(p.walletShards),storage_shards:quantity(p.bankShards)}))};
+ }
+ function emit(){
+   const pendant=buffs.currentPendant(frame?.pendant);
+   if(!base||!change)return;
+   const c=alerts.config(),rule=c.rules,opts=readBrowserSettings(),stream=el('feed').srcObject,live=!!stream;
+   const flags={minimap_detection:true,location_detection:true,experience_detection:true,minimap_missing_notification:c.minimapMissing!==false,
+     hunting_journal:el('hunt-enable').checked,buff_detection:el('buff-enable').checked,...Object.fromEntries(['rune','booster','fountain','janus','hunting_stop'].map(k=>[k+'_detection',rule[k]?.enabled!==false]))};
+   const timer=t=>({...t,...alerts.clock(t)}),mode=RuntimePolicy.mode(),menu=savedMenu();
+   const activeIcon=(i,key)=>{
+     const icon=frame?.icons?.[i]??heldIcons?.[i];
+     return {active:icon?.seconds!=null&&icon.seconds>0,remaining:icon?.seconds??null,options:rule[key],
+       mode:icon?.mode??(rule[key].enabled?'waiting':'disabled'),region:icon?.region??null,copies:icon?.copies??0,
+       sampledSeconds:icon?.sampledSeconds??null,warningVerified:!!icon?.warning,repeatsRemaining:0};
+   };
+   const booster=frame?.icons?.[0],link=rule.booster.rune_link&&flags.booster_detection&&flags.rune_detection;
+   change({targets,order:menu.order,analysisSample:browserSettings.sample,autoFps:opts.fps===null,state:{...base,
+     assets:assetState(),
+     nexonApi:{...base.nexonApi,gameNotices:summary.gameNotices,sundayEvents:summary.sundayEvents,bossDetails:summary.bossDetails,ledger:{...base.nexonApi.ledger,targetMap:summary.ledger?.targetMap??{}}},
+     equipmentRevision,flags,running:live,huntingRunning:live&&isHunting(),busy:el('toggle').disabled&&mode==='normal',connection:live?'connected':'waiting',resolution:el('size').textContent,detectionPreview:diagnostic,
+     huntingRevision:dayRevision,detectedCharacter:displayedName,
+     observationEquipment:displayedEquipment,
+     unknownHud:frame?.unknownHud?{...frame.unknownHud,choices:journal.characterChoices()}:null,
+     bossMode:isBossMode(),location:isBossMode()?'boss':['unknown','no_minimap_or_other','hunting','town'][frame?.location??0],minimap:region(frame?.region),expBar:region(frame?.rail),
+     ...times,runeActive:frame?.rune>=0?!!frame.rune:null,ocrError:frame?.location===2&&frame.signature==null,idle:{stopped:frame?.idle===3,seconds:frame?.seconds??0,reason:''},
+     runtimePolicy:{mode},performance:{analysis_fps:opts.fps??defaultAnalysisFps,show_resources:opts.resources,booster_hotkey:''},
+     devTools:!el('dev-panel').hidden,masterVolume:c.master,muted:c.muted,toastEnabled:c.popups,desktopNotifications:{...desktopNoticeState(),windowOpen:alerts.isBannerOpen()},audio:c.bindings,
+     sounds:[...builtInSounds,...c.sounds.map(s=>({...s,builtin:false,missing:false}))],
+     voicePack:{selected:c.pack,packs:[{id:female,name:'기본음성(여성)',bundled:true},{id:male,name:'기본음성(남성)',bundled:true},...c.packs],events:voiceEvents,warning:'',timerBindings:{fountain:[],janus:[],meso:[]}},
+     runeAlert:rule.rune,stopAlertCount:rule.hunting_stop?.repeat_count??0,stopAlertInterval:rule.hunting_stop?.repeat_interval??5,
+     fountain:activeIcon(1,'fountain'),janus:activeIcon(2,'janus'),booster:{detected:booster?.seconds!=null,seconds:booster?.seconds??null,low:booster?.seconds>0&&booster.seconds<5,
+       scan_mode:booster?.seconds!=null?'tracking':booster?'searching':'waiting_for_key',options:rule.booster,count:booster?.count??0,target:rule.booster.target,repeatsRemaining:0,
+       rune_link_active:link,rune_session:link&&!!booster?.runeSession,rune_used_at:booster?.runeUsedAt??null,goal_reached:link&&!!booster?.runeSession&&booster.count>=rule.booster.target},
+     buffs:{options:rule.buffs,active:frame?.buffs?.items??[],catalog:buffCatalog,slotCount:frame?.buffs?.slots??0,regionPreview:frame?.buffs?.regionPreview,uncertain:frame?.buffs?.uncertain,
+       missing:(frame?.buffs?.missing??[]).filter(label=>rule.buffs.required.includes(slots[slotLabels.indexOf(label)])),
+       pendantStatus:pendant?.status,pendantItems:pendant?.items??[],pendantCharacter:pendant?.character?.name,
+       pendantGear:pendant?.locations,scanError:''},
+     pendantRefresh:buffs.refreshState(),pendantDetection:el('pendant-enable').checked,mesoEnabled:c.enabled,mesoAutoStart:c.auto,mesoTimer:timer(c.timers.find(t=>t.id===c.meso)),timers:c.timers.filter(t=>t.id!==c.meso).map(timer)}});
+ }
+ const command=browserCommands({el,alerts,journal,home,buffs,services,refresh,emit,browserSettings,selectDetectedCharacter:(key,id)=>{
+   if(!key || frame?.unknownHud?.key!==key)throw Error('게임 화면의 닉네임이 변경되었습니다.');
+   return selectDetectedCharacter(key,id);
+ },open:id=>open(id),setSplit:(q,p,image)=>{query=q;page=p;preview=image;},setCapture:c=>{capture=c;},detail:v=>{detail=v;}});
+ return services;
+}

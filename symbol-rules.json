@@ -1,0 +1,1665 @@
+{
+  "schema_version": 1,
+  "dataset_version": "2026.11.17-user-screenshots-1",
+  "timezone": "Asia/Seoul",
+  "source": {
+    "kind": "user-provided-screenshots",
+    "captured_at": "2026-11-17",
+    "reference": "Mchrive 심볼 강화 비용·추가 스탯 캡처 6장",
+    "official_guide": "https://maplestory.nexon.com/Guide/N23GameInformation/Articles/Search?keyword=%EC%95%84%EC%BC%80%EC%9D%B8%ED%8F%AC%EC%8A%A4&page=1"
+  },
+  "notes": [
+    "숫자는 사용자가 제공한 화면의 심볼 강화 비용/수량 표를 옮긴 것이다. 계산기는 데이터 버전과 실제 패치 규칙을 확인해야 한다.",
+    "그랜드 어센틱은 어센틱과 레벨별 심볼 필요 개수는 같지만 비용과 추가 능력치가 다르다.",
+    "아케인 처음 두 지역은 선행 스토리 완료 여부에 따라 일일 보상이 20 또는 40이다.",
+    "아케인 주간 보상 240개는 해당 콘텐츠 실제 완료일에만 수령 처리한다. 초기화 요일·이미 획득 여부는 별도 설정으로 확정한다.",
+    "버프 추가 획득은 이 정적 기본 보상 데이터가 아닌 maple-events.json과 이벤트 참여 정보에서 산정한다."
+  ],
+  "data_quality_issues": [
+    {
+      "symbol_id": "odium",
+      "symbol_name": "오디움",
+      "computed_from_steps": 5574200000,
+      "screenshot_footer": 5573300000,
+      "difference": 900000,
+      "status": "needs_verification"
+    },
+    {
+      "symbol_id": "geardrak",
+      "symbol_name": "기어드락",
+      "computed_from_steps": 20181100000,
+      "screenshot_footer": 20181300000,
+      "difference": -200000,
+      "status": "needs_verification"
+    }
+  ],
+  "symbols": [
+    {
+      "screenshot_cumulative_mesos_from_level_1": 176660000,
+      "source_total_matches_steps": true,
+      "id": "vanishing-journey",
+      "name": "소멸의 여로",
+      "category": "ARCANE",
+      "max_level": 20,
+      "daily_reward_rules": {
+        "default_daily": 40,
+        "weekly": 240,
+        "weekly_eligible": true,
+        "weekly_payout_day": null,
+        "daily_without_side_story": 20,
+        "daily_with_side_story": 40,
+        "side_story_requirement": "리버스 시티"
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 12,
+          "mesos": 670000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 15,
+          "mesos": 860000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 20,
+          "mesos": 1160000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 27,
+          "mesos": 1580000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 36,
+          "mesos": 2140000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 47,
+          "mesos": 2820000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 60,
+          "mesos": 3650000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 75,
+          "mesos": 4620000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 92,
+          "mesos": 5720000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 111,
+          "mesos": 6990000
+        },
+        {
+          "from_level": 11,
+          "to_level": 12,
+          "required_symbols": 132,
+          "mesos": 8400000
+        },
+        {
+          "from_level": 12,
+          "to_level": 13,
+          "required_symbols": 155,
+          "mesos": 9980000
+        },
+        {
+          "from_level": 13,
+          "to_level": 14,
+          "required_symbols": 180,
+          "mesos": 11710000
+        },
+        {
+          "from_level": 14,
+          "to_level": 15,
+          "required_symbols": 207,
+          "mesos": 13610000
+        },
+        {
+          "from_level": 15,
+          "to_level": 16,
+          "required_symbols": 236,
+          "mesos": 15690000
+        },
+        {
+          "from_level": 16,
+          "to_level": 17,
+          "required_symbols": 267,
+          "mesos": 17940000
+        },
+        {
+          "from_level": 17,
+          "to_level": 18,
+          "required_symbols": 300,
+          "mesos": 20370000
+        },
+        {
+          "from_level": 18,
+          "to_level": 19,
+          "required_symbols": 335,
+          "mesos": 22980000
+        },
+        {
+          "from_level": 19,
+          "to_level": 20,
+          "required_symbols": 372,
+          "mesos": 25770000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 176660000,
+      "cumulative_required_symbols_from_level_1": 2679,
+      "icon_asset": null
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 214160000,
+      "source_total_matches_steps": true,
+      "id": "chu-chu-island",
+      "name": "츄츄 아일랜드",
+      "category": "ARCANE",
+      "max_level": 20,
+      "daily_reward_rules": {
+        "default_daily": 40,
+        "weekly": 240,
+        "weekly_eligible": true,
+        "weekly_payout_day": null,
+        "daily_without_side_story": 20,
+        "daily_with_side_story": 40,
+        "side_story_requirement": "얌얌 아일랜드"
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 12,
+          "mesos": 840000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 15,
+          "mesos": 1070000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 20,
+          "mesos": 1440000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 27,
+          "mesos": 1960000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 36,
+          "mesos": 2640000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 47,
+          "mesos": 3480000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 60,
+          "mesos": 4490000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 75,
+          "mesos": 5670000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 92,
+          "mesos": 7010000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 111,
+          "mesos": 8540000
+        },
+        {
+          "from_level": 11,
+          "to_level": 12,
+          "required_symbols": 132,
+          "mesos": 10250000
+        },
+        {
+          "from_level": 12,
+          "to_level": 13,
+          "required_symbols": 155,
+          "mesos": 12150000
+        },
+        {
+          "from_level": 13,
+          "to_level": 14,
+          "required_symbols": 180,
+          "mesos": 14230000
+        },
+        {
+          "from_level": 14,
+          "to_level": 15,
+          "required_symbols": 207,
+          "mesos": 16510000
+        },
+        {
+          "from_level": 15,
+          "to_level": 16,
+          "required_symbols": 236,
+          "mesos": 18990000
+        },
+        {
+          "from_level": 16,
+          "to_level": 17,
+          "required_symbols": 267,
+          "mesos": 21670000
+        },
+        {
+          "from_level": 17,
+          "to_level": 18,
+          "required_symbols": 300,
+          "mesos": 24570000
+        },
+        {
+          "from_level": 18,
+          "to_level": 19,
+          "required_symbols": 335,
+          "mesos": 27670000
+        },
+        {
+          "from_level": 19,
+          "to_level": 20,
+          "required_symbols": 372,
+          "mesos": 30980000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 214160000,
+      "cumulative_required_symbols_from_level_1": 2679,
+      "icon_asset": null
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 251690000,
+      "source_total_matches_steps": true,
+      "id": "lachelein",
+      "name": "레헬른",
+      "category": "ARCANE",
+      "max_level": 20,
+      "daily_reward_rules": {
+        "default_daily": 40,
+        "weekly": 240,
+        "weekly_eligible": true,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 12,
+          "mesos": 1010000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 15,
+          "mesos": 1280000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 20,
+          "mesos": 1720000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 27,
+          "mesos": 2330000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 36,
+          "mesos": 3150000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 47,
+          "mesos": 4140000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 60,
+          "mesos": 5330000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 75,
+          "mesos": 6720000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 92,
+          "mesos": 8300000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 111,
+          "mesos": 10100000
+        },
+        {
+          "from_level": 11,
+          "to_level": 12,
+          "required_symbols": 132,
+          "mesos": 12100000
+        },
+        {
+          "from_level": 12,
+          "to_level": 13,
+          "required_symbols": 155,
+          "mesos": 14320000
+        },
+        {
+          "from_level": 13,
+          "to_level": 14,
+          "required_symbols": 180,
+          "mesos": 16750000
+        },
+        {
+          "from_level": 14,
+          "to_level": 15,
+          "required_symbols": 207,
+          "mesos": 19410000
+        },
+        {
+          "from_level": 15,
+          "to_level": 16,
+          "required_symbols": 236,
+          "mesos": 22300000
+        },
+        {
+          "from_level": 16,
+          "to_level": 17,
+          "required_symbols": 267,
+          "mesos": 25410000
+        },
+        {
+          "from_level": 17,
+          "to_level": 18,
+          "required_symbols": 300,
+          "mesos": 28770000
+        },
+        {
+          "from_level": 18,
+          "to_level": 19,
+          "required_symbols": 335,
+          "mesos": 32360000
+        },
+        {
+          "from_level": 19,
+          "to_level": 20,
+          "required_symbols": 372,
+          "mesos": 36190000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 251690000,
+      "cumulative_required_symbols_from_level_1": 2679,
+      "icon_asset": null
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 289180000,
+      "source_total_matches_steps": true,
+      "id": "arcana",
+      "name": "아르카나",
+      "category": "ARCANE",
+      "max_level": 20,
+      "daily_reward_rules": {
+        "default_daily": 40,
+        "weekly": 240,
+        "weekly_eligible": true,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 12,
+          "mesos": 1180000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 15,
+          "mesos": 1490000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 20,
+          "mesos": 2000000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 27,
+          "mesos": 2710000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 36,
+          "mesos": 3650000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 47,
+          "mesos": 4800000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 60,
+          "mesos": 6170000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 75,
+          "mesos": 7770000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 92,
+          "mesos": 9590000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 111,
+          "mesos": 11650000
+        },
+        {
+          "from_level": 11,
+          "to_level": 12,
+          "required_symbols": 132,
+          "mesos": 13950000
+        },
+        {
+          "from_level": 12,
+          "to_level": 13,
+          "required_symbols": 155,
+          "mesos": 16490000
+        },
+        {
+          "from_level": 13,
+          "to_level": 14,
+          "required_symbols": 180,
+          "mesos": 19270000
+        },
+        {
+          "from_level": 14,
+          "to_level": 15,
+          "required_symbols": 207,
+          "mesos": 22300000
+        },
+        {
+          "from_level": 15,
+          "to_level": 16,
+          "required_symbols": 236,
+          "mesos": 25600000
+        },
+        {
+          "from_level": 16,
+          "to_level": 17,
+          "required_symbols": 267,
+          "mesos": 29150000
+        },
+        {
+          "from_level": 17,
+          "to_level": 18,
+          "required_symbols": 300,
+          "mesos": 32970000
+        },
+        {
+          "from_level": 18,
+          "to_level": 19,
+          "required_symbols": 335,
+          "mesos": 37050000
+        },
+        {
+          "from_level": 19,
+          "to_level": 20,
+          "required_symbols": 372,
+          "mesos": 41390000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 289180000,
+      "cumulative_required_symbols_from_level_1": 2679,
+      "icon_asset": null
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 326680000,
+      "source_total_matches_steps": true,
+      "id": "morass",
+      "name": "모라스",
+      "category": "ARCANE",
+      "max_level": 20,
+      "daily_reward_rules": {
+        "default_daily": 40,
+        "weekly": 240,
+        "weekly_eligible": true,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 12,
+          "mesos": 1350000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 15,
+          "mesos": 1700000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 20,
+          "mesos": 2280000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 27,
+          "mesos": 3090000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 36,
+          "mesos": 4150000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 47,
+          "mesos": 5460000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 60,
+          "mesos": 7010000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 75,
+          "mesos": 8820000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 92,
+          "mesos": 10870000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 111,
+          "mesos": 13200000
+        },
+        {
+          "from_level": 11,
+          "to_level": 12,
+          "required_symbols": 132,
+          "mesos": 15790000
+        },
+        {
+          "from_level": 12,
+          "to_level": 13,
+          "required_symbols": 155,
+          "mesos": 18660000
+        },
+        {
+          "from_level": 13,
+          "to_level": 14,
+          "required_symbols": 180,
+          "mesos": 21790000
+        },
+        {
+          "from_level": 14,
+          "to_level": 15,
+          "required_symbols": 207,
+          "mesos": 25200000
+        },
+        {
+          "from_level": 15,
+          "to_level": 16,
+          "required_symbols": 236,
+          "mesos": 28910000
+        },
+        {
+          "from_level": 16,
+          "to_level": 17,
+          "required_symbols": 267,
+          "mesos": 32890000
+        },
+        {
+          "from_level": 17,
+          "to_level": 18,
+          "required_symbols": 300,
+          "mesos": 37170000
+        },
+        {
+          "from_level": 18,
+          "to_level": 19,
+          "required_symbols": 335,
+          "mesos": 41740000
+        },
+        {
+          "from_level": 19,
+          "to_level": 20,
+          "required_symbols": 372,
+          "mesos": 46600000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 326680000,
+      "cumulative_required_symbols_from_level_1": 2679,
+      "icon_asset": null
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 364190000,
+      "source_total_matches_steps": true,
+      "id": "esfera",
+      "name": "에스페라",
+      "category": "ARCANE",
+      "max_level": 20,
+      "daily_reward_rules": {
+        "default_daily": 40,
+        "weekly": 240,
+        "weekly_eligible": true,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 12,
+          "mesos": 1510000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 15,
+          "mesos": 1910000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 20,
+          "mesos": 2560000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 27,
+          "mesos": 3470000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 36,
+          "mesos": 4660000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 47,
+          "mesos": 6110000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 60,
+          "mesos": 7850000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 75,
+          "mesos": 9870000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 92,
+          "mesos": 12160000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 111,
+          "mesos": 14760000
+        },
+        {
+          "from_level": 11,
+          "to_level": 12,
+          "required_symbols": 132,
+          "mesos": 17640000
+        },
+        {
+          "from_level": 12,
+          "to_level": 13,
+          "required_symbols": 155,
+          "mesos": 20830000
+        },
+        {
+          "from_level": 13,
+          "to_level": 14,
+          "required_symbols": 180,
+          "mesos": 24310000
+        },
+        {
+          "from_level": 14,
+          "to_level": 15,
+          "required_symbols": 207,
+          "mesos": 28100000
+        },
+        {
+          "from_level": 15,
+          "to_level": 16,
+          "required_symbols": 236,
+          "mesos": 32210000
+        },
+        {
+          "from_level": 16,
+          "to_level": 17,
+          "required_symbols": 267,
+          "mesos": 36630000
+        },
+        {
+          "from_level": 17,
+          "to_level": 18,
+          "required_symbols": 300,
+          "mesos": 41370000
+        },
+        {
+          "from_level": 18,
+          "to_level": 19,
+          "required_symbols": 335,
+          "mesos": 46430000
+        },
+        {
+          "from_level": 19,
+          "to_level": 20,
+          "required_symbols": 372,
+          "mesos": 51810000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 364190000,
+      "cumulative_required_symbols_from_level_1": 2679,
+      "icon_asset": null
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 3930100000,
+      "source_total_matches_steps": true,
+      "id": "cernium",
+      "name": "세르니움",
+      "category": "AUTHENTIC",
+      "max_level": 11,
+      "daily_reward_rules": {
+        "default_daily": 30,
+        "weekly": 0,
+        "weekly_eligible": false,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 29,
+          "mesos": 36500000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 76,
+          "mesos": 91200000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 141,
+          "mesos": 160700000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 224,
+          "mesos": 241900000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 325,
+          "mesos": 331500000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 444,
+          "mesos": 426200000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 581,
+          "mesos": 522900000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 736,
+          "mesos": 618200000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 909,
+          "mesos": 709000000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 1100,
+          "mesos": 792000000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 3930100000,
+      "cumulative_required_symbols_from_level_1": 4565,
+      "icon_asset": null,
+      "max_level_effects": {
+        "extra_exp_percent": 10,
+        "boss_damage_percent": 20,
+        "boss_targets": [
+          "선택받은 세렌"
+        ]
+      }
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 4751600000,
+      "source_total_matches_steps": true,
+      "id": "arcus",
+      "name": "아르크스",
+      "category": "AUTHENTIC",
+      "max_level": 11,
+      "daily_reward_rules": {
+        "default_daily": 15,
+        "weekly": 0,
+        "weekly_eligible": false,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 29,
+          "mesos": 41700000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 76,
+          "mesos": 104800000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 141,
+          "mesos": 186100000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 224,
+          "mesos": 282200000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 325,
+          "mesos": 390000000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 444,
+          "mesos": 506100000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 581,
+          "mesos": 627400000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 736,
+          "mesos": 750700000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 909,
+          "mesos": 872600000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 1100,
+          "mesos": 990000000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 4751600000,
+      "cumulative_required_symbols_from_level_1": 4565,
+      "icon_asset": null,
+      "max_level_effects": {
+        "extra_exp_percent": 10,
+        "boss_damage_percent": 20,
+        "boss_targets": [
+          "감시자 칼로스"
+        ]
+      }
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 5573300000,
+      "source_total_matches_steps": false,
+      "id": "odium",
+      "name": "오디움",
+      "category": "AUTHENTIC",
+      "max_level": 11,
+      "daily_reward_rules": {
+        "default_daily": 15,
+        "weekly": 0,
+        "weekly_eligible": false,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 29,
+          "mesos": 46900000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 76,
+          "mesos": 118500000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 141,
+          "mesos": 211500000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 224,
+          "mesos": 322500000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 325,
+          "mesos": 448500000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 444,
+          "mesos": 586000000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 581,
+          "mesos": 732900000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 736,
+          "mesos": 883200000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 909,
+          "mesos": 1036200000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 1100,
+          "mesos": 1188000000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 5574200000,
+      "cumulative_required_symbols_from_level_1": 4565,
+      "icon_asset": null,
+      "max_level_effects": {
+        "extra_exp_percent": 10,
+        "boss_damage_percent": 20,
+        "boss_targets": [
+          "최초의 대적자"
+        ]
+      }
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 6395000000,
+      "source_total_matches_steps": true,
+      "id": "shangri-la",
+      "name": "도원경",
+      "category": "AUTHENTIC",
+      "max_level": 11,
+      "daily_reward_rules": {
+        "default_daily": 15,
+        "weekly": 0,
+        "weekly_eligible": false,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 29,
+          "mesos": 52200000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 76,
+          "mesos": 132200000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 141,
+          "mesos": 236800000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 224,
+          "mesos": 362800000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 325,
+          "mesos": 507000000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 444,
+          "mesos": 666000000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 581,
+          "mesos": 836600000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 736,
+          "mesos": 1015600000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 909,
+          "mesos": 1199800000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 1100,
+          "mesos": 1386000000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 6395000000,
+      "cumulative_required_symbols_from_level_1": 4565,
+      "icon_asset": null,
+      "max_level_effects": {
+        "extra_exp_percent": 10,
+        "boss_damage_percent": 20,
+        "boss_targets": [
+          "카링"
+        ]
+      }
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 7216900000,
+      "source_total_matches_steps": true,
+      "id": "arteria",
+      "name": "아르테리아",
+      "category": "AUTHENTIC",
+      "max_level": 11,
+      "daily_reward_rules": {
+        "default_daily": 15,
+        "weekly": 0,
+        "weekly_eligible": false,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 29,
+          "mesos": 57400000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 76,
+          "mesos": 145900000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 141,
+          "mesos": 262200000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 224,
+          "mesos": 403200000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 325,
+          "mesos": 565500000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 444,
+          "mesos": 745900000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 581,
+          "mesos": 941200000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 736,
+          "mesos": 1148100000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 909,
+          "mesos": 1363500000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 1100,
+          "mesos": 1584000000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 7216900000,
+      "cumulative_required_symbols_from_level_1": 4565,
+      "icon_asset": null,
+      "max_level_effects": {
+        "extra_exp_percent": 10,
+        "boss_damage_percent": 20,
+        "boss_targets": [
+          "찬란한 흉성",
+          "별모래"
+        ]
+      }
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 8038600000,
+      "source_total_matches_steps": true,
+      "id": "carcion",
+      "name": "카르시온",
+      "category": "AUTHENTIC",
+      "max_level": 11,
+      "daily_reward_rules": {
+        "default_daily": 15,
+        "weekly": 0,
+        "weekly_eligible": false,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 29,
+          "mesos": 62600000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 76,
+          "mesos": 159600000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 141,
+          "mesos": 287600000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 224,
+          "mesos": 443500000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 325,
+          "mesos": 624000000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 444,
+          "mesos": 825800000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 581,
+          "mesos": 1045800000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 736,
+          "mesos": 1280600000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 909,
+          "mesos": 1527100000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 1100,
+          "mesos": 1782000000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 8038600000,
+      "cumulative_required_symbols_from_level_1": 4565,
+      "icon_asset": null,
+      "max_level_effects": {
+        "extra_exp_percent": 10,
+        "boss_damage_percent": 20,
+        "boss_targets": [
+          "림보"
+        ]
+      }
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 16072800000,
+      "source_total_matches_steps": true,
+      "id": "tallahart",
+      "name": "탈라하트",
+      "category": "GRAND_AUTHENTIC",
+      "max_level": 11,
+      "daily_reward_rules": {
+        "default_daily": 15,
+        "weekly": 0,
+        "weekly_eligible": false,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 29,
+          "mesos": 113600000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 76,
+          "mesos": 293300000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 141,
+          "mesos": 535800000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 224,
+          "mesos": 837700000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 325,
+          "mesos": 1196000000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 444,
+          "mesos": 1607200000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 581,
+          "mesos": 2068300000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 736,
+          "mesos": 2576000000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 909,
+          "mesos": 3126900000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 1100,
+          "mesos": 3718000000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 16072800000,
+      "cumulative_required_symbols_from_level_1": 4565,
+      "icon_asset": null,
+      "level_extra_stats": [
+        {
+          "level": 1,
+          "extra_exp_percent": 10,
+          "meso_drop_percent": 5,
+          "item_drop_percent": 5
+        },
+        {
+          "level": 2,
+          "extra_exp_percent": 14,
+          "meso_drop_percent": 6,
+          "item_drop_percent": 6
+        },
+        {
+          "level": 3,
+          "extra_exp_percent": 18,
+          "meso_drop_percent": 7,
+          "item_drop_percent": 7
+        },
+        {
+          "level": 4,
+          "extra_exp_percent": 22,
+          "meso_drop_percent": 8,
+          "item_drop_percent": 8
+        },
+        {
+          "level": 5,
+          "extra_exp_percent": 26,
+          "meso_drop_percent": 9,
+          "item_drop_percent": 9
+        },
+        {
+          "level": 6,
+          "extra_exp_percent": 30,
+          "meso_drop_percent": 10,
+          "item_drop_percent": 10
+        },
+        {
+          "level": 7,
+          "extra_exp_percent": 34,
+          "meso_drop_percent": 11,
+          "item_drop_percent": 11
+        },
+        {
+          "level": 8,
+          "extra_exp_percent": 38,
+          "meso_drop_percent": 12,
+          "item_drop_percent": 12
+        },
+        {
+          "level": 9,
+          "extra_exp_percent": 42,
+          "meso_drop_percent": 13,
+          "item_drop_percent": 13
+        },
+        {
+          "level": 10,
+          "extra_exp_percent": 46,
+          "meso_drop_percent": 14,
+          "item_drop_percent": 14
+        },
+        {
+          "level": 11,
+          "extra_exp_percent": 50,
+          "meso_drop_percent": 15,
+          "item_drop_percent": 15
+        }
+      ],
+      "max_level_effects": {
+        "boss_damage_percent": 20,
+        "boss_targets": [
+          "발드릭스"
+        ]
+      }
+    },
+    {
+      "screenshot_cumulative_mesos_from_level_1": 20181300000,
+      "source_total_matches_steps": false,
+      "id": "geardrak",
+      "name": "기어드락",
+      "category": "GRAND_AUTHENTIC",
+      "max_level": 11,
+      "daily_reward_rules": {
+        "default_daily": 15,
+        "weekly": 0,
+        "weekly_eligible": false,
+        "weekly_payout_day": null
+      },
+      "upgrade_steps": [
+        {
+          "from_level": 1,
+          "to_level": 2,
+          "required_symbols": 29,
+          "mesos": 139700000
+        },
+        {
+          "from_level": 2,
+          "to_level": 3,
+          "required_symbols": 76,
+          "mesos": 361700000
+        },
+        {
+          "from_level": 3,
+          "to_level": 4,
+          "required_symbols": 141,
+          "mesos": 662700000
+        },
+        {
+          "from_level": 4,
+          "to_level": 5,
+          "required_symbols": 224,
+          "mesos": 1039300000
+        },
+        {
+          "from_level": 5,
+          "to_level": 6,
+          "required_symbols": 325,
+          "mesos": 1488500000
+        },
+        {
+          "from_level": 6,
+          "to_level": 7,
+          "required_symbols": 444,
+          "mesos": 2006600000
+        },
+        {
+          "from_level": 7,
+          "to_level": 8,
+          "required_symbols": 581,
+          "mesos": 2591200000
+        },
+        {
+          "from_level": 8,
+          "to_level": 9,
+          "required_symbols": 736,
+          "mesos": 3238400000
+        },
+        {
+          "from_level": 9,
+          "to_level": 10,
+          "required_symbols": 909,
+          "mesos": 3945000000
+        },
+        {
+          "from_level": 10,
+          "to_level": 11,
+          "required_symbols": 1100,
+          "mesos": 4708000000
+        }
+      ],
+      "cumulative_mesos_from_level_1": 20181100000,
+      "cumulative_required_symbols_from_level_1": 4565,
+      "icon_asset": null,
+      "level_extra_stats": [
+        {
+          "level": 1,
+          "extra_exp_percent": 10,
+          "meso_drop_percent": 5,
+          "item_drop_percent": 5
+        },
+        {
+          "level": 2,
+          "extra_exp_percent": 14,
+          "meso_drop_percent": 6,
+          "item_drop_percent": 6
+        },
+        {
+          "level": 3,
+          "extra_exp_percent": 18,
+          "meso_drop_percent": 7,
+          "item_drop_percent": 7
+        },
+        {
+          "level": 4,
+          "extra_exp_percent": 22,
+          "meso_drop_percent": 8,
+          "item_drop_percent": 8
+        },
+        {
+          "level": 5,
+          "extra_exp_percent": 26,
+          "meso_drop_percent": 9,
+          "item_drop_percent": 9
+        },
+        {
+          "level": 6,
+          "extra_exp_percent": 30,
+          "meso_drop_percent": 10,
+          "item_drop_percent": 10
+        },
+        {
+          "level": 7,
+          "extra_exp_percent": 34,
+          "meso_drop_percent": 11,
+          "item_drop_percent": 11
+        },
+        {
+          "level": 8,
+          "extra_exp_percent": 38,
+          "meso_drop_percent": 12,
+          "item_drop_percent": 12
+        },
+        {
+          "level": 9,
+          "extra_exp_percent": 42,
+          "meso_drop_percent": 13,
+          "item_drop_percent": 13
+        },
+        {
+          "level": 10,
+          "extra_exp_percent": 46,
+          "meso_drop_percent": 14,
+          "item_drop_percent": 14
+        },
+        {
+          "level": 11,
+          "extra_exp_percent": 50,
+          "meso_drop_percent": 15,
+          "item_drop_percent": 15
+        }
+      ],
+      "max_level_effects": {
+        "boss_damage_percent": 20,
+        "boss_targets": [
+          "유피테르"
+        ]
+      }
+    }
+  ]
+}

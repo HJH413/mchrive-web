@@ -1,0 +1,109 @@
+export const tables=['characters','runs','drops','sales','receipts','prices','meta'];
+export const kstDay=(at=Date.now())=>new Date(at+9*3600000).toISOString().slice(0,10);
+export function bossPeriods(date){
+  const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+3)%7);
+  return {week:d.toISOString().slice(0,10),month:date.slice(0,7)+'-01'};
+}
+const normal=s=>s.replace(/\s/g,'');
+let loading;
+export function bossResources(){
+  return loading??=Promise.all([fetch('./boss-catalog.json').then(r=>r.json()),WebAssembly.instantiateStreaming(fetch('./boss-income.wasm'))])
+    .then(([catalog,{instance:{exports:w}}])=>({catalog,analyze:q=>{
+      const bytes=new TextEncoder().encode(JSON.stringify(q)),p=w.input(bytes.length);
+      new Uint8Array(w.memory.buffer,p,bytes.length).set(bytes);
+      const size=w.run(),value=JSON.parse(new TextDecoder().decode(new Uint8Array(w.memory.buffer,w.output(),size)));
+      if(value.error)throw Error(value.error);
+      return value;
+    }})).catch(e=>{loading=null;throw e;});
+}
+export function initialBoss(c){
+  return {characters:[],runs:[],drops:[],sales:[],receipts:[],meta:[],prices:c.prices.map(([boss,difficulty,p])=>({
+    id:normal(boss)+':'+difficulty+':'+c.effective,boss,difficulty,from_date:c.effective,to_date:null,price:String(p),source:c.source}))};
+}
+export function validateBoss(t){
+  const ids={};
+  for(const table of tables){
+    if(!Array.isArray(t?.[table]))throw Error('보스 원장 표 오류');
+    ids[table]=new Set();
+    for(const row of t[table]){
+      if(typeof row?.id!=='string'||!row.id||ids[table].has(row.id))throw Error('보스 원장 식별자 오류');
+      ids[table].add(row.id);
+    }
+  }
+  for(const [table,column,parent] of [['runs','character_id','characters'],['drops','run_id','runs'],['sales','drop_id','drops'],['receipts','sale_id','sales']])
+    if(t[table].some(r=>!ids[parent].has(r[column])))throw Error('보스 원장 연결 오류');
+  const date=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+  const money=s=>typeof s==='string'&&/^\d{1,100}$/.test(s);
+  if(t.runs.some(r=>!['weekly','monthly'].includes(r.cycle)||!date(r.period)||!date(r.planned_date)||!Number.isInteger(r.party)||r.party<1||r.party>6||
+    typeof r.boss!=='string'||typeof r.difficulty!=='string'||(r.price!=null&&!money(r.price))||(r.crystal_received!=null&&!money(r.crystal_received)))||
+    t.receipts.some(r=>!date(r.received_date)||!money(r.amount))||t.prices.some(r=>!money(r.price)||!date(r.from_date)))throw Error('보스 원장 금액·기간 오류');
+}
+function group(rows,key){
+  const map=new Map();for(const r of rows){const id=r[key];if(!map.has(id))map.set(id,[]);map.get(id).push(r);}return map;
+}
+function priority(r){
+  return [Number(r.api_clear===true),Number(!!r.cleared),Number(!!r.manual_lock),r.scheduler_observed??'',
+    Number(!!r.scheduler_registered),r.scheduler_updated_at??'',Number(r.planned_enabled!==false),r.created_at??'',r.difficulty];
+}
+function compare(a,b){for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]>b[i]?1:-1;}return 0;}
+function applyWeeklyPlans(weekly){
+  const byWeek=new Map();
+  for(const variants of weekly.values()){
+    const winner=variants.reduce((a,b)=>compare(priority(a),priority(b))>=0?a:b);
+    if(variants.length>1){
+      winner.planned_enabled=variants.some(r=>r.planned_enabled!==false);
+      for(const r of variants)if(r!==winner)Object.assign(r,{planned_enabled:false,cleared:false,api_clear:false,clear_override:false});
+    }
+    if(winner.api_clear===true && !winner.manual_lock)winner.planned_enabled=true;
+    const key=JSON.stringify([winner.character_id,winner.period]);
+    if(!byWeek.has(key))byWeek.set(key,[]);
+    byWeek.get(key).push(winner);
+  }
+  for(const runs of byWeek.values()){
+    const confirmed=runs.filter(r=>r.api_clear===true && r.planned_enabled!==false).length;
+    if(confirmed===0)continue;
+    const remaining=runs.filter(r=>r.api_clear!==true && r.planned_enabled!==false);
+    remaining.sort((a,b)=>Number(!!b.cleared)-Number(!!a.cleared));
+    for(const run of remaining.slice(Math.max(0,12-confirmed)))run.planned_enabled=false;
+    if(confirmed>=12){
+      for(const run of runs)if(run.api_clear!==true && run.cleared)Object.assign(run,{cleared:false,clear_override:false});
+    }
+  }
+}
+export function bossView(t,{character,date=kstDay(),month=date.slice(0,7),today=kstDay()}={},resources){
+  const {catalog,analyze}=resources;
+  const receipts=group(t.receipts,'sale_id');
+  const sales=t.sales.map(s=>({...s,receipts:receipts.get(s.id)??[],received:String((receipts.get(s.id)??[]).reduce((n,r)=>n+BigInt(r.amount),0n))}));
+  const byDrop=group(sales,'drop_id'),drops=t.drops.map(d=>{
+    const sales=byDrop.get(d.id)??[],sold=sales.reduce((n,s)=>n+s.quantity,0);
+    return {...d,sales,unsold_quantity:d.kept?0:d.quantity-sold,status:d.kept?'내가 보유':!sold?'미판매':sales.every(s=>s.settled)&&sold===d.quantity?'내 분배금 수령 완료':'판매 완료·정산 대기'};
+  });
+  const byRun=group(drops,'run_id'),weekly=new Map();
+  const runs=t.runs.filter(r=>!character||character===r.character_id).map(r=>{
+    const run={...r,cleared:r.api_clear??r.clear_override??null,drops:byRun.get(r.id)??[],
+      share:r.crystal_received??(r.price==null?null:String(BigInt(r.price)/BigInt(r.party)))};
+    if(r.cycle==='weekly'){
+      const key=JSON.stringify([r.character_id,r.period,normal(r.boss)]);
+      if(!weekly.has(key))weekly.set(key,[]);weekly.get(key).push(run);
+    }
+    return run;
+  });
+  applyWeeklyPlans(weekly);
+  const events=[];
+  for(const r of runs){
+    const base={run_id:r.id,character_id:r.character_id,boss:r.boss};
+    if(r.cleared&&r.clear_date&&r.share!=null)events.push({...base,date:r.clear_date,kind:'crystal',amount:r.share});
+    if(r.extra_checked&&r.extra_amount!=null)events.push({...base,date:r.extra_date,kind:'extra',amount:r.extra_amount});
+    for(const d of r.drops)for(const s of d.sales)for(const receipt of s.receipts)
+      events.push({...base,kind:'item',date:receipt.received_date,amount:receipt.amount,item_id:d.item_id,drop_id:d.id});
+  }
+  runs.sort((a,b)=>compare([b.period,b.created_at],[a.period,a.created_at]));
+  const summary=analyze({op:'analyze',runs:runs.map(r=>({...r,boss:normal(r.boss)})),prices:t.prices.map(p=>({...p,boss:normal(p.boss)})),events,today,day:date,month});
+  const rewards=Object.entries(catalog.rewards.bosses);
+  for(const r of runs)r.reward_ids=rewards.find(([name])=>normal(name)===normal(r.boss))?.[1]?.[r.difficulty]??[];
+  const unpaid=runs.filter(r=>r.period===(r.cycle==='monthly'?summary.month+'-01':summary.week))
+    .flatMap(r=>r.drops.flatMap(d=>d.sales)).filter(s=>!s.settled).length;
+  const lastSync=new Map(t.meta.filter(m=>m.id.startsWith('scheduler/')).map(m=>[m.id.slice('scheduler/'.length),m.observed]));
+  const characters=t.characters.map(c=>({...c,schedulerDate:lastSync.get(c.id)}));
+  return {characters,runs,events,prices:t.prices,summary,catalog,unpaid};
+}
