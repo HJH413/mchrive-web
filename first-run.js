@@ -20,7 +20,7 @@ async function choose(value){
     if(value)throw Error('저장된 동의 기록을 확인할 수 없습니다.');
     document.querySelector('#consent-choice').hidden=true;
     text.hidden=true;accept.hidden=decline.hidden=true;
-    status.textContent='동의하지 않아 서비스를 종료했습니다. 이 탭을 닫거나 다시 열 수 있습니다.';
+    status.textContent='동의하지 않아 서비스를 이용할 수 없습니다. 이 탭을 닫거나 다시 열 수 있습니다.';
   }catch(e){status.textContent=e.message;check.disabled=decline.disabled=false;accept.disabled=!check.checked;}
 }
 accept.onclick=()=>choose(true);decline.onclick=()=>choose(false);
