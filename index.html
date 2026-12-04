@@ -3,44 +3,107 @@
 <head><script defer src="./consent.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="mchrive-version" content="3.0.0">
+  <meta name="mchrive-version" content="3.1.0">
   <title>Mchrive · 메카이브</title>
-  <script type="module" crossorigin src="./growth/assets/desktop-BnLjS6fW.js"></script>
+  <script type="module" crossorigin src="./growth/assets/desktop-BDrc1XDN.js"></script>
   <link rel="modulepreload" crossorigin href="./growth/assets/assets-_KnB8Myy.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/modulepreload-polyfill-P2Xu9kJm.js">
-  <link rel="modulepreload" crossorigin href="./growth/assets/src-Csi1lckR.js">
+  <link rel="modulepreload" crossorigin href="./growth/assets/src-BhRp7ScS.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/PageHeader-D384vIgr.js">
-  <link rel="modulepreload" crossorigin href="./growth/assets/user-round-DbkEozbY.js">
+  <link rel="modulepreload" crossorigin href="./growth/assets/BossPortrait-CdTl2IS6.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/useAutoSave-ArFSpViN.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/arrow-left-CjERoruM.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/preload-helper-BvZzOMDL.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/trash-C77F_zkS.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/info-BwIiki29.js">
-  <link rel="modulepreload" crossorigin href="./growth/assets/dateTime-47E7eX8m.js">
+  <link rel="modulepreload" crossorigin href="./growth/assets/bossPolling-CVcTtEKa.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/rotate-ccw-DCb8nICZ.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/bossLedger-DvuMDsUM.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/HuntingDaySection-D3Fs1b48.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/WorldIcon-BPso8hzp.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/dialog-CbeHADcu.js">
-  <link rel="modulepreload" crossorigin href="./growth/assets/card-D9MhXi-r.js">
-  <link rel="modulepreload" crossorigin href="./growth/assets/FeaturePanel-CBxvLYWG.js">
+  <link rel="modulepreload" crossorigin href="./growth/assets/AppConfirm-B-Vnjq60.js">
+  <link rel="modulepreload" crossorigin href="./growth/assets/FeaturePanel-YNJnZ_mH.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/input-DYxr3E85.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/chevron-right-juPO80Sq.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/DayPicker-BZIXFkoZ.js">
   <link rel="modulepreload" crossorigin href="./growth/assets/asset-meso-DcuIBGFq.js">
-  <link rel="stylesheet" crossorigin href="./growth/assets/src-Ded8DFj_.css">
-  <link rel="stylesheet" crossorigin href="./growth/assets/desktop-Dbf4r6By.css">
+  <link rel="stylesheet" crossorigin href="./growth/assets/src-DGnUsTme.css">
+  <link rel="stylesheet" crossorigin href="./growth/assets/desktop-BE73mp6R.css">
   <link rel="stylesheet" crossorigin href="./growth/assets/homeDashboard-DWNpQIc7.css">
+<style>html { background-color: #151a1e; }
+
+.startup-screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 46%, #25373f 0, #1c2931 36%, #151d23 78%);
+  color: #e4eff1;
+  text-align: center;
+  font-family: MapleStory, 'Malgun Gothic', 'Segoe UI', sans-serif;
+}
+.startup-screen[hidden] { display: none; }
+.startup-brand { display: grid; justify-items: center; min-width: 0; }
+.startup-logo {
+  width: clamp(80px, 10vmin, 100px);
+  height: clamp(80px, 10vmin, 100px);
+  display: block;
+  filter: drop-shadow(0 8px 16px rgb(6 15 21 / 48%));
+}
+.startup-name {
+  margin: 14px 0 0;
+  font-size: clamp(28px, 4vmin, 34px);
+  min-height: 1.15em;
+  display: grid;
+  place-items: center;
+}
+.startup-name img { display: block; width: 3.65em; height: auto; }
+#startup-message {
+  margin: 12px 0 0;
+  max-width: 34em;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #c1cfd5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.startup-track {
+  display: block;
+  width: 96px;
+  height: 3px;
+  margin-top: 24px;
+  overflow: hidden;
+  background: #36474f;
+  border-radius: 3px;
+}
+.startup-track::after {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: inherit;
+  background: #4bd1ce;
+  animation: startup-slide 1.5s ease-in-out infinite alternate;
+}
+@keyframes startup-slide { to { transform: translateX(122%); } }
+@media (prefers-reduced-motion: reduce) {
+  .startup-track::after { margin-inline: auto; animation: none; }
+}
+.startup-screen[data-settled] .startup-track { display: none; }
+</style>
 </head>
 <body>
   <main id="startup" class="startup-screen">
     <div class="startup-brand">
-      <img class="startup-logo" src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20256%20256'%3e%3crect%20x='8'%20y='8'%20width='240'%20height='240'%20rx='54'%20fill='%2325343e'/%3e%3cpath%20d='M57%2088h142v109a10%2010%200%200%201-10%2010H67a10%2010%200%200%201-10-10Z'%20fill='none'%20stroke='%23d6e7ec'%20stroke-width='12'%20stroke-linejoin='round'/%3e%3cpath%20d='M47%2057h162v33H47Z'%20fill='%23385360'%20stroke='%23d6e7ec'%20stroke-width='10'%20stroke-linejoin='round'/%3e%3cpath%20d='M88%20165v-45l40%2031%2040-31v45'%20fill='none'%20stroke='%234bd1ce'%20stroke-width='13'%20stroke-linecap='round'%20stroke-linejoin='round'/%3e%3c/svg%3e" alt="" width="96" height="96">
-      <h1 class="startup-name">Mchrive<span aria-hidden="true">.</span></h1>
+      <img class="startup-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjU0IiBmaWxsPSIjMjUzNDNlIi8+PHBhdGggZD0iTTU3IDg4aDE0MnYxMDlhMTAgMTAgMCAwIDEtMTAgMTBINjdhMTAgMTAgMCAwIDEtMTAtMTBaIiBmaWxsPSJub25lIiBzdHJva2U9IiNkNmU3ZWMiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNNDcgNTdoMTYydjMzSDQ3WiIgZmlsbD0iIzM4NTM2MCIgc3Ryb2tlPSIjZDZlN2VjIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTg4IDE2NXYtNDVsNDAgMzEgNDAtMzF2NDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRiZDFjZSIgc3Ryb2tlLXdpZHRoPSIxMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+" alt="" width="96" height="96">
+      <h1 class="startup-name"><img src="data:image/png;base64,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" width="515" height="116" alt="Mchrive."></h1>
       <p id="startup-message" role="status">메카이브를 준비하는 중입니다.</p>
       <span class="startup-track" aria-hidden="true"></span>
     </div>
   </main>
-  <div id="root"></div>
+  <div id="root"></div>
 </body>
 </html>

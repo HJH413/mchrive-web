@@ -4,7 +4,7 @@ import {ensureRecords,recordOperation} from './record-tables.js';
 import './consent.js';
 import {menuPreferences,defaultOrder,screenZoom} from './menu-format.js';
 import {checkedMemo} from './home-data.js';
-import {isGrowthPreference} from './growth-format.js';
+import {isGrowthPreference,validLiberation} from './growth-format.js';
 import {validateBackup as validateNotifications} from './alert-settings.js';
 import initSqlite from './sqlite/index.mjs';
 import {tables as bossTables,validateBoss} from './boss-ledger.js';
@@ -266,7 +266,8 @@ function validateState(state,prefs){
   if(state?.growthUi!==undefined&&(!plain(state.growthUi)||Object.entries(state.growthUi).some(([k,v])=>!isGrowthPreference(k)||typeof v!=='string')))throw Error('육성 설정 오류');
   if(state?.growth!==undefined){
     const g=state.growth;
-    if(!plain(g)||['history','symbols','scenarios','observed','mvp'].some(k=>g[k]!==undefined&&!plain(g[k])))throw Error('육성 자료 오류');
+    if(!plain(g)||['history','symbols','scenarios','observed','mvp','liberation'].some(k=>g[k]!==undefined&&!plain(g[k])))throw Error('육성 자료 오류');
+    if(Object.entries(g.liberation??{}).some(([target,row])=>!target.includes(':')||!validLiberation(row)))throw Error('해방 계산 기록 오류');
     for(const [target,rows] of Object.entries(g.history??{})){
       if(!target.includes(':')||!plain(rows))throw Error('성장 이력 오류');
       for(const [day,r] of Object.entries(rows)){

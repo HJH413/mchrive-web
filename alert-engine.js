@@ -1,5 +1,8 @@
 import {events,slots,slotLabels,slotSounds,stopDefaults} from './alert-settings.js';
 
+const mesoLocationGrace=1.5;
+const huntingStopGrace=1.5;
+
 export class TimerClock{
   constructor(wasm){this.wasm=wasm;this.ptr=wasm.browser_countdown_slot();this.mapTiming=wasm.browser_alert_timing();this.live=new Map();this.hunting=false;}
   state(t){
@@ -41,7 +44,14 @@ export class AlertEngine{
     this.runeSeen=-Infinity;this.pendingRune=null;this.field=false;this.presetChecked=false;
     sink.onStarted=(key,at)=>{
       const job=this.jobs.get(key);
-      if(job && ['rune','fountain','janus'].includes(key))job.next=at+job.options.repeat_interval;
+      if(!job)return;
+      job.voiceStarted=true;
+      if(['rune','fountain','janus'].includes(key))job.next=at+job.options.repeat_interval;
+    };
+    sink.hasRepeatingVoice=key=>{
+      const job=this.jobs.get(key);
+      return !!job?.voiceStarted && (job.options.repeat_until_gone || job.options.repeat_count>1) &&
+        (job.remaining>0 || sink.current?.key===key);
     };
   }
   cancel(key,stop=false){
@@ -49,7 +59,7 @@ export class AlertEngine{
   }
   fire(key,feature,label,options,now,{persistent=false,until=Infinity,members=null,condition=null,icon=feature}={}){
     const life=persistent || options.repeat_until_gone?0:options.repeat_count*options.repeat_interval;
-    if(this.config.popups)this.sink.popup(key,label,life,condition,icon,!this.config.muted && options.sound!=='none');
+    if(this.config.popups)this.sink.popup(key,label,life,condition,icon,!this.config.muted && options.sound!=='none',key==='timer:'+this.config.meso?'meso':feature);
     this.queueSound(key,feature,options,now,until,members);
   }
   queueSound(key,feature,options,now,until=Infinity,members=null){
@@ -84,14 +94,28 @@ export class AlertEngine{
   }
   observeLocation(location,now){
     const c=this.config;
-    if(!c.enabled || !c.auto){this.clock.hunting=false;return;}
-    const t=c.timers.find(t=>t.id===c.meso),hunt=location===2;
+    if(!c.enabled || !c.auto){this.clock.hunting=false;this.mesoUnknownSince=null;return;}
+    const t=c.timers.find(t=>t.id===c.meso),hunt=location===2,key='timer:'+t.id;
     const state=this.clock.state(t);
     if(!hunt && (this.clock.hunting || state.status==='running')){
       this.clock.command(t,'pause',now);
-      this.cancel('timer:'+t.id,true);
     }
-    if(hunt && !this.clock.hunting && state.status!=='running')this.clock.command(t,'start',now);
+    if(hunt){
+      this.mesoUnknownSince=null;
+      if(!this.clock.hunting && state.status!=='running')this.clock.command(t,'start',now);
+    }else if(location===3){
+      this.mesoUnknownSince=null;
+      this.cancel(key,true);
+    }else if(this.jobs.has(key)){
+      this.mesoUnknownSince??=now;
+      if(now-this.mesoUnknownSince>=mesoLocationGrace){
+        // Lost frames stop future repeats. Let the current voice finish if it has already begun.
+        if(this.sink.current?.key===key && this.sink.current.started)this.jobs.get(key).remaining=0;
+        else this.cancel(key,true);
+      }
+    }else{
+      this.mesoUnknownSince=null;
+    }
     this.clock.hunting=hunt;
   }
   mapAlert(location,visible,enabled,now){
@@ -108,11 +132,38 @@ export class AlertEngine{
       this.mapMissing=false;this.cancel('minimap_missing',action===1);
     }
   }
+  observeHuntingStop(location,idle,now){
+    const rule=this.config.rules.hunting_stop??stopDefaults;
+    const key='hunting_stop',stopped=rule.enabled!==false&&location===2&&idle===3;
+    if(stopped){
+      this.stopUnknownSince=null;
+      if(!this.stopped){
+        this.stopped=true;
+        this.fire(key,key,events[key],{...rule,repeat_until_gone:rule.repeat_count===0},now,{condition:()=>this.stopped});
+      }
+    }else if(this.stopped){
+      if(rule.enabled!==false&&location!==3&&(location!==2||idle<2)){
+        this.stopUnknownSince??=now;
+        if(now-this.stopUnknownSince<huntingStopGrace)return;
+      }
+      this.stopped=false;
+      this.stopUnknownSince=null;
+      const job=this.jobs.get(key);
+      if(job&&this.sink.current?.key===key&&this.sink.current.started)job.remaining=0;
+      else this.cancel(key,true);
+    }
+  }
+  missingFrame(now){
+    this.observeLocation(0,now);
+    this.observeHuntingStop(0,0,now);
+    this.clearCapture(false,false,true);
+  }
   frame(f,now){
     if(f.discontinuity)this.mapAlert(0,false,false,now);
     this.mapAlert(f.location,!!f.region,this.config.minimapMissing!==false,now);
     const sampleTime=f.sampleTime??now;
     this.observeLocation(f.location,sampleTime);
+    this.observeHuntingStop(f.location,f.idle,now);
     if(f.location===3)this.presetChecked=false;
     if(f.location!==2){this.clearCapture(f.location===3,true,true);this.tick(now);return;}
     this.field=true;
@@ -126,19 +177,13 @@ export class AlertEngine{
       }
     }
     const rules=this.config.rules;
-    const stopRule=rules.hunting_stop??stopDefaults;
-    const stopped=stopRule.enabled!==false&&f.idle===3;
-    if(stopped&&!this.stopped){
-      this.stopped=true;
-      this.fire('hunting_stop','hunting_stop',events.hunting_stop,{...stopRule,repeat_until_gone:stopRule.repeat_count===0},now,{condition:()=>this.stopped});
-    }else if(!stopped&&this.stopped){this.stopped=false;this.cancel('hunting_stop',true);}
-    this.runeVisible=rules.rune.enabled!==false&&f.rune===1;
+    this.runeVisible=rules.rune.enabled!==false&&(f.runeConfirmed??(f.rune===1));
     if(this.runeVisible){
       this.runeSeen=now;
       if(!this.pendingRune){
         this.pendingRune={};
         const episode=this.pendingRune;
-        this.fire('rune','rune',events.rune,rules.rune,now,{condition:()=>this.pendingRune===episode});
+        this.fire('rune','rune',events.rune,rules.rune,now,{condition:()=>this.pendingRune===episode && this.runeVisible});
       }
     }else if(now-this.runeSeen>3){this.cancel('rune');this.pendingRune=null;}
     for(const [index,k] of ['booster','fountain','janus'].entries()){
@@ -218,11 +263,12 @@ export class AlertEngine{
   }
   clearCapture(reset=true,preserveMap=false,finishVisible=false){
     if(!preserveMap)this.mapAlert(0,false,false,0);
-    this.stopped=false;this.field=false;this.runeVisible=false;this.pendingRune=null;this.runeSeen=-Infinity;this.pendantMissing=false;
+    if(!finishVisible){this.stopped=false;this.stopUnknownSince=null;}
+    this.field=false;this.runeVisible=false;this.pendingRune=null;this.runeSeen=-Infinity;this.pendantMissing=false;
     if(reset)this.seen.clear();
     else this.seen.delete('booster');
-    for(const key of this.jobs.keys())if(!key.startsWith('timer:')&&!(preserveMap&&key==='minimap_missing'))this.cancel(key,!finishVisible);
-    this.sink.clearCapture(preserveMap,finishVisible);
+    for(const key of this.jobs.keys())if(!key.startsWith('timer:')&&!(preserveMap&&key==='minimap_missing')&&!(finishVisible&&key==='hunting_stop'))this.cancel(key,!finishVisible);
+    this.sink.clearCapture(preserveMap,finishVisible,this.stopped);
     if(reset)this.resetBuffs();
     this.sink.expire();
   }

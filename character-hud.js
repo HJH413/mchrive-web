@@ -61,11 +61,20 @@ class CharacterHud{
     const hud=this.reader.nickname.read(ptr,w,h);
     if(!hud)return null;
     const key=await nicknameKey(hud.mask);
-    if(key!==this.last?.key){
+    const retry=asset && this.last?.textRead && !this.last.found && performance.now()>=this.last.retryAt;
+    if(key!==this.last?.key || retry){
       const patch=nicknamePatch(this.reader.wasm,ptr,w,hud.region);
       const evidence={key,...assetVisuals(this.reader.wasm,patch)};
-      if(this.roster.some(c=>c.contrasts.length))evidence.contrast=hudContrast(this.identities.cv,patch);
-      this.last={key,patch,evidence,found:this.identities.matchHud(evidence)};
+      if(this.identities.candidates.some(c=>c.contrasts?.length))evidence.contrast=hudContrast(this.identities.cv,patch);
+      const found=this.identities.matchHud(evidence);
+      // Older registrations can contain just a HUD key. Use its exact match as
+      // a session reference when video compression changes that key mid-visit.
+      if(found?.keys.includes(key) && !found.visuals.length){
+        found.visuals=[evidence.visual];
+        found.inks=[evidence.ink];
+        found.contrasts=[hudContrast(this.identities.cv,patch)].filter(Boolean);
+      }
+      this.last={key,patch,evidence,found};
     }
     const sample=this.last;
     if(!sample.found && !sample.textRead && (asset || this.identities.candidates.length)){
@@ -76,6 +85,7 @@ class CharacterHud{
         sample.evidence.name=this.reader.wasm.asset_nickname(mem.text(raw),false)?raw:null;
       }finally{mem.close();}
       sample.found=this.identities.matchHud(sample.evidence);sample.textRead=true;
+      sample.retryAt=performance.now()+2000;
     }
     if(!sample.evidence.image && (asset || !sample.found)){
       const blob=await assetCanvas(sample.patch).convertToBlob();

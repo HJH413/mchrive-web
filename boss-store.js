@@ -1,5 +1,5 @@
 import {accessBossProfile,events,readTarget} from './account-store.js';
-import {bossResources,bossView,initialBoss,kstDay} from './boss-ledger.js';
+import {bossPeriods,bossResources,bossView,initialBoss,kstDay} from './boss-ledger.js';
 import {readProfile,generation} from './profile-store.js';
 
 let preparation;
@@ -52,11 +52,34 @@ async function resolveBossTarget(targetId){
 }
 
 export async function bindBossTarget(targetId){return (await resolveBossTarget(targetId)).id;}
-export async function refreshBoss(targetId,force=false){
+const ongoing=new Map();
+function finishedBossPeriod(runs,id,today){
+  const {week,month}=bossPeriods(today),weekly=new Set();
+  let blackMage=false;
+  for(const run of runs){
+    if(run.character_id!==id||run.api_clear!==true)continue;
+    const boss=run.boss.replace(/\s/g,'');
+    if(run.cycle==='weekly'&&run.period===week)weekly.add(boss);
+    if(run.cycle==='monthly'&&run.period===month&&boss==='검은마법사')blackMage=true;
+  }
+  return weekly.size>=12&&blackMage;
+}
+export function refreshBoss(targetId,force=false){
+  const key=generation+'/'+targetId+(force===true?'/manual':'/auto');
+  if(ongoing.has(key))return ongoing.get(key);
+  const task=syncBoss(targetId,force).finally(()=>ongoing.delete(key));
+  ongoing.set(key,task);
+  return task;
+}
+async function syncBoss(targetId,force){
   const resources=await ready();
   return navigator.locks.request('mchrive-boss-sync/'+generation+'/'+targetId,async()=>{
     const {id,ocid,character}=await resolveBossTarget(targetId),observed=kstDay(),cacheKey='scheduler/'+id;
-    const cached=await accessBossProfile(doc=>doc.bosses.meta.find(m=>m.id===cacheKey));
+    const {cached,finished}=await accessBossProfile(doc=>({
+      cached:doc.bosses.meta.find(m=>m.id===cacheKey),
+      finished:force!==true&&finishedBossPeriod(doc.bosses.runs,id,observed)
+    }));
+    if(finished)return id;
     if(!force&&cached?.observed===observed&&Date.now()-cached.at<300000&&Date.now()>=cached.at)return id;
     const payload=await readTarget(targetId,'scheduler/character-state');
     return accessBossProfile((doc,targets,domain)=>{

@@ -40,7 +40,7 @@ export async function alertControls(el,toggleHunting,setBossMode){
       if(!before || JSON.stringify(before)!==JSON.stringify(t) || t.id===next.meso && !next.enabled)engine.cancel('timer:'+t.id,true);
     }
     for(const t of old.timers)if(!next.timers.some(x=>x.id===t.id)){engine.cancel('timer:'+t.id,true);clock.live.delete(t.id);}
-    if(old.auto!==next.auto || old.enabled!==next.enabled)clock.hunting=false;
+    if(old.auto!==next.auto || old.enabled!==next.enabled){clock.hunting=false;engine.mesoUnknownSince=null;}
     if(JSON.stringify(old.rules)!==JSON.stringify(next.rules))engine.clearCapture();
     if(old.minimapMissing!==next.minimapMissing){engine.mapAlert(0,false,false,0);sink.expire();}
     if(next.muted)engine.jobs.clear();
@@ -171,7 +171,15 @@ export async function alertControls(el,toggleHunting,setBossMode){
   el('alert-floating').onclick=()=>sink.pip?sink.pip.close():sink.openFloating().catch(error);
   draw();const timer=setInterval(()=>{engine.tick(now());clocks();},200);
   window.addEventListener('pagehide',()=>{clearInterval(timer);sink.stopAudio();sink.pip?.close();changes.close();});
-  return {settingsEvents,assetReading:reading=>sink.showAssetReading(reading),setHuntingState:(shared,hunting,bossMode)=>sink.setHuntingState(shared,hunting,bossMode),isBannerOpen:()=>!!sink.pip && !sink.pip.closed,async positionBanner(){await sink.previewBanner();localStorage.setItem(placement,'1');},
+  return {settingsEvents,assetReading:(reading,name,account)=>sink.showAssetReading(reading,name,account),setHuntingState:(shared,hunting,bossMode)=>sink.setHuntingState(shared,hunting,bossMode),isBannerOpen:()=>!!sink.pip && !sink.pip.closed,async positionBanner(){
+      if(sink.pip && !sink.pip.closed){
+        localStorage.removeItem(placement);
+        sink.pip.close();
+        return;
+      }
+      await sink.previewBanner();
+      if(sink.pip && !sink.pip.closed)localStorage.setItem(placement,'1');
+    },
     async openConfiguredBanner(current){
       if(!store.config.popups || localStorage.getItem(placement)!=='1' || sink.pip)return;
       await sink.openFloating();
@@ -187,6 +195,6 @@ export async function alertControls(el,toggleHunting,setBossMode){
     },options(){const {fountain,janus,booster}=store.config.rules;
       const enabled=id=>store.config.rules[id]?.enabled!==false;
       return {checkPreset:!engine.presetChecked,runeEnabled:enabled('rune'),stopEnabled:enabled('hunting_stop'),iconEnabled:['booster','fountain','janus'].map(enabled),alertThresholds:[5,fountain.alert_before,janus.alert_before],boosterLink:booster.rune_link};},
-    frame:f=>engine.frame(f,now()),missing:()=>{engine.observeLocation(0,now());engine.clearCapture(false,false,true);},stop:(keepBanner=false)=>{if(!keepBanner)sink.closeFloating();engine.clearCapture();engine.presetChecked=false;clock.hunting=false;
+    frame:f=>engine.frame(f,now()),missing:()=>engine.missingFrame(now()),stop:(keepBanner=false)=>{if(!keepBanner)sink.closeFloating();engine.clearCapture();engine.presetChecked=false;engine.mesoUnknownSince=null;clock.hunting=false;
       const t=store.config.timers.find(t=>t.id===store.config.meso);clock.reset(t);engine.cancel('timer:'+t.id,true);clocks();},settled:()=>pending};
 }

@@ -1,3 +1,4 @@
+import {floatingMeter} from './floating-meter.js';
 import {alertIcon,backgroundNotice} from './browser-settings.js';
 import {female,male,numbers} from './alert-settings.js';
 
@@ -12,12 +13,25 @@ const visibleMs=5000;
 const voiceWaitMs=1000;
 const assetReadingKey='asset-reading';
 
+// Foreground accents and dark surfaces used by both popup hosts.
+const colors={
+  meso:['#ffdb71','#4f411d'],rune:['#d9a8ff','#473055'],booster:['#ffad76','#543321'],
+  fountain:['#80d5ff','#1d4055'],janus:['#b9c2ff','#363958'],hunting_stop:['#ff9e9a','#562e33'],
+  minimap_missing:['#ffbf8b','#513b2e'],hunting_preset:['#98d4f2','#294655'],
+  missing_pendant:['#f8aedd','#523449'],missing_buff:['#e9a5c2','#503141'],
+  buff_main_exp:['#b8eb95','#344c2b'],buff_extra_exp:['#83dfae','#264c3b'],
+  buff_meso_item:['#efd799','#4b412b'],buff_exp_potion:['#a8d9ab','#2a4731'],
+  buff_meso_potion:['#d3ce87','#454529'],buff_hunting:['#91dcd8','#244a48'],
+  asset:['#70d4c3','#234a42'],custom:['#a8c6da','#344654']
+};
+
 export class AlertOutput{
   constructor(store,stack,report){
     this.store=store;this.stack=stack;this.home=stack.parentNode;this.report=report;this.cards=[];this.audio=new Audio();
     this.audio.addEventListener('playing',()=>{
       if(!this.current)return;
       const {key}=this.current;
+      this.current.started=true;
       this.onStarted?.(key,performance.now()/1000);
       this.releaseWaitingCard(key);
     });
@@ -72,29 +86,46 @@ export class AlertOutput{
     for(const card of this.cards)if(card.key===key && (dismiss || card.voiceTimeout!=null))this.remove(card);
     if(this.current?.key===key)this.stopAudio();
   }
-  showAssetReading(reading){
-    if(!this.pip || this.pip.closed || !this.store.config.popups || !reading?.settled || reading.error ||
-      !reading.visitId || reading.visitId===this.assetVisit)return;
+  showAssetReading(reading,name,account){
+    if(!reading?.visitId){
+      this.cancel(assetReadingKey,true,true);
+      return;
+    }
+    if(!this.pip || this.pip.closed || !this.store.config.popups || !reading.settled || reading.error)return;
+    if(!name || !account || reading.confirmed?.name!==name || reading.confirmed.account!==account){
+      if(this.assetMissingVisit!==reading.visitId){
+        this.cancel(assetReadingKey,true,true);
+        this.assetMissingVisit=reading.visitId;
+        this.assetVisit=null;
+        this.popup(assetReadingKey,'닉네임을 확인할 수 없어요',0,null,'meso');
+      }
+      return;
+    }
+    if(reading.visitId===this.assetVisit)return;
     const fields=[];
     if(reading.wallet!=null || reading.bank!=null)fields.push('메소');
-    if(reading.walletShards!=null || reading.bankShards!=null)fields.push('조각');
+    if(reading.source==='storage' && reading.bankShards!=null)fields.push('창고 조각');
+    if(reading.walletShards!=null)fields.push('소지 조각');
     if(!fields.length)return;
+    this.assetMissingVisit=null;
     this.assetVisit=reading.visitId;
     const source=reading.source==='storage'?'창고':'인벤토리';
     this.cancel(assetReadingKey,true,true);
     this.popup(assetReadingKey,source+' · '+fields.join('·')+' 감지 완료',0,null,'meso');
   }
-  popup(key,label,_life,condition,iconKey,waitForVoice=false){
+  popup(key,label,_life,condition,iconKey,waitForVoice=false,feature=iconKey){
     const icon=alertIcon(iconKey);
     const existing=this.cards.find(card=>card.label===label && card.icon===icon &&
-      (card.key==='preview:banner')===(key==='preview:banner'));
+      (card.key==='preview:banner')===(key==='preview:banner') &&
+      (card.key==='timer:'+this.store.config?.meso)===(key==='timer:'+this.store.config?.meso));
     if(existing){
       Object.assign(existing,{key,condition});
       if(existing.node)existing.node.dataset.key=key;
       if(!waitForVoice && existing.voiceTimeout!=null)this.releaseCard(existing);
       return;
     }
-    const card={key,label,icon,condition,node:null,end:Infinity};
+    const [accent,surface]=colors[key===assetReadingKey?'asset':feature]??colors.custom;
+    const card={key,label,icon,condition,accent,surface,node:null,end:Infinity};
     this.cards.push(card);
     if(waitForVoice)card.voiceTimeout=setTimeout(()=>this.releaseCard(card),voiceWaitMs);
     else this.releaseCard(card);
@@ -124,15 +155,19 @@ export class AlertOutput{
       close.onclick=()=>{this.remove(c);this.display();};
       const image=doc.createElement('img');image.src=c.icon;image.alt='';image.width=image.height=40;
       node.dataset.label=c.label;
+      node.style.setProperty('--alert-accent',c.accent);
+      node.style.setProperty('--alert-surface',c.surface);
       const caption=doc.createElement('span');caption.textContent=c.label;
-      const meter=doc.createElement('progress');
-      meter.className='alert-life';meter.max=1;meter.value=1;
-      meter.setAttribute('aria-label','알림 표시 남은 시간');meter.title='알림 표시 남은 시간';
-      c.meter=meter;
-      node.append(image,caption,close,meter);this.stack.append(node);c.node=node;
+      const timer=doc.createElement('span');
+      timer.className='alert-countdown';
+      timer.textContent=visibleMs/1000+'s';
+      timer.setAttribute('aria-hidden','true');
+      timer.title='알림이 닫힐 때까지 남은 초';
+      c.timer=timer;
+      node.append(image,caption,timer,close);this.stack.append(node);c.node=node;
       const shown=performance.now();
       c.end=shown+visibleMs;
-      c.timeout=setTimeout(()=>{this.remove(c);this.display();},visibleMs);visible++;
+      c.timeout=setTimeout(()=>this.expire(),visibleMs);visible++;
       if(this.pip)node.scrollIntoView({block:'nearest'});
     }
   }
@@ -141,14 +176,26 @@ export class AlertOutput{
     const now=performance.now();
     for(const card of [...this.cards]){
       if(card.node){
-        if(now>=card.end)this.remove(card);
-        else if(this.pip)card.meter.value=Math.min(1,(card.end-now)/visibleMs);
+        const repeating=this.hasRepeatingVoice?.(card.key);
+        if(now>=card.end && !repeating)this.remove(card);
+        else if(this.pip){
+          const remaining=Math.max(0,card.end-now);
+          const timer=card.timer;
+          const isRepeating=timer.classList.toggle('is-repeating',!!repeating);
+          const label=isRepeating?'↻':Math.ceil(remaining/1000)+'s';
+          if(!isRepeating)timer.style.setProperty('--alert-remaining',Math.min(1,remaining/visibleMs)*100+'%');
+          if(timer.textContent!==label){
+            timer.textContent=label;
+            timer.title=isRepeating?'음성 반복 중':'알림이 닫힐 때까지 남은 초';
+          }
+        }
       }else if(card.condition && !card.condition())this.remove(card);
     }
     this.display();
   }
-  clearCapture(preserveMap=false,finishVisible=false){
-    const keep=key=>key===assetReadingKey||key==='preview:banner'||key.startsWith('timer:')||preserveMap&&key==='minimap_missing';
+  clearCapture(preserveMap=false,finishVisible=false,preserveHuntingStop=false){
+    const keep=key=>key===assetReadingKey||key==='preview:banner'||key.startsWith('timer:')||
+      preserveMap&&key==='minimap_missing'||preserveHuntingStop&&key==='hunting_stop';
     for(const c of [...this.cards])if(!keep(c.key)){
       if(!finishVisible || !c.node)this.remove(c);
     }
@@ -158,16 +205,18 @@ export class AlertOutput{
     this.shared=shared;this.hunting=hunting;this.bossMode=bossMode;
     if(!this.pip)return;
     const doc=this.pip.document;
-    doc.querySelector('.alert-idle').textContent=!shared?'화면 공유 대기':bossMode?'보스 중':hunting?'사냥 감지 중':'사냥 감지 일시정지';
+    doc.querySelector('.alert-idle').textContent=!shared?'화면 공유 대기':bossMode?'보스 중':hunting?'사냥 감지 중':'사냥 모드 꺼짐';
     const control=doc.querySelector('.hunt-control');
     control.hidden=!shared;
-    control.querySelector('.hunt-label').textContent=hunting?'일시정지':'시작';
-    control.setAttribute('aria-label',hunting?'사냥 감지 일시정지':'사냥 감지 시작');
+    control.disabled=bossMode;
+    control.querySelector('.hunt-label').textContent=hunting?'사냥 모드 끄기':'사냥 모드 켜기';
+    control.setAttribute('aria-label',control.textContent);
     control.title=control.getAttribute('aria-label');
     const bossControl=doc.querySelector('.boss-control');
     bossControl.hidden=!shared;
     bossControl.textContent=bossMode?'보스 모드 끄기':'보스 모드 켜기';
     bossControl.setAttribute('aria-pressed',String(bossMode));
+    if(bossMode)this.refreshMeter?.();
     doc.body.dataset.hunting=shared?(bossMode?'boss':hunting?'running':'paused'):'waiting';
   }
   closeFloating(){
@@ -195,6 +244,10 @@ export class AlertOutput{
     const dots=doc.createElement('span');dots.className='waiting-dots';dots.setAttribute('aria-hidden','true');
     for(let i=0;i<3;i++)dots.append(doc.createElement('i'));
     empty.append(dots);area.append(this.stack,empty);
+    const meter=floatingMeter(doc,owner);
+    area.append(meter.panel);
+    const refresh=()=>{if(this.bossMode)meter.update()};
+    this.refreshMeter=refresh;owner.addEventListener('mchrive-meter-frame',refresh);
     const control=doc.createElement('button');control.type='button';control.className='hunt-control';
     const glyph=doc.createElement('span');glyph.className='hunt-glyph';glyph.setAttribute('aria-hidden','true');
     const label=doc.createElement('span');label.className='hunt-label';control.append(glyph,label);
@@ -206,7 +259,9 @@ export class AlertOutput{
     doc.body.append(header,area);
     this.setHuntingState(this.shared,this.hunting,this.bossMode);
     win.addEventListener('pagehide',()=>{
+      owner.removeEventListener('mchrive-meter-frame',refresh);
       if(this.pip!==win)return;
+      this.refreshMeter=null;
       this.home.append(this.stack);this.pip=null;this.onWindowChange?.();
     },{once:true});
     this.onWindowChange?.();

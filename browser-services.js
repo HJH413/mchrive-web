@@ -13,6 +13,7 @@ import {buffCatalog} from './buff-tracker.js';
 import {journalEvents,journalRows} from './journal-store.js';
 import {journalKernels,midnight,daySeconds,dateAt,readJournal,resolveRecordingTargets} from './hunting-journal.js';
 import {listSplit} from './split-store.js';
+import {dailyReport} from './diagnostics.js';
 import {browserCommands} from './browser-commands.js';
 const el=id=>document.getElementById(id);
 const quantity=v=>v==null?null:String(v);
@@ -20,10 +21,10 @@ const sum=values=>values.some(v=>v!=null)?String(values.reduce((a,v)=>a+BigInt(v
 const region=v=>v?{x:v[0],y:v[1],width:v[2],height:v[3]}:null;
 const voiceEvents=Object.entries(sounds).map(([event,label])=>({event,label,number:numbers[event],available:true}));
 const builtInSounds=voiceEvents.map(v=>({id:'voice:'+v.number,name:v.label,builtin:true,missing:false}));
-const panels={'general-settings':'웹 환경 설정','backup-heading':'데이터 백업 및 복원','perf-values':'성능 상세','report-time':'문제 제보용 진단 로그',
+const panels={'general-settings':'웹 환경 설정','backup-heading':'백업 복원','perf-values':'성능 상세',
  'release-notes':'웹 버전·패치노트','dev-panel':'개발자 테스트','diagnostic-screen':'감지 테스트 화면','diagnostic-logs':'오류 로그','ops-panel':'공지·이벤트 편집',
  'hunting-screen':'공유 화면 및 감지','ledger-panel':'자산 기록','journal-heading':'사냥 일지','accounts':'계정 관리','boss-panel':'보스 기록','split-panel':'분배금','app-notices':'앱 공지사항','alert-rule':'알림 설정'};
-export function browserServices({home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,isHunting,setBossMode,isBossMode,developer,dismissAsset,selectDetectedCharacter}){
+export function browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,isHunting,setBossMode,isBossMode,developer,dismissAsset,selectDetectedCharacter}){
  let change,notify,open,fail,base,targets=[],frame=null,diagnostic=null,lastPaint=0,seq=0,dayRevision=0,summary={},capture={},cardId=0;
  const gear=new Map();let equipmentRevision=0;
  let query='',page=1,preview=null,detail=null;
@@ -65,7 +66,7 @@ export function browserServices({home,growth,alerts,journal,buffs,browserSetting
    if(!value||value.discontinuity){candidate=null;accepted=null;}
    if(!value)return;
    const clock=()=>formatClock.format(value.wallTime*1000);
-   if(value.rune===1&&(value.discontinuity||frame?.rune!==1))times.lastRune=clock();
+   if(value.runeConfirmed&&(value.discontinuity||!frame?.runeConfirmed))times.lastRune=clock();
    if(value.idle===3&&(value.discontinuity||frame?.idle!==3))times.lastStop=clock();
    const next=value.signature??null;
    if(next!==null&&candidate===next){
@@ -75,7 +76,7 @@ export function browserServices({home,growth,alerts,journal,buffs,browserSetting
    candidate=next;
  }
  const cards=new Map();
- const services={openDiagnostic:()=>developer?.openPopup(),async dismissAsset(id){
+ const services={dailyReport,openDiagnostic:()=>developer?.openPopup(),async dismissAsset(id){
    const pending=await dismissAsset(id);
    if(frame)frame={...frame,pending};
    emit();
@@ -123,7 +124,7 @@ export function browserServices({home,growth,alerts,journal,buffs,browserSetting
      new MutationObserver(()=>{
        const shown=[...stack.children].map(card=>{
          if(!cards.has(card))cards.set(card,++cardId);
-         return {id:cards.get(card),label:card.dataset.label,icon:card.querySelector('img').src};
+         return {id:cards.get(card),label:card.dataset.label,accent:card.style.getPropertyValue('--alert-accent'),surface:card.style.getPropertyValue('--alert-surface'),icon:card.querySelector('img').src};
        });for(const card of cards.keys())if(!card.isConnected)cards.delete(card);notify(shown);
      }).observe(stack,{childList:true});
      home.subscribe(v=>{summary=v.props;emit();});
@@ -138,7 +139,7 @@ export function browserServices({home,growth,alerts,journal,buffs,browserSetting
    dismiss:id=>{for(const [card,k] of cards)if(k===id)card.querySelector('button')?.click();},
    storageShards(reading){liveReading=reading;liveBalances=previewShards();emit();},
    frame(value,held=null){observe(value);updateCharacterDisplay(value);frame=value;heldIcons=held;
-     if(el('feed').srcObject && el('asset-enable').checked)alerts.assetReading(value?.asset);
+     if(el('feed').srcObject && el('asset-enable').checked)alerts.assetReading(value?.asset,value?.detectedCharacter,value?.detectedHud?.account);
      const reading=value?.shardReading;
      if(reading || !value || value.asset?.source!=='storage' || value.discontinuity){
        liveReading=reading;liveBalances=previewShards();
@@ -238,11 +239,18 @@ export function browserServices({home,growth,alerts,journal,buffs,browserSetting
    const r=frame?.asset;
    const owner=displayedAccount&&base.assets.accounts.find(a=>a.id===displayedAccount||a.name===displayedAccount);
    const hud=displayedName?displayedHud:frame?.unknownHud;
-   const status=!el('asset-enable').checked?'disabled':!r?'waiting':r.error?'error':
+   const live=r && liveReading?.visitId===r.visitId && liveReading?.capturedAt>=r.capturedAt?liveReading:null;
+   const bag=live?.walletShards??r?.walletShards;
+   const shardIssue=r?.settled && !base.assets.simpleMode && (
+     bag==null?'소지 조각 수량을 읽지 못해 마지막 확인값을 표시합니다.':
+     !(live?.confirmed || r.confirmed)?'캐릭터를 확인해야 소지 조각이 합계에 반영됩니다.':null);
+   const status=!el('asset-enable').checked?'disabled':!r?'waiting':r.error||shardIssue?'error':
      ['판독 중','두 번째 판독 대기','오래된 판독'].includes(r.status)?'settling':'ready';
    const format=v=>v==null?'미확인':BigInt(v).toLocaleString('ko-KR');
    const values=r?.source==='storage'?['창고 메소 '+format(r.bank),'소지 메소 '+format(r.wallet)]:r?['소지 메소 '+format(r.wallet)]:[];
-   return {...base.assets,...liveBalances,status,message:r?.error?'가려진 잔액을 확인할 수 없어 이전 기록을 유지합니다.':r?.status??base.assets.message,
+   if(r?.source==='storage')values.unshift('창고 조각 '+format(r.bankShards));
+   if(r)values.unshift('소지 조각 '+format(bag));
+   return {...base.assets,...liveBalances,status,message:shardIssue??(r?.error?'가려진 잔액을 확인할 수 없어 이전 기록을 유지합니다.':r?.status??base.assets.message),
      reading:values.length?values.join(' · '):null,
      ocrNickname:'',ocrKey:hud?.key??'',ocrImage:hud?.image??'',ocrAt:r?.capturedAt??null,
      matchedAccountId:owner?.id??null,matchedNickname:displayedName,
@@ -271,7 +279,7 @@ export function browserServices({home,growth,alerts,journal,buffs,browserSetting
      observationEquipment:displayedEquipment,
      unknownHud:frame?.unknownHud?{...frame.unknownHud,choices:journal.characterChoices()}:null,
      bossMode:isBossMode(),location:isBossMode()?'boss':['unknown','no_minimap_or_other','hunting','town'][frame?.location??0],minimap:region(frame?.region),expBar:region(frame?.rail),
-     ...times,runeActive:frame?.rune>=0?!!frame.rune:null,ocrError:frame?.location===2&&frame.signature==null,idle:{stopped:frame?.idle===3,seconds:frame?.seconds??0,reason:''},
+     ...times,runeActive:frame?.rune>=0?!!frame.runeConfirmed:null,ocrError:frame?.location===2&&frame.signature==null,idle:{stopped:frame?.idle===3,seconds:frame?.seconds??0,reason:''},
      runtimePolicy:{mode},performance:{analysis_fps:opts.fps??defaultAnalysisFps,show_resources:opts.resources,booster_hotkey:''},
      devTools:!el('dev-panel').hidden,masterVolume:c.master,muted:c.muted,toastEnabled:c.popups,desktopNotifications:{...desktopNoticeState(),windowOpen:alerts.isBannerOpen()},audio:c.bindings,
      sounds:[...builtInSounds,...c.sounds.map(s=>({...s,builtin:false,missing:false}))],
@@ -286,7 +294,7 @@ export function browserServices({home,growth,alerts,journal,buffs,browserSetting
        pendantGear:pendant?.locations,scanError:''},
      pendantRefresh:buffs.refreshState(),pendantDetection:el('pendant-enable').checked,mesoEnabled:c.enabled,mesoAutoStart:c.auto,mesoTimer:timer(c.timers.find(t=>t.id===c.meso)),timers:c.timers.filter(t=>t.id!==c.meso).map(timer)}});
  }
- const command=browserCommands({el,alerts,journal,home,buffs,services,refresh,emit,browserSettings,selectDetectedCharacter:(key,id)=>{
+ const command=browserCommands({exportBackup,el,alerts,journal,home,buffs,services,refresh,emit,browserSettings,selectDetectedCharacter:(key,id)=>{
    if(!key || frame?.unknownHud?.key!==key)throw Error('게임 화면의 닉네임이 변경되었습니다.');
    return selectDetectedCharacter(key,id);
  },open:id=>open(id),setSplit:(q,p,image)=>{query=q;page=p;preview=image;},setCapture:c=>{capture=c;},detail:v=>{detail=v;}});

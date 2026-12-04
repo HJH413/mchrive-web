@@ -1,9 +1,10 @@
-import {accessAccountProfile as access,events,focus,snapshot} from './account-store.js';
+import {accessAccountProfile as access,events,focus,readEquipment,snapshot} from './account-store.js';
 import {kstDay} from './boss-ledger.js';
 import {who,samePerson,api,fetchHistory,history,historyEnd,hunting,dailyExperience,assignments,unionQuery} from './growth-store.js';
 import {equipment,fetchSymbol,symbolPlans,symbolResult,confirmSkills} from './growth-symbols.js';
 import {preferences,stagePreferences,savedPreferences} from './growth-preferences.js';
 import {readProfile,generation} from './profile-store.js';
+import {readLiberation,saveLiberation,saveLiberationDifficulty,syncLiberation} from './liberation-store.js';
 
 export function growthControls(byId){
   const panel=byId('growth-panel'),frame=byId('growth-frame'),note=byId('growth-status');
@@ -172,7 +173,13 @@ export function growthControls(byId){
     }
     const update=()=>tick().catch(e=>{error=e.message;emit();});
     setInterval(update,30000);document.addEventListener('visibilitychange',update);
-    return {view,subscribe(fn){listeners.add(fn);fn(view());return ()=>listeners.delete(fn);},emit,preferences,send,history,hunting,
+    async function readWeapon(target,signal,refresh){
+      if(!targets.includes(target))throw Error('조회 캐릭터를 다시 선택해 주세요.');
+      return (await readEquipment(target.split(':').at(-1),signal,refresh)).weapon;
+    }
+    return {readWeapon,liberation:{read:readLiberation,save:saveLiberation,difficulty:saveLiberationDifficulty,sync:syncLiberation,
+      subscribe(fn){events.addEventListener('change',fn);return ()=>events.removeEventListener('change',fn);}},
+      view,subscribe(fn){listeners.add(fn);fn(view());return ()=>listeners.delete(fn);},emit,preferences,send,history,hunting,
       comparisons:async(target,names)=>Promise.all(names.map(async name=>{
         const identity=guests.get(JSON.stringify([target,name]));return {name,identity,rows:identity?(await history(identity)).rows:[]};
       })),choose:key=>{const selected=key||targets[0];if(selected)focus(selected.split(':')[2]).catch(e=>{error=e.message;emit();});},

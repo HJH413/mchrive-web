@@ -45,22 +45,36 @@ function line(r){
   const repeat=Number.isSafeInteger(r.repeat)&&r.repeat>0?' · 반복 '+r.repeat+'회':'';
   return iso(r.at).replace('T',' ')+'  ['+codes[r.feature][r.event]+'] app v'+(typeof r.version==='string'&&/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(r.version)?r.version:'3.0.0')+' · '+r.feature+' · '+r.event+repeat;
 }
-export function report(rows,center){
-  const selected=rows.filter(r=>allowed(r.feature,r.event)&&Math.abs(r.at-center)<=300000).sort((a,b)=>a.at-b.at);
-  const fmt=t=>iso(t).replace('T',' ');
-  return {count:selected.length,text:'Mchrive '+version+' · 사용자 제보용 진단 로그\n문제 시각 '+fmt(center)+' (KST)\n조회 범위 '+fmt(center-300000)+' ~ '+fmt(center+300000)+' · '+selected.length+'건\n\n'+(selected.map(line).join('\n')||'해당 시간대에 기록된 로그가 없습니다.')};
+export function report(rows,day){
+  const selected=rows.filter(r=>allowed(r.feature,r.event)&&Number.isFinite(r.at)&&iso(r.at).slice(0,10)===day).sort((a,b)=>a.at-b.at);
+  return {count:selected.length,text:'Mchrive '+version+' · 사용자 제보용 진단 로그\n조회 날짜 '+day+' (한국 시간) · '+selected.length+'건\n\n'+(selected.map(line).join('\n')||'해당 날짜에 기록된 로그가 없습니다.')};
+}
+export async function dailyReport(day){
+  return report(await logRows(),day);
 }
 export function diagnosticControls(el){
-  const time=el('report-time'),view=el('report-preview'),save=el('report-save');
-  time.value=iso(Date.now());let tick=0;
-  time.oninput=()=>{tick++;view.textContent='';save.disabled=true;};
-  el('report-read').onclick=async()=>{
-    const ticket=++tick,center=Date.parse(time.value+'+09:00');save.disabled=true;
-    if(!Number.isFinite(center)){view.textContent='문제 시각을 선택하세요.';return;}
-    try{const result=report(await logRows(),center);if(ticket===tick){view.textContent=result.text;save.disabled=!result.count;}}
-    catch{if(ticket===tick)view.textContent='로그를 읽지 못했습니다.';}
+  const date=el('report-date'),view=el('report-preview'),save=el('report-save');
+  const status=el('report-status'),read=el('report-read');
+  const now=Date.now();
+  for(let offset=0;offset<7;offset++){
+    const day=iso(now-offset*86400000).slice(0,10);
+    date.add(new Option(day,day));
+  }
+  date.onchange=()=>{
+    view.textContent='';view.hidden=true;save.disabled=true;status.textContent='';
   };
-  save.onclick=()=>downloadBlob(new Blob([view.textContent],{type:'text/plain;charset=utf-8'}),'Mchrive-report-'+time.value.replaceAll(':','-')+'.txt');
+  el('report-form').onsubmit=async event=>{
+    event.preventDefault();
+    const day=date.value;
+    date.onchange();date.disabled=read.disabled=true;
+    try{
+      const result=await dailyReport(day);
+      view.textContent=result.text;view.hidden=!result.count;save.disabled=!result.count;
+      status.textContent=result.count?'로그 '+result.count+'건을 찾았습니다.':'해당 날짜에 기록된 로그가 없습니다.';
+    }catch{status.textContent='로그를 읽지 못했습니다.';}
+    finally{date.disabled=read.disabled=false;}
+  };
+  save.onclick=()=>downloadBlob(new Blob([view.textContent],{type:'text/plain;charset=utf-8'}),'Mchrive-report-'+date.value+'.txt');
   const logs=el('diagnostic-logs'),filter=el('log-feature'),paused=el('log-pause');
   for(const feature of Object.keys(codes))filter.add(new Option(feature,feature));
   let cleared=0;

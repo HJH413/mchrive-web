@@ -1,5 +1,5 @@
 import {accessAccountProfile as access,events,portraitUrl} from './account-store.js';
-import {bindBossTarget,refreshBoss,viewBoss} from './boss-store.js';
+import {bindBossTarget,viewBoss} from './boss-store.js';
 import {kstDay,bossPeriods} from './boss-ledger.js';
 import {dateAt,journalKernels,midnight,readJournal,daySeconds} from './hunting-journal.js';
 import {journalEvents,journalRows} from './journal-store.js';
@@ -116,13 +116,12 @@ export function homeControls(byId,openPlan,openDay){
     if(!data||!panel.open)return;
     for(const c of data.roster){
       const bound=data.ledger.targetMap[c.key];
-      if(bound&&!c.canSync)continue;
+      if(bound)continue;
       const key=c.key+'/'+c.canSync,now=Date.now(),last=attempts.get(key);
       if(last!==undefined&&now>=last&&now-last<300000&&kstDay(last)===kstDay(now))continue;
       attempts.set(key,now);
       try{
         if(!bound)await bindBossTarget(c.id);
-        if(c.canSync){RuntimePolicy.requireApi();await refreshBoss(c.id);}
       }catch{/* Saved plans remain available while the scheduler is unavailable. */}
     }
   }

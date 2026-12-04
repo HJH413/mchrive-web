@@ -248,7 +248,9 @@ export async function readEquipment(id,signal,refresh=false){
     entry.value=readTarget(id,'character/item-equipment').then(async payload=>{
       const analysis=await growthDomain('equipment',payload);
       const checkedAt=new Date();entry.until=checkedAt.getTime()+300000;
-      return {...analysis,checkedAt:checkedAt.toISOString()};
+      const equipped=payload.item_equipment??(analysis.active===null?null:payload['item_equipment_preset_'+analysis.active]);
+      const weapon=Array.isArray(equipped)?equipped.find(item=>item?.item_equipment_slot==='무기')?.item_name:null;
+      return {...analysis,checkedAt:checkedAt.toISOString(),weapon:typeof weapon==='string'?weapon.trim()||null:null};
     }).catch(error=>{
       if(equipmentReads.get(scope)===entry)equipmentReads.delete(scope);
       throw error;

@@ -126,7 +126,7 @@ class AssetReader{
       this.ocrBase??=new URL('ocr/',self.location.href).href;
       importScripts(this.ocrBase+'tesseract.min.js');
       this.ocrEngine=Tesseract.createWorker(['kor','eng'],1,{workerPath:this.ocrBase+'worker.min.js',
-        corePath:this.ocrBase+'tesseract-core-lstm.wasm.js',langPath:this.ocrBase,workerBlobURL:false,cacheMethod:'none'});
+        corePath:this.ocrBase+'tesseract-core-lstm.wasm.js',langPath:this.ocrBase,workerBlobURL:false,cacheMethod:'none'}).catch(error=>{this.ocrEngine=null;throw error;});
     }
     const engine=await this.ocrEngine;
     const scale=5,pad=10,canvas=new OffscreenCanvas(p.w*scale+2*pad,p.h*scale+2*pad);

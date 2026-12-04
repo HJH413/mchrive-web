@@ -1,3 +1,5 @@
+import {rollingClip} from './boss-clip.js';
+import {saveFight} from './boss-replays.js';
 import {gameDataControls} from './game-data.js';
 import {diagnosticControls,logEvent} from './diagnostics.js';
 import {browserControls} from './browser-settings.js';
@@ -36,7 +38,7 @@ const journal=await journalControls(byId).catch(e=>{
   return {workerReady(){},options(){return null;},frame(){},missing(){},async stop(){},async settled(){throw e;}};
 });
 const home=homeControls(byId,openPlan,journal.openDay);gameDataControls(byId);
-let priorReading='',priorShards='';
+let priorReading='',priorShards='',nextShardCheck=0;
 const button=byId('toggle'),status=byId('status');
 const browserSettings=browserControls(byId,button),developer=developerControls(byId,alerts);
 const preview=byId('preview'), frame=byId('frame');
@@ -46,9 +48,83 @@ function outline(ctx,[x,y,w,h],color,dash){
 }
 const video=byId('feed'),overlay=frame.getContext('2d');
 video.addEventListener('resize',()=>{frame.width=video.videoWidth;frame.height=video.videoHeight;});
+const bossHost=window.frameElement?.id==='browser-services'?parent:window;
+const bossClip=rollingClip();
+let encounterRows=[];
+let lastBossName='',lastBossStatus='',pendingBoss='',pendingCount=0;
+let practiceBoss=false,stoppedTime=null;
+let measuringBoss=false,endedBoss='',bossCharacter=null,bossAccount=null;
+function setMonitorBoss(name,status=null){
+  if((bossHost.mchriveMonitorBoss??null)===name && (bossHost.mchriveMonitorStatus??null)===status)return;
+  bossHost.mchriveMonitorStatus=status;
+  bossHost.mchriveMonitorBoss=name;
+  bossHost.dispatchEvent(new Event('mchrive-boss-monitor'));
+}
+function recordBossReading(reading,character,account){
+  if(reading.name){
+    if(pendingBoss!==reading.name){pendingBoss=reading.name;pendingCount=0;}
+    if(++pendingCount<2){setMonitorBoss(null);return;}
+  }else{pendingBoss='';pendingCount=0;}
+  const measurement=reading.stats?.state??null;
+  if(endedBoss && reading.name===endedBoss && measurement!=='running')return;
+  if(reading.name && reading.name!==lastBossName){
+    bossClip.take();encounterRows=[];
+    lastBossName=reading.name;
+    practiceBoss=false;stoppedTime=null;measuringBoss=false;endedBoss='';bossCharacter=null;bossAccount=null;
+  }
+  if(!lastBossName)return;
+  if(reading.stats?.state==='running')bossClip.sample(stream);
+  if(character){bossCharacter=character;bossAccount=account;}
+  practiceBoss ||= !!reading.practice;
+  // Recover an end when capture missed the running button. Require two matching,
+  // nonzero final clocks with the confirmed boss portrait gone.
+  const finalTime=!reading.name && measurement==='stopped' && reading.stats.time!=='00:00:00'?reading.stats.time:null;
+  const ended=measurement==='stopped' && (measuringBoss || (finalTime && finalTime===stoppedTime));
+  stoppedTime=finalTime;
+  if(measurement==='running')measuringBoss=true;
+  const transition=!reading.name && measuringBoss && measurement==='running';
+  const status=ended?'전투 종료':transition?(lastBossName==='더스크'?'전투 관측':'페이즈 전환 후보'):reading.name?'전투 관측':reading.black?'암전 · 전환 후보':'보스 HUD 미감지';
+  setMonitorBoss(!ended && (reading.name||transition)?lastBossName:null,ended||!reading.name?status:practiceBoss?'연습 모드':null);
+  const includeStats=measurement==='running'||ended;
+  const row={at:Date.now(),boss:lastBossName,character:bossCharacter,account:bossAccount,practice:practiceBoss,status,measurement,
+    hp:reading.hp??null,time:includeStats?reading.stats?.time??null:null,damage:includeStats?reading.stats?.damage??null:null};
+  if(ended){endedBoss=lastBossName;lastBossName='';measuringBoss=false;pendingBoss='';pendingCount=0;}
+  if(!reading.name&&!transition&&!ended&&lastBossStatus===status)return;
+  lastBossStatus=status;
+  const history=bossHost.mchriveBossObservations??=[];
+  history.push(row);
+  encounterRows.push(row);
+  bossHost.mchriveMeterRows=encounterRows;
+  if(ended){
+    const rows=encounterRows;
+    encounterRows=[];
+    const fight={at:row.at,boss:row.boss,character:row.character,account:row.account,practice:row.practice,rows,pinned:false};
+    bossClip.take().then(clip=>saveFight({...fight,clip})).then(()=>{
+      bossHost.dispatchEvent(new Event('mchrive-replay-change'));
+    }).catch(()=>{bossHost.dispatchEvent(new Event('mchrive-replay-error'));});
+  }
+  if(history.length>4500)history.shift();
+  bossHost.dispatchEvent(new CustomEvent('mchrive-boss-observation'));
+}
+function endBossObservation(){
+  bossClip.take();encounterRows=[];bossHost.mchriveMeterRows=null;bossHost.mchriveMeterFrame=null;
+  setMonitorBoss(null);
+  if(lastBossName){
+    const history=bossHost.mchriveBossObservations;
+    history?.push({at:Date.now(),boss:lastBossName,practice:practiceBoss,status:'관측 중지',hp:null,time:null,damage:null});
+    bossHost.dispatchEvent(new CustomEvent('mchrive-boss-observation'));
+  }
+  lastBossName=lastBossStatus=pendingBoss=endedBoss='';pendingCount=0;measuringBoss=false;bossCharacter=bossAccount=null;
+}
 let frameInFlight=false;
 let releaseCapture,frameSettled,assetWrite=Promise.resolve(),shardWrite=Promise.resolve(),exporting=false;
 let worker,stream,pausedStream,timer,epoch=0,active=false,opened=false;
+let captureStopped=Promise.resolve();
+const backupStop=byId('backup-stop');
+function syncBackupCapture(){
+  const sharing=!!(active||pausedStream);
+  backupStop.hidden=byId('backup-sharing').hidden=!sharing;
+}
 let hunting=false,huntRevision=0,pausedHunting=false,bossMode=false;
 let characterRequest=null;
 function finishCharacterChoice(applied){
@@ -83,13 +159,14 @@ function stop(message='공유 중지',reason='모니터링 중지',keepBanner=fa
   if(active){alerts.stop(keepBanner);void logEvent('capture','monitoring_stop_requested');}
   developer?.reset();browserSettings.reset();
   priorReading='';priorShards='';showAssets(null);showPending([]);byId('asset-message').textContent='';
+  endBossObservation();
   buffs.setRunning(false);buffs.show(null);preview.hidden=true;frame.width=frame.height=1;
   const release=releaseCapture;releaseCapture=null;
-  if(active)journal.stop(reason).finally(()=>release?.());else release?.();
+  if(active)captureStopped=journal.stop(reason).finally(()=>release?.());else release?.();
   frameInFlight=false;frameSettled?.();frameSettled=null;
   ++epoch; active=false;hunting=false;bossMode=false;clearTimeout(timer);
   for(const source of [stream,pausedStream])source?.getTracks().forEach(track=>track.stop());
-  stream=pausedStream=null;
+  stream=pausedStream=null;syncBackupCapture();
   alerts.setHuntingState?.(false,false);
   video.srcObject=null;
   window.browserServices?.frame(null);
@@ -99,8 +176,10 @@ function stop(message='공유 중지',reason='모니터링 중지',keepBanner=fa
 }
 function receiveStorageShards(reading){
   const key=JSON.stringify([reading.visitId,reading.confirmed,reading.walletShards]);
-  if(key===priorShards)return;
+  const now=performance.now();
+  if(key===priorShards && now<nextShardCheck)return;
   priorShards=key;
+  nextShardCheck=now+2000;
   window.browserServices?.storageShards(reading);
   shardWrite=shardWrite.then(()=>observe(reading)).catch(()=>{
     if(priorShards===key)priorShards='';
@@ -155,12 +234,13 @@ async function selectScreen(){
 }
 function openHuntingBanner(id){
   void alerts.openConfiguredBanner(()=>active&&hunting&&epoch===id).catch(()=>{
-    if(epoch===id)window.browserServices?.report('게임 위 알림창을 열려면 전역 감지 상태에서 ‘알림창 위치 조정’을 눌러 주세요.');
+    if(epoch===id)window.browserServices?.report('게임 위 알림창을 열려면 전역 감지 상태에서 ‘알림창 활성화’을 눌러 주세요.');
   });
 }
 function toggleHunting(){
   if(!active||!stream||exporting||RuntimePolicy.mode()!=='normal')return;
-  hunting=!hunting;bossMode=false;huntRevision++;buffs.setRunning(hunting);
+  if(bossMode)return;
+  hunting=!hunting;huntRevision++;buffs.setRunning(hunting);
   if(hunting)openHuntingBanner(epoch);
   else {alerts.stop(true);void journal.stop('사냥 모니터링 중지');}
   alerts.setHuntingState?.(true,hunting);
@@ -168,10 +248,12 @@ function toggleHunting(){
 }
 function setBossMode(enabled){
   if(!active||!stream||exporting||RuntimePolicy.mode()!=='normal'||bossMode===enabled)return;
+  if(!enabled)endBossObservation();
   bossMode=enabled;
   huntRevision++;
   buffs.show(null);
   if(bossMode){
+    hunting=false;buffs.setRunning(false);
     alerts.frame({location:3});
     void journal.stop('보스 중');
   }
@@ -181,6 +263,7 @@ function setBossMode(enabled){
 async function start(resume,withHunting=true){
   const id=++epoch;active=true;button.textContent='공유 중지';status.textContent='공유할 창 선택 중';
   if(resume){stream=resume;pausedStream=null;}
+  syncBackupCapture();
   try{
     await Consent.require();
     if(id!==epoch)return;
@@ -225,6 +308,7 @@ async function start(resume,withHunting=true){
             });
             showDetection(undefined,undefined,undefined,undefined,held);
             if(!missing || lastIconFrame){
+              if(bossMode){bossHost.mchriveMeterFrame=null;bossHost.dispatchEvent(new Event('mchrive-meter-frame'));setMonitorBoss(null);pendingBoss='';pendingCount=0;}
               finishCharacterChoice(false);
               window.browserServices?.frame(null,held);overlay.clearRect(0,0,frame.width,frame.height);
               if(!held || !held.some(Boolean))lastIconFrame=null;
@@ -248,7 +332,7 @@ async function start(resume,withHunting=true){
         }
         sentHuntRevision=huntRevision;
         const observeHunting=hunting&&!bossMode;
-        frameInFlight=true;worker.postMessage({kind:'scan',hunting:observeHunting,huntRevision,streamShards:true,width:w,height:h,buffer,sampleTime,wallTime:Date.now()/1000,characterChoice,roster:journal.takeRoster?.(),journal:observeHunting?journal.options():null,discontinuity,captureInterrupted,assets:byId('asset-enable').checked,buffs:observeHunting?{...buffs.options(),...alerts.options(),buffPreviews:!!window.browserServices?.buffPreviews}:{}},[buffer]);
+        frameInFlight=true;worker.postMessage({kind:'scan',bossMode,bossDevModule:bossMode?bossHost.mchriveDevBossModule:null,trackingBoss:!!lastBossName,hunting:observeHunting,huntRevision,streamShards:true,width:w,height:h,buffer,sampleTime,wallTime:Date.now()/1000,characterChoice,roster:journal.takeRoster?.(),journal:observeHunting?journal.options():null,discontinuity,captureInterrupted,assets:byId('asset-enable').checked,buffs:observeHunting?{...buffs.options(),...alerts.options(),buffPreviews:!!window.browserServices?.buffPreviews}:{}},[buffer]);
       }catch(e){stop('프레임 읽기 실패 · '+e.message,'화면 분석 오류');}
     }
     status.textContent='미니맵 확인 중';
@@ -256,6 +340,11 @@ async function start(resume,withHunting=true){
       frameInFlight=false;frameSettled?.();frameSettled=null;
       if(sentHuntRevision!==huntRevision){timer=setTimeout(sample,0);return;}
       lastIconFrame=data.icons?{icons:data.icons,sampleTime:data.sampleTime}:null;
+      if(bossMode && data.bossReading){
+        bossHost.mchriveMeterFrame={nickname:data.detectedCharacter,boss:data.bossReading?.name,stats:data.bossReading?.stats};
+        recordBossReading(data.bossReading,data.detectedCharacter,data.detectedHud?.account);
+        bossHost.dispatchEvent(new Event('mchrive-meter-frame'));
+      }
       browserSettings.frame(data,sent);
       if(hunting&&!bossMode){buffs.show(data);alerts.frame(data);journal.frame(data);}
       window.browserServices?.frame(data);showAssets(data.asset);showPending(data.pending??[]);
@@ -264,8 +353,7 @@ async function start(resume,withHunting=true){
       const reading=signature!==priorReading?r:null;
       priorReading=signature;
       if(reading && !reading.error && reading.status!=='판독 중'){
-        const balance=reading.source==='storage'&&reading.confirmed?{...reading,walletShards:null}:reading;
-        assetWrite=assetWrite.then(()=>observe(balance)).catch(()=>{
+        assetWrite=assetWrite.then(()=>observe(reading)).catch(()=>{
           priorReading='';byId('asset-message').textContent='자산 기록 저장 실패';
         });
       }
@@ -278,7 +366,7 @@ async function start(resume,withHunting=true){
       byId('size').textContent=data.width+' × '+data.height;
       status.textContent=!hunting?'상시 감지 중':data.region?'미니맵 감지됨':'미니맵 미감지';
       showDetection(['미확인','미니맵 없음','사냥터','마을'][data.location],
-        data.rune<0?'미확인':data.rune?'있음':'없음',
+        data.rune<0?'미확인':data.runeConfirmed?'있음':data.rune?'확인 중':'없음',
         data.rail?(data.idle?'판독됨':'숫자 미확인'):'미확인',
         ['미확인','변화 확인 중','관측 중',`사냥 멈춤 · ${data.seconds}초`][data.idle],data.icons);
       developer?.frame(canvas,data);
@@ -325,7 +413,7 @@ function applyPolicy(){
   if(!normal && active){
     pausedHunting=hunting;const source=stream;stream=null;
     if(source)source.getTracks().forEach(track=>{track.enabled=false;});
-    stop('운영 정책으로 감지 중단');pausedStream=source;
+    stop('운영 정책으로 감지 중단');pausedStream=source;syncBackupCapture();
     if(source)button.textContent='공유 중지';
   }else if(normal && pausedStream && !active){
     const source=pausedStream;
@@ -335,6 +423,17 @@ function applyPolicy(){
   button.disabled=!opened || (!normal && !pausedStream);
 }
 button.onclick=()=>active || pausedStream?stop():start();
+backupStop.onclick=()=>{
+  if(!active&&!pausedStream)return;
+  if(exporting){
+    byId('backup-status').textContent='백업 내보내기가 끝난 뒤 다시 눌러주세요.';
+    return;
+  }
+  stop();
+  byId('backup-status').textContent='사냥 감지와 화면 공유를 중지했습니다.';
+  const restore=byId('backup-restore');
+  (restore.disabled?byId('backup-file'):restore).focus();
+};
 async function withBackup(exportOnly,work){
   const live=!!(exportOnly&&active&&stream&&worker);
   if(!live&&(active||pausedStream))throw Error(exportOnly?'화면 공유 준비가 끝나면 다시 내보내세요.':'사냥 모니터링을 중지한 뒤 선택한 파일로 다시 복원하세요.');
@@ -342,7 +441,7 @@ async function withBackup(exportOnly,work){
   exporting=live;
   try{
     if(live&&frameInFlight)await new Promise(resolve=>{frameSettled=resolve;});
-    await Promise.all([journal.settled(),alerts.settled(),assetWrite,shardWrite]);
+    await Promise.all([captureStopped,journal.settled(),alerts.settled(),assetWrite,shardWrite]);
     await navigator.locks.request('mchrive-profile-use',{mode:live?'shared':'exclusive',ifAvailable:true},async lock=>{
       if(!lock)throw Error('다른 탭의 공유나 백업이 끝난 뒤 다시 시도해주세요.');
       let capture;
@@ -361,7 +460,7 @@ async function withBackup(exportOnly,work){
     });
   }finally{exporting=false;}
 }
-backupControls(byId,withBackup);
+const exportBackup=backupControls(byId,withBackup);
 window.addEventListener('pagehide',()=>stop('공유 중지','앱 종료'));
 await RuntimePolicy.activate(applyPolicy);
 function prepareCapture(){openWorker(()=>{opened=true;stop('공유 대기');applyPolicy();},()=>{});}
@@ -383,7 +482,7 @@ if(window.frameElement?.id==='browser-services'){
     image.getContext('2d').drawImage(video,0,0);
     return image;
   }
-  window.browserServices=browserServices({home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,isHunting:()=>hunting,setBossMode,isBossMode:()=>bossMode,developer,selectDetectedCharacter,dismissAsset(id){
+  window.browserServices=browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,isHunting:()=>hunting,setBossMode,isBossMode:()=>bossMode,developer,selectDetectedCharacter,dismissAsset(id){
     if(!worker)throw Error('자산 감지가 종료되었습니다.');
     const channel=new MessageChannel();
     return new Promise((resolve,reject)=>{

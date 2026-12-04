@@ -22,7 +22,7 @@ export function backupControls(byId,withBackup){
   const prefs=['buff-detection','pendant-detection'];
   let busy=false,mediaUrl;
   async function operation(fn,exportOnly=false){
-    if(busy)return;
+    if(busy)return false;
     busy=true;save.disabled=restore.disabled=file.disabled=true;
     try{
       await Consent.require();
@@ -30,12 +30,14 @@ export function backupControls(byId,withBackup){
         if((localStorage.getItem(pointer)||'')!==generation)throw Error('프로필이 변경되었습니다. 새로고침해주세요.');
         await fn(capture);
       });
-    }catch(e){void logEvent('backup','backup_failed');note.textContent='백업 처리 실패 · '+e.message;}
+      return true;
+    }catch(e){void logEvent('backup','backup_failed');note.textContent='백업 처리 실패 · '+e.message;return false;}
     finally{busy=false;save.disabled=file.disabled=false;restore.disabled=!file.files.length;}
   }
   file.onchange=()=>{
+    byId('backup-filename').textContent=file.files[0]?.name??'선택한 파일 없음';
     restore.disabled=!file.files.length;
-    note.textContent=file.files.length&&byId('feed').srcObject?'파일을 선택했습니다. 웹 모니터링을 중지한 뒤 이 창에서 확인 후 복원을 누르세요.':'';
+    note.textContent=file.files.length&&byId('feed').srcObject?'파일을 선택했습니다. 웹 모니터링을 중지한 뒤 파일 검증 및 복원을 누르세요.':'';
   };
   restore.onclick=()=>operation(async()=>{
     void logEvent('backup','restore_validation_started');
@@ -66,7 +68,7 @@ export function backupControls(byId,withBackup){
     }
     await logEvent('backup','restore_queued');location.reload();
   });
-  save.onclick=()=>operation(async liveCapture=>{
+  const exportBackup=()=>operation(async liveCapture=>{
     note.textContent='백업 작성 중';
     void logEvent('backup','export_started');
     const capture=liveCapture??await run({op:'readCapture',profile:generation});
@@ -88,10 +90,12 @@ export function backupControls(byId,withBackup){
     link.href=url;link.download='Mchrive-web-'+new Date().toISOString().replaceAll(':','-')+'.mchrive-web';
     link.click();void logEvent('backup','export_completed');setTimeout(()=>URL.revokeObjectURL(url),60000);note.textContent='웹 백업을 내보냈습니다.';
   },true);
+  save.onclick=exportBackup;
   async function show(){
     if(!generation)return;
     const resources=await readProfile('restore'),state=await readProfile(1);
     if(!resources || !state)return;
+    byId('backup-history').hidden=false;
     byId('backup-summary').textContent='연결 '+state.rows.length+'개 · 원장 '+state.ledgers.length+'개 · 설정 파일 '+
       Object.keys(resources.settings).length+'개 · 음성 파일 '+resources.sounds.length+'개';
     byId('backup-previous').hidden=typeof resources.previous!=='string';
@@ -128,4 +132,8 @@ export function backupControls(byId,withBackup){
     };
   }
   show().catch(()=>{note.textContent='복원 내역을 읽지 못했습니다.';});
+  return async()=>{
+    if(busy)throw Error('다른 백업 작업을 처리하고 있습니다.');
+    if(!await exportBackup())throw Error(note.textContent);
+  };
 }

@@ -1,5 +1,7 @@
 importScripts('consent.js','runtime-policy.js','vision.js','hunting-frame.js','pendant.js','timed-icons.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
 let timedIcons,huntingFrame,assetFrame;
+let bossObserver,bossModuleUrl,nextBossSample=0;
+let runeCandidate=null;
 let connection,profile='',module,clientFrame,resultPtr,observations,experienceTracker;
 // The detector retains its repository between samples; the SQLite handle belongs to one operation.
 const db=Object.fromEntries(['exec','selectObject','selectValue','selectValues','transaction'].map(op=>[op,(...args)=>connection[op](...args)]));
@@ -149,6 +151,18 @@ async function processFrame(data){
     const now=data.sampleTime??performance.now()/1000;
     const interrupted=data.captureInterrupted??data.discontinuity;
     let sourceBounds=clientBounds(original,data.width,data.height);
+    let bossReading;
+    if(data.bossMode && (now>=nextBossSample || interrupted)){
+      const moduleUrl=data.bossDevModule??'./boss-observer.js';
+      if(moduleUrl!==bossModuleUrl){
+        const url=new URL(moduleUrl,self.location.href);
+        if(url.origin!==self.location.origin || !url.pathname.endsWith('/boss-observer.js'))throw Error('보스 판독 모듈 경로 오류');
+        bossObserver=(await import(url.href)).observeBoss;
+        bossModuleUrl=moduleUrl;
+      }
+      bossReading=bossObserver(original,data.width,data.height,sourceBounds,data.trackingBoss);
+      nextBossSample=now+.4;
+    }
     let {pixels,width,height,bounds}=huntingFrame.prepare(original,data.width,data.height,sourceBounds,now,interrupted);
     let framePtr=clientFrame.prepare(pixels,width,bounds);
     let [offset,top,w,h]=bounds;
@@ -184,17 +198,31 @@ async function processFrame(data){
     const shape=shapeKey();
     const geometryChanged=geometry!==shape;
     const assetReset=geometryChanged||interrupted;
-    if(geometryChanged||interrupted||huntChanged)module.browser_reset_tracking(observations,experienceTracker);
+    if(geometryChanged||interrupted||huntChanged){
+      module.browser_reset_tracking(observations,experienceTracker);
+      runeCandidate=null;
+    }
     geometry=shape;previous=region;
-    let location=0,rune=-1,idle=0,seconds=0,signature=null,left,row,railWidth,railHeight;
+    let location=0,rune=-1,runeConfirmed=false,idle=0,seconds=0,signature=null,left,row,railWidth,railHeight;
     if(hunting){
-      let detectedRune,observedIdle;
+      let detectedRune,strongRune,runeX,runeY,observedIdle;
       const [x,y,rw,rh]=region??[0,0,0,0];
       const crop=rw>8&&rh>8?framePtr+3*((y-top+4)*w+x-offset+4):0;
       if(module.browser_markers(observations,crop,w*3,Math.max(0,rw-8),Math.max(0,rh-8),resultPtr)<0)
         throw Error('룬·장소 판독 실패');
-      [location,detectedRune]=new Int32Array(module.memory.buffer,resultPtr,2);
+      [location,detectedRune,strongRune,runeX,runeY]=new Int32Array(module.memory.buffer,resultPtr,5);
       rune=data.buffs?.runeEnabled===false?-1:detectedRune;
+      if(location!==2 || !strongRune || data.buffs?.runeEnabled===false){
+        runeCandidate=null;
+      }else{
+        // Compare in frame coordinates so a moving minimap crop does not merge different glyphs.
+        const x=runeX+region[0],y=runeY+region[1];
+        if(!runeCandidate || now<runeCandidate.last || now-runeCandidate.last>.75 ||
+          Math.abs(x-runeCandidate.x)>3 || Math.abs(y-runeCandidate.y)>3)
+          runeCandidate={x,y,since:now};
+        runeCandidate.last=now;
+        runeConfirmed=rune===1 && now-runeCandidate.since>=.4;
+      }
       if(module.browser_experience(experienceTracker,framePtr,w,h,location===2&&(data.buffs?.stopEnabled!==false||!!data.journal),now,resultPtr)<0)
         throw Error('경험치 판독 실패');
       [left,row,railWidth,railHeight,observedIdle,seconds]=new Int32Array(module.memory.buffer,resultPtr,6);
@@ -215,7 +243,7 @@ async function processFrame(data){
     const assetCapturedAt=seen.replace('Z','000+00:00');
     let sharedCharacter,storageQuantity=null;
     const readCharacter=(asset=false)=>sharedCharacter??=characterHud.read(framePtr,w,h,asset,data.characterChoice);
-    const needIdentity=data.journal||data.buffs?.pendantEnabled||data.buffs?.checkPreset||data.assets;
+    const needIdentity=bossReading?.name||data.journal||data.buffs?.pendantEnabled||data.buffs?.checkPreset||data.assets;
     if(saveRegion||roster||(needIdentity&&!characterHud)||scanAssets){
       await withCaptureDb(async()=>{
         if(roster||needIdentity)characterHud??=new CharacterHud(module,db,await self.cv);
@@ -252,7 +280,7 @@ async function processFrame(data){
     const unknownHud=character?.image && observation.evidence.raw!=='모두에게'?{key:character.key,image:character.image}:null;
     if(data.journal&&signature!==null)journal={signature,...character};
     const rail=railHeight?[left+offset,row+top,railWidth,railHeight]:null;
-    const icons=hunting?timedIcons.update(location,rune,region,interrupted||geometryChanged,now,width,height,bounds,pixels.buffer,data.buffs):null;
+    const icons=hunting?timedIcons.update(location,rune<0?-1:Number(runeConfirmed),region,interrupted||geometryChanged,now,width,height,bounds,pixels.buffer,data.buffs):null;
     const buffs=data.buffs?.enabled?timedIcons.buffs.state(now,location===2):null;
     // Identify the exact name image that the pendant reader sampled. The HUD
     // backdrop can change between video frames even while the name stays put.
@@ -274,5 +302,5 @@ async function processFrame(data){
       pendant.hud={...hud,region:sourceRect(hud.region),previewSize:hud.preview?hud.region.slice(2):null};
     }
     const sourceIcons=icons?.map(state=>state?{...state,region:sourceRect(state.region)}:state)??null;
-    self.postMessage({kind:'frame',shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
+    self.postMessage({kind:'frame',bossReading,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
 }

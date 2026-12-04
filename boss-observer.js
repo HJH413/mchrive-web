@@ -1,0 +1,120 @@
+import {portraits,glyphs} from './boss-signatures.js';
+
+export const bossModuleUrl=import.meta.url;
+const alphabet=new Map(Object.entries(glyphs).map(([letter,columns])=>[columns.join(','),letter]));
+function readLine(pixels,width,x,y){
+  let text='',columns=[];
+  for(let dx=0;dx<=155;dx++){
+    let bits=0;
+    for(let dy=0;dy<13;dy++){
+      const n=((y+dy)*width+x+dx)*4;
+      // Shared video preserves bright strokes but can bleed blue into thin yellow text.
+      if(pixels[n]>155 && pixels[n+1]>165 && pixels[n+1]-pixels[n+2]>16)bits|=1<<dy;
+    }
+    if(bits){columns.push(bits);continue;}
+    if(!columns.length)continue;
+    const union=columns.reduce((a,b)=>a|b,0);
+    const shift=31-Math.clz32(union&-union);
+    text+=alphabet.get(columns.map(v=>v>>shift).join(','))??'?';
+    columns=[];
+  }
+  return text;
+}
+
+// Sample both ends of the action button, clear of its white label.
+function measurementState(p,w,h,x,y){
+  if(y+136>=h)return null;
+  let red=0,green=0;
+  for(const dx of [-132,-120,15,25])for(const dy of [122,129,136]){
+    const n=((y+dy)*w+x+dx)*4;
+    const [r,g,b]=p.subarray(n,n+3);
+    if(r>90 && r>g+55 && r>b+45)red++;
+    if(g>80 && g>r && r>b+35)green++;
+  }
+  if(red>=9)return 'running';
+  if(green>=9)return 'stopped';
+  return null;
+}
+
+// White letter strokes sampled across PRACTICE MODE under the top-center timer.
+const practiceColumns=[0, 35, 63, 496, 49, 287, 448, 71, 496, 510, 257, 1, 63, 1, 31, 510, 257, 0, 281, 1, 0, 0, 31, 96, 511, 192, 257, 255, 496, 257, 62, 511, 281];
+function practiceMode(p,w,[left,top,width,height]){
+  const middle=left+Math.floor(width/2);
+  const bright=i=>p[i]>195 && p[i+1]>195 && p[i+2]>195;
+  for(let y=top+35;y<top+Math.min(height-9,165);y++){
+    for(let x=Math.max(left,middle-145);x<=Math.min(left+width-100,middle+45);x++){
+      const start=(y*w+x)*4;
+      if(!bright(start+8) || !bright(start+20) || bright(start+32))continue;
+      let errors=0;
+      for(let j=0;j<practiceColumns.length && errors<=22;j++){
+        let bits=0;
+        for(let dy=0;dy<9;dy++)if(bright(start+12*j+dy*w*4))bits|=1<<dy;
+        for(let diff=bits^practiceColumns[j];diff;diff&=diff-1)errors++;
+      }
+      if(errors<=22)return true;
+    }
+  }
+  return false;
+}
+
+function statistics(p,w,[leftEdge,top,width,height]){
+  // Locate the adjacent green plus and orange close controls even after the panel moves.
+  for(let y=top+4;y<top+height-136;y++)for(let x=leftEdge+134;x<leftEdge+width-35;x++){
+    const n=(y*w+x)*4;
+    if(p[n+2]>30||p[n]<140||p[n+1]<p[n]+10)continue;
+    const orange=n+23*4;
+    if(p[orange]<185||p[orange+1]>205||p[orange+2]>45)continue;
+    const center=n+6*4;
+    if(Math.min(p[center],p[center+1],p[center+2])<235)continue;
+    const above=center-4*w*3;
+    if(Math.min(p[above],p[above+1],p[above+2])<225)continue;
+    const state=measurementState(p,w,top+height,x,y);
+    if(!state)continue;
+    const left=x-125;
+    let observedTime=null,observedDamage=null;
+    for(const dy of [0,1,-1,2,-2]){
+      const time=readLine(p,w,left,y+26+dy);
+      if(/^\d\d:[0-5]\d:[0-5]\d$/.test(time))observedTime=time;
+      const damage=readLine(p,w,left,y+46+dy);
+      if(/^(?=\d)(?:\d+조)?(?:\d+억)?(?:\d+만)?\d*$/.test(damage))observedDamage=damage;
+      if(observedTime && observedDamage)break;
+    }
+    return {state,time:observedTime,damage:observedDamage};
+  }
+  return null;
+}
+
+export function observeBoss(p,w,h,[left,top,width,height],trackingBoss=true){
+  const x=left+Math.floor(width/2)-394;
+  let name=null,best=32;
+  if(x>=left && width>=800){
+    const samples=[];
+    for(let j=0;j<24;j+=4)for(let i=0;i<24;i+=4){
+      const rgb=[0,0,0];
+      for(let dy=0;dy<4;dy++)for(let dx=0;dx<4;dx++){
+        const n=((top+5+j+dy)*w+x+i+dx)*4;
+        for(let c=0;c<3;c++)rgb[c]+=p[n+c]/16;
+      }
+      samples.push(...rgb);
+    }
+    for(const [boss,reference] of Object.entries(portraits)){
+      const error=samples.reduce((sum,v,i)=>sum+Math.abs(v-reference[i]),0)/samples.length;
+      if(error<best){best=error;name=boss;}
+    }
+  }
+  const stats=name||trackingBoss?statistics(p,w,[left,top,width,height]):null;
+  const practice=practiceMode(p,w,[left,top,width,height]);
+  if(!name){
+    let dark=0,count=0;
+    for(let y=top+height*.2|0;y<top+height*.8;y+=40)for(let col=left+width*.2|0;col<left+width*.8;col+=40){
+      const n=(y*w+col)*4;count++;if(Math.max(p[n],p[n+1],p[n+2])<24)dark++;
+    }
+    return {name:null,practice,stats,black:count>0&&dark/count>.95};
+  }
+  let fill=0;
+  for(let i=0;i<758;i++){
+    const n=((top+9)*w+x+34+i)*4;
+    if(Math.max(p[n],p[n+1],p[n+2])-Math.min(p[n],p[n+1],p[n+2])>45)fill++;
+  }
+  return {name,practice,hp:Math.round(fill/758*1000)/10,stats};
+}

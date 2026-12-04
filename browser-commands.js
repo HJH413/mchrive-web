@@ -6,8 +6,8 @@ import {newTimer,numbers,stopDefaults} from './alert-settings.js';
 import {downloadBlob} from './diagnostics.js';
 const dataUrl=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
 const external={openMvpGuide:'https://maplestory.nexon.com/Guide/N23GameInformation/Articles/425',openPartyAnalysis:'https://maplescouter.com/ko/multi-result',openNexonApiKeyGuide:'https://openapi.nexon.com/ko/guide/prepare-in-advance/',openNexonApiNotice:'https://openapi.nexon.com/ko/support/notice/',openDistribution:'https://github.com/HJH413/Mchrive-Releases'};
-const panelActions={openDiagnosticReport:'report-time',openDiagnostics:'diagnostic-screen',openErrorLogs:'diagnostic-logs',openOperationsEditor:'ops-panel',detectionPreview:'hunting-screen',openDataFolder:'backup-heading',restoreProfile:'backup-heading',openMvpGuide:'general-settings'};
-export function browserCommands({el,alerts,journal,home,buffs,services,refresh,emit,browserSettings,selectDetectedCharacter,open,setSplit,setCapture,detail}){
+const panelActions={openDiagnostics:'diagnostic-screen',openErrorLogs:'diagnostic-logs',openOperationsEditor:'ops-panel',detectionPreview:'hunting-screen',openDataFolder:'backup-heading',restoreProfile:'backup-heading',openMvpGuide:'general-settings'};
+export function browserCommands({exportBackup,el,alerts,journal,home,buffs,services,refresh,emit,browserSettings,selectDetectedCharacter,open,setSplit,setCapture,detail}){
  const check=(id,v)=>{const n=el(id);if(n.checked!==v){n.checked=v;n.dispatchEvent(new Event('change'));}};
  let attachment,captureToken,historyQuery='',historyPage=1;
  async function api(c){
@@ -23,7 +23,7 @@ export function browserCommands({el,alerts,journal,home,buffs,services,refresh,e
      case 'bossLedgerBootstrap':return;
      case 'bossDetails':return Promise.all((c.targets??[]).map(async key=>{
        const target=key.split(':').at(-1),force=c.force===true;
-       const [scheduler,portrait]=await Promise.allSettled([refreshBoss(target,force),account.refreshBossPortrait(target,force)]);
+       const [scheduler,portrait]=await Promise.allSettled([refreshBoss(target,force|| (c.schedulerRefresh===true?'active':false)),c.includePortrait===false?undefined:account.refreshBossPortrait(target,force)]);
        if(scheduler.status==='rejected')throw scheduler.reason;
        if(force && portrait.status==='rejected')throw portrait.reason;
      }));
@@ -44,7 +44,7 @@ export function browserCommands({el,alerts,journal,home,buffs,services,refresh,e
        select.value=id;select.dispatchEvent(new Event('change'));el('asset-account').value=c.accountId;el('asset-name').value=c.nickname;el('asset-confirm').click();return;
      }
      case 'dismiss':return services.dismissAsset(c.id);
-     case 'backup':el('backup-export').click();open('backup-heading');return;
+     case 'backup':return exportBackup();
      case 'restoreBackup':open('backup-heading');return;
      case 'graphColor':await account.accessAccountProfile(d=>{const opts=d.assetOptions??={};(opts.graph_colors??={})[c.key]=c.color;},true);return;
      case 'exportCsv':return downloadBlob(new Blob([await account.assetCsv({group:c.accountId,start:c.start,end:c.end})],{type:'text/csv;charset=utf-8'}),'메카이브-자산.csv');
@@ -142,7 +142,7 @@ export function browserCommands({el,alerts,journal,home,buffs,services,refresh,e
      case 'selectDetectedCharacter':return selectDetectedCharacter(c.key,c.characterId);
      case 'testToast':alerts.preview(c.event==='timer'?'timer:'+c.id:c.event);return;
      case 'simulateRuntimePolicy':RuntimePolicy.simulate(c.mode);emit();return;
-     case 'exportProfile':el('backup-export').click();open('backup-heading');return;
+     case 'exportProfile':return exportBackup();
      case 'acknowledgeNotices':await account.accessAccountProfile(d=>{d.noticeReads=[...new Set([...(d.noticeReads??[]),...c.ids])];},true);break;
      case 'assignHuntingCharacter':await assignCharacter(c.records,(await account.huntingRoster()).find(r=>r.id===c.characterId));break;
      case 'setHuntingCharacters':journal.targets(c.characterIds);break;
