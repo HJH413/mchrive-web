@@ -52,6 +52,7 @@ video.addEventListener('resize',()=>{frame.width=video.videoWidth;frame.height=v
 const bossHost=window.frameElement?.id==='browser-services'?parent:window;
 const bossClip=rollingClip();
 let encounterRows=[],deathHighlights=[],awaitingExit=null;
+const pendingReplayWrites=new Set();
 const notifyReplay=()=>bossHost.dispatchEvent(new Event('mchrive-replay-change'));
 const replayError=()=>bossHost.dispatchEvent(new Event('mchrive-replay-error'));
 function archiveEncounter(exitConfirmed=false,watchExit=false){
@@ -63,11 +64,13 @@ function archiveEncounter(exitConfirmed=false,watchExit=false){
   const saved=Promise.all(deathHighlights).then(deaths=>saveFight({...fight,deaths},database));
   deathHighlights=[];
   awaitingExit=watchExit?{at:fight.at,database,saved,phase:row.phase}:null;
-  saved.then(async()=>{
+  const write=saved.then(async()=>{
     notifyReplay();
     const clip=await video;
     if(clip){await attachEndClip(fight.at,clip,database);notifyReplay();}
   }).catch(replayError);
+  pendingReplayWrites.add(write);
+  write.finally(()=>pendingReplayWrites.delete(write));
 }
 function finishTownExit(){
   if(encounterRows.length){archiveEncounter(true);return;}
@@ -512,7 +515,7 @@ async function withBackup(exportOnly,work){
   exporting=live;
   try{
     if(live&&frameInFlight)await new Promise(resolve=>{frameSettled=resolve;});
-    await Promise.all([captureStopped,journal.settled(),alerts.settled(),assetWrite,shardWrite]);
+    await Promise.all([captureStopped,...pendingReplayWrites,journal.settled(),alerts.settled(),assetWrite,shardWrite]);
     await navigator.locks.request('mchrive-profile-use',{mode:live?'shared':'exclusive',ifAvailable:true},async lock=>{
       if(!lock)throw Error('다른 탭의 공유나 백업이 끝난 뒤 다시 시도해주세요.');
       let capture;

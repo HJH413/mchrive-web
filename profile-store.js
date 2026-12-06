@@ -35,7 +35,7 @@ async function readIndexedProfile(key){
     q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
   });}finally{db.close();}
 }
-export async function stageProfile(id,state,resources){
+export async function stageProfile(id,state,resources,extra){
   const db=await openProfile(id);
   try{await new Promise((resolve,reject)=>{
     const tx=db.transaction('state','readwrite'),store=tx.objectStore('state');
@@ -49,8 +49,42 @@ export async function stageProfile(id,state,resources){
       }
     }
     store.put(journal?.settings??{enabled:false,targets:null},'hunt-settings');
+    for(const [key,rows] of extra?.diagnostics??[]){
+      if(!/^diagnostics\/\d{4}-\d{2}-\d{2}$/.test(key)||!Array.isArray(rows))throw Error('진단 기록 오류');
+      store.put(rows,key);
+    }
     store.put(resources,'restore');
     tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
   });}finally{db.close();}
 }
 addEventListener('storage',event=>{if(event.key===pointer && (event.newValue||'')!==generation)location.reload();});
+
+const sharedKeys=['mchrive:journal-tab','mchrive:boss-scheduler-only:v1','maple-watch:boss-targets:v1','maple-watch:boss-plans-ui:v1'];
+export const sharedSettings=()=>Object.fromEntries(sharedKeys.map(key=>[key,localStorage.getItem(key)]));
+export function applySharedSettings(values){
+  if(!values)return;
+  for(const key of sharedKeys){
+    if(values[key]===null)localStorage.removeItem(key);
+    else if(typeof values[key]==='string')localStorage.setItem(key,values[key]);
+  }
+}
+export function portraitSettings(id){
+  const rows=[];
+  for(const key of Object.keys(localStorage)){
+    if(!key.startsWith('["mchrive-portrait",'))continue;
+    let parts;try{parts=JSON.parse(key);}catch{continue;}
+    if(parts.length===3&&parts[1]===(id||null))rows.push([parts[2],localStorage.getItem(key)]);
+  }
+  return rows;
+}
+export async function profileExtras(){
+  const db=await openProfile();
+  try{
+    const diagnostics=await new Promise((resolve,reject)=>{
+      const rows=[],request=db.transaction('state').objectStore('state').openCursor(IDBKeyRange.bound('diagnostics/','diagnostics/\uffff'));
+      request.onsuccess=()=>{const cursor=request.result;if(!cursor)return resolve(rows);rows.push([cursor.key,cursor.value]);cursor.continue();};
+      request.onerror=()=>reject(request.error);
+    });
+    return {diagnostics,shared:sharedSettings(),portraits:portraitSettings(generation),draft:localStorage.getItem(profileName('operations-draft'))};
+  }finally{db.close();}
+}

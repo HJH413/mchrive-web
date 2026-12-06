@@ -7,7 +7,10 @@ import {generation,pointer,profileName,readProfile,stageProfile} from './profile
 import {notificationBackup} from './alert-store.js';
 import {splitBackup} from './split-store.js';
 import {journalBackup} from './journal-store.js';
-import {webArchive} from './backup-format.js';
+import {backupFights,stageFights,replayDatabase} from './boss-replays.js';
+import {fullArchive} from './full-backup.js';
+import {profileExtras,sharedSettings,applySharedSettings} from './profile-store.js';
+
 
 function run(message){
   const worker=new Worker('./backup-worker.js',{type:'module'});
@@ -44,25 +47,43 @@ export function backupControls(byId,withBackup){
     void logEvent('backup','restore_validation_started');
     const source=file.files[0];note.textContent='파일과 원장 검증 중';
     const data=await run({op:'parse',file:source});
-    if(!await confirmAction(source.name+'의 연결 '+data.state.rows.length+'개와 원장 '+data.state.ledgers.length+'개를 복원하고 다시 열까요?')){
+    if(!await confirmAction(source.name+'의 연결 '+data.state.rows.length+'개와 원장 '+data.state.ledgers.length+'개, 보스 전투 '+(data.fights?.length??0)+'건을 복원하고 다시 열까요?')){
       note.textContent='복원을 취소했습니다.';return;
     }
     const next=crypto.randomUUID();data.resources.previous=generation;
+    data.resources.previousShared=sharedSettings();
+    const portraitKeys=[];
+    let updatingShared=false;
     // Publish only after all independent stores are durable. Existing tabs retain their original namespace until reload.
     try{
       const {journal,notifications,split,...account}=data.state;
       await run({op:'stageCapture',profile:next,capture:data.capture,sourceDb:data.sourceDb,
         records:{account,rows:journal?.rows??[],keepNative:!!data.keepNative}});
-      await stageProfile(next,data.state,data.resources);
+      await stageProfile(next,data.state,data.resources,data.extra);
+      if(data.fights?.length)await stageFights(next,data.fights);
+      if(typeof data.extra?.draft==='string')localStorage.setItem(profileName('operations-draft',next),data.extra.draft);
       if(data.state.browser)storeBrowserSettings(next,{...data.state.browser,notifications:false});
       stageMenu(next,data.state.menu);
       stagePreferences(next,data.state.growthUi);
       for(const k of prefs)if(data.prefs[k]!=null)localStorage.setItem(profileName(k,next),data.prefs[k]);
+      for(const [id,value] of data.extra?.portraits??[]){
+        if(typeof id!=='string'||typeof value!=='string')throw Error('캐릭터 이미지 형식 오류');
+        const key=JSON.stringify(['mchrive-portrait',next,id]);
+        localStorage.setItem(key,value);portraitKeys.push(key);
+      }
+      updatingShared=!!data.extra?.shared;
+      applySharedSettings(data.extra?.shared);
       localStorage.setItem(pointer,next);
     }catch(e){
       // Only the unpublished UUID created by this restore can be discarded here.
+      indexedDB.deleteDatabase(replayDatabase(next));
+      localStorage.removeItem(profileName('operations-draft',next));
       indexedDB.deleteDatabase(profileName('mchrive-accounts',next));
       for(const k of prefs)localStorage.removeItem(profileName(k,next));
+      for(const key of portraitKeys)localStorage.removeItem(key);
+      for(const key of Object.keys(localStorage))if(key.startsWith(profileName('growth-ui',next)+'/'))localStorage.removeItem(key);
+      for(const key of ['browser-controls','mchrive:top-tab-order','mchrive:screen-zoom'])localStorage.removeItem(profileName(key,next));
+      if(updatingShared)applySharedSettings(data.resources.previousShared);
       const root=await navigator.storage.getDirectory();
       await root.removeEntry(profileName('.mchrive-browser',next),{recursive:true}).catch(()=>{});
       throw e;
@@ -86,7 +107,9 @@ export function backupControls(byId,withBackup){
     let desktop=resources?.original;
     if(desktop&&!resources.originalConnections?.every(id=>connections.includes(id)))
       desktop=await run({op:'exportDesktop',file:desktop,connections});
-    const blob=await webArchive(state,settings,capture,desktop);
+    const profile={state,prefs:settings,capture};
+    const database=await run({op:'snapshot',profile:generation});
+    const blob=await fullArchive(profile,desktop,database,await backupFights(),await profileExtras());
     const url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download='Mchrive-web-'+new Date().toISOString().replaceAll(':','-')+'.mchrive-web';
     link.click();void logEvent('backup','export_completed');setTimeout(()=>URL.revokeObjectURL(url),60000);note.textContent='웹 백업을 내보냈습니다.';
@@ -102,6 +125,7 @@ export function backupControls(byId,withBackup){
     byId('backup-previous').hidden=typeof resources.previous!=='string';
     byId('backup-previous').onclick=()=>operation(async()=>{
       if(!await confirmAction('복원 직전 프로필로 돌아갈까요?'))return;
+      applySharedSettings(resources.previousShared);
       if(resources.previous)localStorage.setItem(pointer,resources.previous);else localStorage.removeItem(pointer);
       location.reload();
     });

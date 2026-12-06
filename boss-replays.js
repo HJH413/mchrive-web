@@ -1,4 +1,4 @@
-export const replayDatabase=()=> 'mchrive-boss-replays:'+(localStorage.getItem('mchrive-profile-id')??'')
+export const replayDatabase=(id=localStorage.getItem('mchrive-profile-id')??'')=> 'mchrive-boss-replays:'+id
 async function transaction(mode,action,database=replayDatabase()){
   const db=await new Promise((resolve,reject)=>{
     const open=indexedDB.open(database,1)
@@ -69,4 +69,11 @@ export async function replayVideoUsage(){
     }
   })
   return totals
+}
+
+export const backupFights=()=>transaction('readonly',store=>store.getAll())
+export function stageFights(profile,fights){
+  return transaction('readwrite',store=>{
+    for(const fight of fights)store.add(fight)
+  },replayDatabase(profile))
 }

@@ -1,5 +1,6 @@
 import {captureSnapshot} from './capture-snapshot.js';
-import {withDatabase} from './web-database.js';
+import {unpackFull} from './full-backup.js';
+import {withDatabase,sqliteRuntime} from './web-database.js';
 import {ensureRecords,recordOperation} from './record-tables.js';
 import './consent.js';
 import {menuPreferences,defaultOrder,screenZoom} from './menu-format.js';
@@ -331,12 +332,24 @@ function validateState(state,prefs){
   documentValue('openapi-catalog.json',JSON.stringify({version:1,connections:state.catalogs}));
 }
 async function parse(file){
-  if(!file?.size || file.size>limit)throw Error('웹 백업은 256 MiB까지 지원합니다.');
-  if(/\.(mchrive|sqlite3)$/i.test(file.name))return desktopArchive(file);
+  if(!file?.size)throw Error('빈 백업 파일입니다.');
+  if(/\.(mchrive|sqlite3)$/i.test(file.name)){
+    if(file.size>limit)throw Error('기존 백업은 256 MiB까지 지원합니다.');
+    return desktopArchive(file);
+  }
   if(!file.name.toLowerCase().endsWith('.mchrive-web'))throw Error('백업 파일 확장자를 확인해주세요.');
-  const parts=await readWebArchive(file),{state,prefs}=JSON.parse(await parts.state.text()),capture=JSON.parse(await parts.capture.text());
+  const full=await unpackFull(file);
+  let profile=full?.profile,original=full?.desktop;
+  if(!full){
+    if(file.size>limit)throw Error('기존 백업은 256 MiB까지 지원합니다.');
+    const parts=await readWebArchive(file);
+    profile={...JSON.parse(await parts.state.text()),capture:JSON.parse(await parts.capture.text())};
+    original=parts.desktop;
+  }
+  const {state,prefs,capture}=profile;
   await native();validateState(state,prefs);validateCapture(capture);
-  const desktop=parts.desktop?await desktopArchive(parts.desktop):null;
+  if(original?.size>limit)throw Error('EXE 백업 크기 오류');
+  const desktop=original?await desktopArchive(original):null;
   state.menu??=desktop?.state.menu??menuPreferences();
   if(state.homeMemos===undefined && desktop)state.homeMemos=desktop.state.homeMemos;
   if(state.growth===undefined && desktop)state.growth=desktop.state.growth;
@@ -345,7 +358,7 @@ async function parse(file){
   if(state.bosses===undefined && desktop)state.bosses=desktop.state.bosses;
   if(state.journal===undefined && desktop)state.journal=desktop.state.journal;
   const resources=desktop?.resources??{settings:{},sounds:[]};
-  return {state,prefs,capture,resources,sourceDb:desktop?.sourceDb,keepNative:false};
+  return {state,prefs,capture,resources,sourceDb:full?.database??desktop?.sourceDb,fights:full?.fights,extra:full?.extra,keepNative:false};
 }
 async function captureData(profile,data,records,sourceDb){
   return withDatabase(profile,db=>{
@@ -382,7 +395,10 @@ self.onmessage=async({data})=>{
     else{
       const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
       if(!(data.profile==='' || uuid.test(data.profile)))throw Error('프로필 이름 오류');
-      if(data.op==='readCapture')result=await captureData(data.profile);
+      if(data.op==='snapshot'){
+        const sqlite=await sqliteRuntime();
+        result=await withDatabase(data.profile,db=>new Blob([sqlite.capi.sqlite3_js_db_export(db.pointer)]));
+      }else if(data.op==='readCapture')result=await captureData(data.profile);
       else if(data.op==='stageCapture' && data.profile && data.capture)await captureData(data.profile,data.capture,data.records,data.sourceDb);
       else throw Error('백업 작업 오류');
     }

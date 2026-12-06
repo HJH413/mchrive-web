@@ -1,3 +1,5 @@
+const singlePhaseBosses=new Set(['듄켈','친위대장 듄켈','더스크','진 힐라','진힐라','가디언 엔젤 슬라임','벨룸','블러디 퀸','반반','피에르','매그너스'])
+
 export function damageMeter(rows){
   const samples=new Map()
   const phases=[],candidates=[]
@@ -28,6 +30,9 @@ export function damageMeter(rows){
     if(sec<previous||amount<total)continue
     if(sec>previous)points.push({from:previous,to:sec,row,dps:(amount-total)/(sec-previous)})
     previous=sec;total=amount
+  }
+  if(elapsed>0 && rows.some(row=>singlePhaseBosses.has(row.boss))){
+    return {points,phases:[{phase:1,at:0}],candidates:[],elapsed,total,seconds:previous}
   }
   return {points,phases,candidates,elapsed,total,seconds:previous}
 }

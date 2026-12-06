@@ -2,6 +2,7 @@ importScripts('consent.js','runtime-policy.js','vision.js','hunting-frame.js','m
 let timedIcons,huntingFrame,assetFrame;
 let bossObserver,bossModuleUrl,nextBossSample=0;
 let runeCandidate=null;
+let huntStartReader;
 let connection,profile='',module,clientFrame,resultPtr,observations,experienceTracker;
 // The detector retains its repository between samples; the SQLite handle belongs to one operation.
 const db=Object.fromEntries(['exec','selectObject','selectValue','selectValues','transaction'].map(op=>[op,(...args)=>connection[op](...args)]));
@@ -232,6 +233,11 @@ async function processFrame(data){
       signature=module.browser_journal_signature(experienceTracker,resultPtr)
         ?new BigUint64Array(module.memory.buffer,resultPtr,1)[0].toString():null;
     }
+    const checkStop=hunting&&data.buffs?.stopEnabled===true;
+    if(checkStop)huntStartReader??=await import("./hunt-start.js");
+    const cashShop=checkStop&&huntStartReader.cashShopFooter(original,data.width,data.height);
+    const experience=checkStop&&data.buffs?.needExperience!==false&&location===2&&!cashShop?
+      huntStartReader.readExperience(original,data.width,data.height):null;
     let journal,asset=null,pending,pendantCharacter;
     const roster=data.roster??data.journal?.roster;
     const seen=new Date(data.wallTime==null?Date.now():data.wallTime*1000).toISOString();
@@ -304,5 +310,5 @@ async function processFrame(data){
       pendant.hud={...hud,region:sourceRect(hud.region),previewSize:hud.preview?hud.region.slice(2):null};
     }
     const sourceIcons=icons?.map(state=>state?{...state,region:sourceRect(state.region)}:state)??null;
-    self.postMessage({kind:'frame',bossReading,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons?.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
+    self.postMessage({kind:'frame',cashShop,experience,bossReading,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons?.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
 }
