@@ -246,8 +246,11 @@ export async function recoverPortrait(id){
   recoveredPortraits.set(cacheKey,state);
   try{
   try{
-    if(state.next===0)await refreshBossPortrait(id,true);
-  }catch{/* A dated snapshot may still be available. */}
+    if(state.next===0||state.retryCurrent){
+      await refreshBossPortrait(id,true);
+      state.retryCurrent=false;
+    }
+  }catch{state.retryCurrent=true;}
   const {key,ocid,ledgerId,current,previous}=await access(doc=>{
     const t=targets(doc).find(c=>c.id===id);
     if(!t)throw Error('조회 대상을 확인하세요.');
@@ -257,11 +260,15 @@ export async function recoverPortrait(id){
       ledgerId:ledger.id,current:ledger.basic?.[id]?.image,previous:ledger.basic?.[id]?.previousImage};
   });
   while(state.next<ages.length){
-    const days=ages[state.next++];
+    const days=ages[state.next];
     const date=new Date(Date.parse(day)-86400000*days).toISOString().slice(0,10);
     let row;
     try{row=await nexonRead('character/basic?'+new URLSearchParams({ocid,date}),key,undefined,id+'/character/basic');}
-    catch(error){if(error.code==='OPENAPI00009'||error.code==='OPENAPI00004')continue;return;}
+    catch(error){
+      if(error.code==='OPENAPI00009'||error.code==='OPENAPI00004'){state.next++;continue;}
+      return;
+    }
+    state.next++;
     const image=portraitUrl(row.character_image);
     if(!image||image===current||image===previous)continue;
     await access(doc=>{

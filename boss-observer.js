@@ -174,7 +174,9 @@ export function observeBoss(p,w,h,[left,top,width,height],trackingBoss=true){
     if(Math.max(p[n],p[n+1],p[n+2])-Math.min(p[n],p[n+1],p[n+2])>45)fill++;
   }
   let hp=readPercent(p,w,x-5,top+42);
-  if(hp==null && !['루시드','윌'].includes(name))hp=Math.round(fill/758*1000)/10;
+  // Heungsung layers multiple colors in the bar. Only the printed HP reflects total health.
+  if(name==='찬란한 흉성')phase=hp==null?null:hp<=40?3:hp<=80?2:1;
+  else if(hp==null && !['루시드','윌'].includes(name))hp=Math.round(fill/758*1000)/10;
   if(name==='카링' && phase===1)hp=null;
   if(name==='감시자 칼로스'){
     // Phase two divides the main bar into quarters.

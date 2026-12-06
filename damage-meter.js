@@ -1,4 +1,4 @@
-const singlePhaseBosses=new Set(['듄켈','친위대장 듄켈','더스크','진 힐라','진힐라','가디언 엔젤 슬라임','벨룸','블러디 퀸','반반','피에르','매그너스'])
+export const singlePhaseBosses=new Set(['듄켈','친위대장 듄켈','더스크','진 힐라','진힐라','가디언 엔젤 슬라임','벨룸','블러디 퀸','반반','피에르','매그너스'])
 
 export function damageMeter(rows){
   const samples=new Map()

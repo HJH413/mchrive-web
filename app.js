@@ -3,6 +3,7 @@ import {rollingClip} from './boss-clip.js';
 import {saveFight,confirmFightExit,attachEndClip,replayDatabase} from './boss-replays.js';
 import {gameDataControls} from './game-data.js';
 import {diagnosticControls,logEvent} from './diagnostics.js';
+import {readBrowserSettings} from './browser-preferences.js';
 import {browserControls} from './browser-settings.js';
 import {developerControls} from './developer-tools.js';
 import {alertControls} from './alerts-ui.js';
@@ -51,6 +52,7 @@ const video=byId('feed'),overlay=frame.getContext('2d');
 video.addEventListener('resize',()=>{frame.width=video.videoWidth;frame.height=video.videoHeight;});
 const bossHost=window.frameElement?.id==='browser-services'?parent:window;
 const bossClip=rollingClip();
+let clipChoices=readBrowserSettings().recording;
 let encounterRows=[],deathHighlights=[],awaitingExit=null;
 const pendingReplayWrites=new Set();
 const notifyReplay=()=>bossHost.dispatchEvent(new Event('mchrive-replay-change'));
@@ -59,7 +61,7 @@ function archiveEncounter(exitConfirmed=false,watchExit=false){
   const rows=encounterRows,row=rows.at(-1);
   if(!row)return;
   encounterRows=[];
-  const database=replayDatabase(),video=bossClip.highlight(watchExit?5000:0);
+  const database=replayDatabase(),video=clipChoices.end?bossClip.highlight(watchExit?5000:0):null;
   const fight={at:row.at,boss:row.boss,character:row.character,account:row.account,practice:row.practice,rows,pinned:false,exitConfirmed};
   const saved=Promise.all(deathHighlights).then(deaths=>saveFight({...fight,deaths},database));
   deathHighlights=[];
@@ -82,7 +84,7 @@ let lastPhase=null,damienThresholdAt=null,reviving=false;
 let lastBossName='',lastBossStatus='',pendingBoss='',pendingCount=0;
 let pendingOwner=null;
 let practiceBoss=false,stoppedTime=null;
-let measuringBoss=false,endedBoss='',bossOwner=null;
+let measuringBoss=false,endedBoss='',endedClock=null,bossOwner=null;
 function encounterCharacter(){
   return lastBossName && (!pendingBoss || pendingBoss===lastBossName)?bossOwner?.character:null;
 }
@@ -94,9 +96,11 @@ function setMonitorBoss(name,status=null){
 }
 function recordBossReading(reading,character,account){
   const measurement=reading.stats?.state??null;
+  // A stale analyzer can briefly look like it is running again after the stop.
+  if(endedBoss && reading.name===endedBoss &&
+    (measurement!=='running' || !reading.stats.time || reading.stats.time===endedClock))return;
   if(awaitingExit && (measurement==='running' || (reading.name &&
       (reading.name!==endedBoss || (reading.phase && reading.phase!==awaitingExit.phase)))))awaitingExit=null;
-  if(endedBoss && reading.name===endedBoss && measurement!=='running')return;
   if(reading.name){
     if(pendingBoss!==reading.name){pendingBoss=reading.name;pendingCount=0;}
     if(++pendingCount<2){
@@ -108,12 +112,13 @@ function recordBossReading(reading,character,account){
     archiveEncounter();
     bossClip.clear();encounterRows=[];deathHighlights=[];
     lastPhase=null;damienThresholdAt=null;reviving=false;
+    clipChoices=readBrowserSettings().recording;
     lastBossName=reading.name;
-    practiceBoss=false;stoppedTime=null;measuringBoss=false;endedBoss='';
+    practiceBoss=false;stoppedTime=null;measuringBoss=false;endedBoss='';endedClock=null;
     bossOwner=null;
   }
   if(!lastBossName)return;
-  if(measuringBoss || measurement==='running')bossClip.sample(stream);
+  if((clipChoices.end||clipChoices.death)&&(measuringBoss || measurement==='running'))bossClip.sample(stream);
   const now=Date.now();
   if(reading.name){
     let phase=reading.phase;
@@ -125,7 +130,8 @@ function recordBossReading(reading,character,account){
   }
   if(reading.death && !reviving){
     const phase=lastPhase;
-    deathHighlights.push(bossClip.highlight(2000).then(clip=>({at:now,phase,clip})));
+    const video=clipChoices.death?bossClip.highlight(2000):Promise.resolve(null);
+    deathHighlights.push(video.then(clip=>({at:now,phase,clip})));
   }
   reviving=!!reading.death;
   if(reading.name || measurement==='running')bossOwner??=pendingOwner??(character?{character,account}:null);
@@ -143,7 +149,7 @@ function recordBossReading(reading,character,account){
   const includeStats=measurement==='running'||ended;
   const row={at:now,phase:lastPhase,boss:lastBossName,character:bossOwner?.character??null,account:bossOwner?.account??null,practice:practiceBoss,status,measurement,
     hp:reading.hp??null,time:includeStats?reading.stats?.time??null:null,damage:includeStats?reading.stats?.damage??null:null};
-  if(ended){endedBoss=lastBossName;lastBossName='';measuringBoss=false;pendingBoss='';pendingCount=0;}
+  if(ended){endedBoss=lastBossName;endedClock=reading.stats.time||encounterRows.findLast(row=>row.time)?.time||null;lastBossName='';measuringBoss=false;pendingBoss='';pendingCount=0;}
   if(!reading.name&&!transition&&!ended&&lastBossStatus===status)return;
   lastBossStatus=status;
   const history=bossHost.mchriveBossObservations??=[];
@@ -166,7 +172,7 @@ function endBossObservation(){
     history?.push({at:Date.now(),boss:lastBossName,practice:practiceBoss,status:'관측 중지',hp:null,time:null,damage:null});
     bossHost.dispatchEvent(new CustomEvent('mchrive-boss-observation'));
   }
-  lastBossName=lastBossStatus=pendingBoss=endedBoss='';pendingCount=0;measuringBoss=false;bossOwner=pendingOwner=null;
+  lastBossName=lastBossStatus=pendingBoss=endedBoss='';pendingCount=0;measuringBoss=false;endedClock=null;bossOwner=pendingOwner=null;
 }
 let frameInFlight=false;
 let releaseCapture,frameSettled,assetWrite=Promise.resolve(),shardWrite=Promise.resolve(),exporting=false;
@@ -336,7 +342,11 @@ async function start(resume,withHunting=true){
       navigator.locks.request('mchrive-profile-use',{mode:'shared',ifAvailable:true},lock=>{
         if(!lock){reject(Error('백업 작업이 끝난 뒤 공유해주세요.'));return;}
         if(id!==epoch){resolve();return;}
-        return new Promise(release=>{releaseCapture=release;resolve();});
+        return navigator.locks.request('mchrive-screen-capture',{ifAvailable:true},captureLock=>{
+          if(id!==epoch){resolve();return;}
+          if(!captureLock){reject(Error('다른 메카이브 탭에서 화면을 공유 중입니다.'));return;}
+          return new Promise(release=>{releaseCapture=release;resolve();});
+        });
       }).catch(reject);
     });
     if(id!==epoch)return;

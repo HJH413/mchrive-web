@@ -1,6 +1,7 @@
-export const defaultRecording={height:0,fps:15,quality:'standard'}
+export const defaultRecording={height:0,fps:15,quality:'standard',end:true,death:true}
 export function recordingSettings(value){
   return {
+    end:value?.end!==false,death:value?.death!==false,
     height:[0,1080,720].includes(value?.height)?value.height:defaultRecording.height,
     fps:[10,15,30].includes(value?.fps)?value.fps:defaultRecording.fps,
     quality:['compact','standard','sharp'].includes(value?.quality)?value.quality:defaultRecording.quality

@@ -36,6 +36,8 @@ export function validateBoss(t){
   const money=s=>typeof s==='string'&&/^\d{1,100}$/.test(s);
   if(t.runs.some(r=>!['weekly','monthly'].includes(r.cycle)||!date(r.period)||!date(r.planned_date)||!Number.isInteger(r.party)||r.party<1||r.party>6||
     typeof r.boss!=='string'||typeof r.difficulty!=='string'||(r.price!=null&&!money(r.price))||(r.crystal_received!=null&&!money(r.crystal_received)))||
+    t.drops.some(d=>(d.settlement_draft!=null&&!money(d.settlement_draft))||
+      (d.settlement_pending!=null&&typeof d.settlement_pending!=='boolean'))||
     t.receipts.some(r=>!date(r.received_date)||!money(r.amount))||t.prices.some(r=>!money(r.price)||!date(r.from_date)))throw Error('보스 원장 금액·기간 오류');
 }
 function group(rows,key){
@@ -76,7 +78,7 @@ export function bossView(t,{character,date=kstDay(),month=date.slice(0,7),today=
   const sales=t.sales.map(s=>({...s,receipts:receipts.get(s.id)??[],received:String((receipts.get(s.id)??[]).reduce((n,r)=>n+BigInt(r.amount),0n))}));
   const byDrop=group(sales,'drop_id'),drops=t.drops.map(d=>{
     const sales=byDrop.get(d.id)??[],sold=sales.reduce((n,s)=>n+s.quantity,0);
-    return {...d,sales,unsold_quantity:d.kept?0:d.quantity-sold,status:d.kept?'내가 보유':!sold?'미판매':sales.every(s=>s.settled)&&sold===d.quantity?'내 분배금 수령 완료':'판매 완료·정산 대기'};
+    return {...d,sales,unsold_quantity:d.kept?0:d.quantity-sold,status:d.kept?'내가 보유':d.settlement_pending===true?'판매 완료·정산 대기':d.settlement_pending===false?'내 분배금 수령 완료':!sold?'미판매':sales.every(s=>s.settled)&&sold===d.quantity?'내 분배금 수령 완료':'판매 완료·정산 대기'};
   });
   const byRun=group(drops,'run_id'),weekly=new Map();
   const runs=t.runs.filter(r=>!character||character===r.character_id).map(r=>{
@@ -94,7 +96,7 @@ export function bossView(t,{character,date=kstDay(),month=date.slice(0,7),today=
     const base={run_id:r.id,character_id:r.character_id,boss:r.boss};
     if(r.cleared&&r.clear_date&&r.share!=null)events.push({...base,date:r.clear_date,kind:'crystal',amount:r.share});
     if(r.extra_checked&&r.extra_amount!=null)events.push({...base,date:r.extra_date,kind:'extra',amount:r.extra_amount});
-    for(const d of r.drops)for(const s of d.sales)for(const receipt of s.receipts)
+    for(const d of r.drops)if(d.settlement_pending!==true)for(const s of d.sales)for(const receipt of s.receipts)
       events.push({...base,kind:'item',date:receipt.received_date,amount:receipt.amount,item_id:d.item_id,drop_id:d.id});
   }
   runs.sort((a,b)=>compare([b.period,b.created_at],[a.period,a.created_at]));
@@ -102,7 +104,7 @@ export function bossView(t,{character,date=kstDay(),month=date.slice(0,7),today=
   const rewards=Object.entries(catalog.rewards.bosses);
   for(const r of runs)r.reward_ids=rewards.find(([name])=>normal(name)===normal(r.boss))?.[1]?.[r.difficulty]??[];
   const unpaid=runs.filter(r=>r.period===(r.cycle==='monthly'?summary.month+'-01':summary.week))
-    .flatMap(r=>r.drops.flatMap(d=>d.sales)).filter(s=>!s.settled).length;
+    .flatMap(r=>r.drops).reduce((n,d)=>n+(d.settlement_pending===true?1:d.settlement_pending===false?0:d.sales.filter(s=>!s.settled).length),0);
   const lastSync=new Map(t.meta.filter(m=>m.id.startsWith('scheduler/')).map(m=>[m.id.slice('scheduler/'.length),m.observed]));
   const characters=t.characters.map(c=>({...c,schedulerDate:lastSync.get(c.id)}));
   return {characters,runs,events,prices:t.prices,summary,catalog,unpaid};

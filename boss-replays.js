@@ -1,4 +1,10 @@
 export const replayDatabase=(id=localStorage.getItem('mchrive-profile-id')??'')=> 'mchrive-boss-replays:'+id
+const changes=new BroadcastChannel('mchrive-boss-replay-changes')
+export function subscribeReplayChanges(refresh){
+  const onChange=event=>{if(event.data===replayDatabase())refresh()}
+  changes.addEventListener('message',onChange)
+  return ()=>changes.removeEventListener('message',onChange)
+}
 async function transaction(mode,action,database=replayDatabase()){
   const db=await new Promise((resolve,reject)=>{
     const open=indexedDB.open(database,1)
@@ -9,7 +15,10 @@ async function transaction(mode,action,database=replayDatabase()){
   try{return await new Promise((resolve,reject)=>{
     const tx=db.transaction('fights',mode)
     const result=action(tx.objectStore('fights'))
-    tx.oncomplete=()=>resolve(result?.result)
+    tx.oncomplete=()=>{
+      if(mode==='readwrite'&&database===replayDatabase())changes.postMessage(database)
+      resolve(result?.result)
+    }
     tx.onabort=()=>reject(tx.error)
   })}finally{db.close()}
 }

@@ -137,7 +137,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 #tools-confirm button[value="cancel"]{background:#526572}
 </style>
 <dialog id="tools-confirm" data-testid="app-confirm" aria-labelledby="tools-confirm-title" aria-describedby="tools-confirm-message"><h2 id="tools-confirm-title">작업 확인</h2><p id="tools-confirm-message"></p><form method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
-<header>Mchrive <small>웹 <span id="web-version">3.1.14</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.15</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -165,8 +165,13 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.14</h2><time datetime="2026-12-06">2026. 12. 06</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.15</h2><time datetime="2026-12-06">2026. 12. 06</time></header>
 <div class="release-body">
+<p>스킬 일지는 선택한 캐릭터가 없으면 첫 캐릭터를 자동 조회합니다. 사냥 일지와 스킬 일지를 상단에서 열고, 보스 체크·전투 기록·수익 정산을 같은 주차로 확인합니다. 종료·사망 영상 녹화를 각각 선택할 수 있습니다.</p>
+<p>홈에서 주간 보스 수익과 드랍·판매 정산 요약을 확인하고 아이템 정산을 바로 열 수 있습니다. 보스 조회는 기록이 있는 과거 주차와 이번 주차를 선택할 수 있습니다. 아이템 정산에서 정산금과 메모를 한 번에 수정하고, 보스 체크 카드에서도 메모를 바로 저장할 수 있습니다.</p>
+<p>아이템 정산을 최근 획득순으로 5개씩 표시하며, 통합검색과 정산 상태 필터를 사용할 수 있습니다. 새 정산금은 정산 완료를 체크하면 해당 주차 수익에 반영됩니다.</p>
+<p>노멀 발드릭스와 찬란한 흉성의 전투를 감지하고 페이즈를 기록합니다.</p>
+<p>전투 목록의 종료 페이즈 표기를 숨겼습니다. 그래프에서 같은 비석을 다시 누르면 사망 영상이 닫힙니다.</p>
 <p>보스 종료·사망 영상은 공유 화면 해상도를 유지한 최대 15fps 무음 WebM으로 녹화합니다. 기본 설정은 10초당 약 1.2MB이며, 녹화 설정에서 해상도·프레임률·품질별 예상 용량을 확인할 수 있습니다. 연습 전투는 보스 전투창에 연습모드로 표시합니다.</p>
 <p>단일 페이즈 보스는 0:00부터 종료까지 1페이즈로 표시합니다.</p>
 <p>공개판 헤더에서 보스 전투창을 열 수 있습니다. 비공개판은 첫 경험치 상승 후 사냥 멈춤을 감지하며 마을·캐시샵·보스전 진입 시 초기화합니다.</p>
