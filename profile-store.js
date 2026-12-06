@@ -1,9 +1,8 @@
 // An empty generation is the original 3.0 browser profile.
 import {stageSplit} from './split-format.js';
 import {recordCall} from './record-client.js';
-export const pointer='mchrive-profile-id';
-export const generation=localStorage.getItem(pointer) || '';
-export function profileName(base,id=generation){return id?base+'-'+id:base;}
+import {generation,pointer,profileName} from './profile-key.js';
+export {generation,pointer,profileName};
 export function openProfile(id=generation){
   return new Promise((resolve,reject)=>{
     const r=indexedDB.open(profileName('mchrive-accounts',id),2);

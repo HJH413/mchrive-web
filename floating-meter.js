@@ -25,7 +25,7 @@ export function floatingMeter(doc,owner){
     wait.textContent=frame?.stats?.state==='stopped'?'전투분석기 측정 대기':'첫 전투 수치 확인 중';
     if(!available)return;
     const {points,total,seconds}=damageMeter(rows);
-    find('strong').textContent=[owner.mchriveEncounterTitle?.(row) ?? [row.boss,'난이도 미확인',row.character||'캐릭터 미확인'].join(' / '),ended?'전투 종료':''].filter(Boolean).join(' · ');
+    find('strong').textContent=[owner.mchriveEncounterTitle?.(row) ?? [row.boss,'난이도 미확인',row.character||'캐릭터 미확인'].join(' / '),row.practice?'연습모드':'',ended?'전투 종료':''].filter(Boolean).join(' · ');
     find('time').textContent=row.time??'—';
     find('b').textContent=points.length?formatDamage(points.at(-1).dps)+'/초':'—';
     const {path,ticks,peak}=chartSeries(points,seconds);
