@@ -1,4 +1,4 @@
-import {currentSession,clearSession,api} from './session.js';
+import {currentSession,clearSession,api} from './session.js?v=3.1.10';
 const root=new URL('./app/',self.registration.scope);
 const entry=new URL('./',self.registration.scope);
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));

@@ -1,4 +1,4 @@
-import {currentSession,api} from './session.js';
+import {currentSession,api} from './session.js?v=3.1.10';
 
 let recorded='',pending=false;
 async function check(){

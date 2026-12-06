@@ -1,9 +1,9 @@
-import {currentSession,saveSession,clearSession,active,api} from './session.js';
+import {currentSession,saveSession,clearSession,active,api} from './session.js?v=3.1.10';
 const form=document.querySelector('form'),account=document.querySelector('#account'),status=document.querySelector('#status');
 const button=form.querySelector('button');
 function show(s){account.hidden=!active(s);form.hidden=!account.hidden;}
 async function register(){
-  await navigator.serviceWorker.register('./gate.js',{scope:'./',type:'module'});
+  await navigator.serviceWorker.register('./gate.js?v=3.1.10',{scope:'./',type:'module',updateViaCache:'none'});
   await navigator.serviceWorker.ready;
   if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
 }
