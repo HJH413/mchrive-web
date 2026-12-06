@@ -40,9 +40,7 @@ header { padding: 0 0 1.2rem; }
   border-radius: 5px;
   padding: clamp(1.25rem, 6vw, 2rem);
 }
-h1 { font-size: 1.65rem; line-height: 1.25; margin: 0; }
-.intro, footer { color: #4a626c; font-size: .875rem; }
-.intro { margin: .5rem 0 1.5rem; }
+h1 { font-size: 1.65rem; line-height: 1.25; margin: 0 0 1.25rem; }
 form, #account:not([hidden]) { display: grid; gap: 1rem; }
 label { display: grid; gap: .35rem; font-size: .875rem; }
 input, button, .primary {
@@ -67,4 +65,3 @@ button:disabled { opacity: .7; cursor: wait; }
 :focus-visible { outline: 3px solid #268f9a; outline-offset: 3px; }
 #status { color: #953e1a; overflow-wrap: anywhere; }
 #status:empty { display: none; }
-footer { border-top: 1px solid #c5d3d7; margin-top: 1.4rem; padding-top: .9rem; font-size: .8rem; }

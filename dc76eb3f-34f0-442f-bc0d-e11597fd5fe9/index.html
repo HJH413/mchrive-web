@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>dev 로그인 · Mchrive</title>
+  <title>로그인 · Mchrive</title>
   <link rel="icon" type="image/png" href="../mchrive.png">
   <link rel="stylesheet" href="./login.css">
 </head>
@@ -13,8 +13,7 @@
       <a class="brand" href="../" aria-label="Mchrive 홈"><img src="../mchrive.png" alt="" width="56" height="56">Mchrive<span>.</span></a>
     </header>
     <section class="panel" aria-labelledby="heading">
-      <h1 id="heading">dev 로그인</h1>
-      <p class="intro">관리자가 발급한 아이디로 로그인하세요.</p>
+      <h1 id="heading">로그인</h1>
       <form id="login">
         <label>아이디<input name="account" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
         <label>비밀번호<input name="password" type="password" required autocomplete="current-password"></label>
@@ -22,7 +21,6 @@
       </form>
       <section id="account" hidden><a class="primary" href="./app/">dev 열기</a><button id="logout">로그아웃</button></section>
       <p role="status" id="status"></p>
-      <footer>관리자는 계정별 이용 날짜를 확인할 수 있어요.</footer>
     </section>
   </main>
   <script type="module" src="./login.js"></script>
