@@ -150,3 +150,92 @@ export async function unionQuery(target,previous,artifact){
   await access(doc=>samePerson(doc,target,person));
   return domain('union_result',{previous,result,same:true,artifact,failed});
 }
+
+async function datedCharacter(person,endpoint,date){
+  const live=date===kstDay();
+  const row=await api(person,'character/'+endpoint,live?{}:{date});
+  if((!live || row.date!=null) && row.date?.slice(0,10)!==date)throw Object.assign(Error('해당 날짜의 기록이 없습니다.'),{code:'NO_DATED_RECORD'});
+  return row;
+}
+const skillEndpoints={five:['vmatrix','v_core'],six:['hexamatrix','hexa_core']};
+function validatePeriod(before,after){
+  const valid=day=>/^\d{4}-\d{2}-\d{2}$/.test(day) && day>='2023-12-21' && day<=kstDay() && shift(day,0)===day;
+  if(!valid(before)||!valid(after)||before>=after)throw Error('비교할 두 날짜를 확인해 주세요.');
+}
+async function skillSnapshots(target,person,dates){
+  const saved=await access(doc=>doc.growth?.skillDays?.[target]??{});
+  const result={},updates={};
+  for(const date of dates){
+    result[date]={};
+    await Promise.all(Object.entries(skillEndpoints).map(async([key,[endpoint,prefix]])=>{
+      const field='character_'+prefix+'_equipment';
+      const historical=date<kstDay();
+      let cores=historical?saved[date]?.[key]:null;
+      if(!cores){
+        try{
+          const row=await datedCharacter(person,endpoint,date);
+          if(!Array.isArray(row[field])){
+            if(historical && row[field]===null)result[date][key+'Missing']=true;
+            return;
+          }
+          cores=row[field].map(core=>[core[prefix+'_name'],core[prefix+'_type'],core[prefix+'_level']]);
+          if(!cores.every(([name,type,level])=>typeof name==='string' && typeof type==='string' && Number.isInteger(level) && level>=0 && level<=60))return;
+          if(historical)(updates[date]??={})[key]=cores;
+        }catch(error){
+          if(historical && (error.code==='NO_DATED_RECORD'||error.status===404||error.code==='OPENAPI00004'))result[date][key+'Missing']=true;
+          else result[date][key+'Error']=error;
+          return;
+        }
+      }
+      result[date][key]={date,[field]:cores.map(([name,type,level])=>({
+        [prefix+'_name']:name,[prefix+'_type']:type,[prefix+'_level']:level
+      }))};
+    }));
+  }
+  if(Object.keys(updates).length)await access(doc=>{
+    samePerson(doc,target,person);
+    const growth=doc.growth??={},byTarget=(growth.skillDays??={})[target]??={};
+    for(const [day,parts] of Object.entries(updates))Object.assign(byTarget[day]??={},parts);
+  },true);
+  return result;
+}
+export async function journalSkillDays(target,before,after){
+  validatePeriod(before,after);
+  const start=before>shift(after,-7)?before:shift(after,-7),dates=[];
+  for(let date=start;date<=after;date=shift(date,1))dates.push(date);
+  const snapshots=await skillSnapshots(target,await who(target),dates);
+  // A daily cost needs both snapshots. Drop only the leading unavailable history.
+  let first=0;
+  while(first<dates.length && snapshots[dates[first]].sixMissing)first++;
+  const days=dates.slice(first+1).map((date,i)=>{
+    const previous=snapshots[dates[first+i]],current=snapshots[date];
+    return {date,five:[previous.five,current.five],six:[previous.six,current.six]};
+  });
+  const failure=dates.map(date=>snapshots[date].sixError).find(Boolean);
+  if(failure)throw failure;
+  return {start,days:days.reverse(),historyEnded:first>0};
+
+}
+export async function journalComparison(target,before,after){
+  validatePeriod(before,after);
+  const person=await who(target);
+  const skillIcons=grade=>api(person,'character/skill',{character_skill_grade:grade,...(after===kstDay()?{}:{date:after})})
+    .then(row=>Object.fromEntries((row.character_skill??[]).filter(s=>s.skill_icon?.startsWith('https://open.api.nexon.com/')).map(s=>[s.skill_name,s.skill_icon])))
+    .catch(()=>({}));
+  const [basic,skills,icons,vIcons,specialPresets]=await Promise.all([
+    datedCharacter(person,'basic',after).then(row=>({pair:[null,row]})).catch(error=>({error:error.message})),
+    skillSnapshots(target,person,[before,after]),
+    skillIcons('6'),skillIcons('5'),
+    datedCharacter(person,'vmatrix',after).then(row=>{
+      const entries=[];
+      for(let preset=1;preset<=5;preset++){
+        for(const core of row['character_v_core_equipment_preset_'+preset]??[]){
+          if(core.v_core_type?.replaceAll(' ','')==='특수코어' && core.v_core_name)
+            entries.push({name:core.v_core_name,level:core.v_core_level,preset});
+        }
+      }
+      return entries;
+    }).catch(()=>null)
+  ]);
+  return {basic,icons,vIcons,specialPresets,five:{pair:[skills[before].five,skills[after].five]},six:{pair:[skills[before].six,skills[after].six]}};
+}

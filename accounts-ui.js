@@ -1,3 +1,4 @@
+import {confirmAction} from './confirm-action.js';
 import {dueGrowth} from './growth-store.js';
 import * as accounts from './account-store.js';
 
@@ -81,11 +82,16 @@ export function accountControls(byId,buffs){
     });
   };
   byId('account-sync').onclick=()=>perform(()=>accounts.refresh(connection));
-  byId('account-delete').onclick=()=>{if(confirm('이 연결의 키와 월드별 자산·이력을 삭제할까요?'))perform(async()=>{
-    await accounts.remove(connection);clearMaintenance(connection);connection=account=worldName='';syncAlias();
-  });};
+  byId('account-delete').onclick=async()=>{
+    const id=connection;
+    if(!id || !await confirmAction('이 연결의 키와 월드별 자산·이력을 삭제할까요?'))return;
+    await perform(async()=>{
+      await accounts.remove(id);clearMaintenance(id);
+      if(connection===id){connection=account=worldName='';syncAlias();}
+    });
+  };
   byId('world-register').onclick=()=>perform(()=>accounts.register(connection,account,worldName,selected()));
-  byId('world-unlink').onclick=()=>{const {ledger}=selection();if(ledger && confirm('이 월드의 연동을 해제할까요? 기록은 보관합니다.'))
+  byId('world-unlink').onclick=async()=>{const {ledger}=selection();if(ledger && await confirmAction('이 월드의 연동을 해제할까요? 기록은 보관합니다.'))
     perform(()=>accounts.unlink(ledger.id));};
   async function readBasic(){
     const id=basicId;if(!id || basicPending)return;

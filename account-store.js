@@ -213,7 +213,9 @@ export async function readTarget(id,endpoint,signal){
       if(ledger.basicMaintenance)delete ledger.basicMaintenance[id];
       ledger.basic??={};
       const image=portraitUrl(payload.character_image)||portraitUrl(ledger.basic[id]?.image);
-      ledger.basic[id]={name:target.name,world:target.world,image,level:payload.character_level??null,
+      const old=ledger.basic[id];
+      const previousImage=portraitUrl(old?.image)!==image?portraitUrl(old?.image):portraitUrl(old?.previousImage);
+      ledger.basic[id]={name:target.name,world:target.world,image,previousImage,level:payload.character_level??null,
         job:payload.character_class??null,date:payload.date??null,at:new Date().toISOString()};
     },true);
   }
@@ -232,6 +234,46 @@ export async function refreshBossPortrait(id,force){
     if(!force && portraitUrl(saved?.image) && age>=0 && age<86400000)return;
     await readTarget(id,'character/basic');
   });
+}
+const recoveredPortraits=new Map();
+export async function recoverPortrait(id){
+  const day=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+  const cacheKey=JSON.stringify([generation,id,day]);
+  const state=recoveredPortraits.get(cacheKey)??{next:0,busy:false};
+  const ages=[1,2,3,4,5,6,7,14,30];
+  if(state.busy || state.next>=ages.length)return;
+  state.busy=true;
+  recoveredPortraits.set(cacheKey,state);
+  try{
+  try{
+    if(state.next===0)await refreshBossPortrait(id,true);
+  }catch{/* A dated snapshot may still be available. */}
+  const {key,ocid,ledgerId,current,previous}=await access(doc=>{
+    const t=targets(doc).find(c=>c.id===id);
+    if(!t)throw Error('조회 대상을 확인하세요.');
+    const ledger=doc.ledgers.find(l=>l.id===t.ledger);
+    const {world}=worldOf(doc,ledger.connection,ledger.account,ledger.world);
+    return {key:rowOf(doc,ledger.connection).key,ocid:world.characters.find(c=>c.id===id).providerId,
+      ledgerId:ledger.id,current:ledger.basic?.[id]?.image,previous:ledger.basic?.[id]?.previousImage};
+  });
+  while(state.next<ages.length){
+    const days=ages[state.next++];
+    const date=new Date(Date.parse(day)-86400000*days).toISOString().slice(0,10);
+    let row;
+    try{row=await nexonRead('character/basic?'+new URLSearchParams({ocid,date}),key,undefined,id+'/character/basic');}
+    catch(error){if(error.code==='OPENAPI00009'||error.code==='OPENAPI00004')continue;return;}
+    const image=portraitUrl(row.character_image);
+    if(!image||image===current||image===previous)continue;
+    await access(doc=>{
+      const ledger=doc.ledgers.find(l=>l.id===ledgerId && l.active && l.selected.includes(id));
+      if(!ledger||rowOf(doc,ledger.connection).key!==key)return unchanged;
+      const basic=(ledger.basic??={})[id]??={};
+      if(basic.previousImage===image)return unchanged;
+      basic.previousImage=image;
+    },true);
+    break;
+  }
+  }finally{state.busy=false;}
 }
 // The developer panel and pendant monitor use the same equipment snapshot.
 const equipmentReads=new Map();

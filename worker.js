@@ -151,7 +151,7 @@ async function processFrame(data){
     const interrupted=data.captureInterrupted??data.discontinuity;
     let sourceBounds=clientBounds(original,data.width,data.height);
     let bossReading;
-    if(data.bossMode && (now>=nextBossSample || interrupted)){
+    if((data.bossMode || data.autoDetect) && (now>=nextBossSample || interrupted)){
       const moduleUrl=data.bossDevModule??'./boss-observer.js';
       if(moduleUrl!==bossModuleUrl){
         const url=new URL(moduleUrl,self.location.href);
@@ -167,6 +167,7 @@ async function processFrame(data){
     let [offset,top,w,h]=bounds;
     const shapeKey=()=>sourceBounds.join('/')+'/'+huntingFrame.scale;
     const hunting=data.hunting!==false;
+    const locate=hunting || (data.autoDetect && data.bossMode);
     const huntChanged=data.huntRevision!==lastHuntRevision;
     lastHuntRevision=data.huntRevision;
     if(huntChanged){
@@ -175,13 +176,13 @@ async function processFrame(data){
     }
     const sameGeometry=geometry===shapeKey()&&!interrupted;
     let region=null;
-    if(hunting&&sameGeometry&&previous){
+    if(locate&&sameGeometry&&previous){
       const [x,y,rw,rh]=previous;
       if(module.browser_validate(framePtr,w,h,x-offset,y-top,rw,rh)===1)region=previous;
     }
     const retryMissing=!previous&&sameGeometry&&now<nextSearch;
     const stamp=retryMissing?missingSceneStamp(pixels,width,height):null;
-    if(hunting&&(now>=nextSearch||(!region&&(!retryMissing||stamp!==missingScene)))){
+    if(locate&&(now>=nextSearch||(!region&&(!retryMissing||stamp!==missingScene)))){
       const found=findMinimap(framePtr,bounds);
       if(found)region=found;
       else if(!region&&top&&!offset){
@@ -203,7 +204,7 @@ async function processFrame(data){
     }
     geometry=shape;previous=region;
     let location=0,rune=-1,runeConfirmed=false,idle=0,seconds=0,signature=null,left,row,railWidth,railHeight;
-    if(hunting){
+    if(locate){
       let detectedRune,strongRune,runeX,runeY,observedIdle;
       const [x,y,rw,rh]=region??[0,0,0,0];
       const crop=rw>8&&rh>8?framePtr+3*((y-top+4)*w+x-offset+4):0;
@@ -222,7 +223,7 @@ async function processFrame(data){
         runeCandidate.last=now;
         runeConfirmed=rune===1 && now-runeCandidate.since>=.4;
       }
-      const trackExperience=data.buffs?.stopEnabled!==false||!!data.journal;
+      const trackExperience=hunting&&(data.buffs?.stopEnabled!==false||!!data.journal);
       const expMode=!trackExperience||location===3?0:location===2?1:2;
       if(module.browser_experience(experienceTracker,framePtr,w,h,expMode,now,resultPtr)<0)
         throw Error('경험치 판독 실패');

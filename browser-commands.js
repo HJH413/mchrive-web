@@ -21,6 +21,7 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
      case 'selectAccount':return account.accessAccountProfile(d=>{const a=d.catalogs[c.id];if(!a?.accounts.some(v=>v.id===c.accountId))throw Error('계정을 찾을 수 없습니다.');a.selectedAccountId=c.accountId;},true);
      case 'resetMatches':return account.resetMatches(c.id);
      case 'bossLedgerBootstrap':return;
+     case 'recoverPortrait':return account.recoverPortrait(id);
      case 'bossDetails':return Promise.all((c.targets??[]).map(async key=>{
        const target=key.split(':').at(-1),force=c.force===true;
        const [scheduler,portrait]=await Promise.allSettled([refreshBoss(target,force|| (c.schedulerRefresh===true?'active':false)),c.includePortrait===false?undefined:account.refreshBossPortrait(target,force)]);

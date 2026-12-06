@@ -1,5 +1,6 @@
+import {captureModeEvidence} from './capture-mode.js';
 import {rollingClip} from './boss-clip.js';
-import {saveFight,attachEndClip,replayDatabase} from './boss-replays.js';
+import {saveFight,confirmFightExit,attachEndClip,replayDatabase} from './boss-replays.js';
 import {gameDataControls} from './game-data.js';
 import {diagnosticControls,logEvent} from './diagnostics.js';
 import {browserControls} from './browser-settings.js';
@@ -21,7 +22,7 @@ import {buffControls} from './buff-controls.js';
 const byId=id=>document.getElementById(id);
 diagnosticControls(byId);
 const returnHome=await menuControls(byId);
-const alerts=await alertControls(byId,switchHunting,setBossMode,captureGameFrame).catch(e=>{
+const alerts=await alertControls(byId).catch(e=>{
   byId('alerts-status').textContent='알림 설정을 열 수 없습니다. '+e.message;
   return {options:()=>({}),frame(){},missing(){},stop(){},async settled(){}};
 });
@@ -50,7 +51,30 @@ const video=byId('feed'),overlay=frame.getContext('2d');
 video.addEventListener('resize',()=>{frame.width=video.videoWidth;frame.height=video.videoHeight;});
 const bossHost=window.frameElement?.id==='browser-services'?parent:window;
 const bossClip=rollingClip();
-let encounterRows=[],deathHighlights=[];
+let encounterRows=[],deathHighlights=[],awaitingExit=null;
+const notifyReplay=()=>bossHost.dispatchEvent(new Event('mchrive-replay-change'));
+const replayError=()=>bossHost.dispatchEvent(new Event('mchrive-replay-error'));
+function archiveEncounter(exitConfirmed=false,watchExit=false){
+  const rows=encounterRows,row=rows.at(-1);
+  if(!row)return;
+  encounterRows=[];
+  const database=replayDatabase(),video=bossClip.highlight(watchExit?5000:0);
+  const fight={at:row.at,boss:row.boss,character:row.character,account:row.account,practice:row.practice,rows,pinned:false,exitConfirmed};
+  const saved=Promise.all(deathHighlights).then(deaths=>saveFight({...fight,deaths},database));
+  deathHighlights=[];
+  awaitingExit=watchExit?{at:fight.at,database,saved,phase:row.phase}:null;
+  saved.then(async()=>{
+    notifyReplay();
+    const clip=await video;
+    if(clip){await attachEndClip(fight.at,clip,database);notifyReplay();}
+  }).catch(replayError);
+}
+function finishTownExit(){
+  if(encounterRows.length){archiveEncounter(true);return;}
+  const pending=awaitingExit;
+  awaitingExit=null;
+  if(pending)pending.saved.then(()=>confirmFightExit(pending.at,pending.database)).then(notifyReplay).catch(replayError);
+}
 let lastPhase=null,damienThresholdAt=null,reviving=false;
 let lastBossName='',lastBossStatus='',pendingBoss='',pendingCount=0;
 let pendingOwner=null;
@@ -67,6 +91,8 @@ function setMonitorBoss(name,status=null){
 }
 function recordBossReading(reading,character,account){
   const measurement=reading.stats?.state??null;
+  if(awaitingExit && (measurement==='running' || (reading.name &&
+      (reading.name!==endedBoss || (reading.phase && reading.phase!==awaitingExit.phase)))))awaitingExit=null;
   if(endedBoss && reading.name===endedBoss && measurement!=='running')return;
   if(reading.name){
     if(pendingBoss!==reading.name){pendingBoss=reading.name;pendingCount=0;}
@@ -76,6 +102,7 @@ function recordBossReading(reading,character,account){
     }
   }else{pendingBoss='';pendingCount=0;pendingOwner=null;}
   if(reading.name && reading.name!==lastBossName){
+    archiveEncounter();
     bossClip.clear();encounterRows=[];deathHighlights=[];
     lastPhase=null;damienThresholdAt=null;reviving=false;
     lastBossName=reading.name;
@@ -120,23 +147,13 @@ function recordBossReading(reading,character,account){
   history.push(row);
   encounterRows.push(row);
   bossHost.mchriveMeterRows=encounterRows;
-  if(ended){
-    const rows=encounterRows;
-    encounterRows=[];
-    const fight={at:row.at,boss:row.boss,character:row.character,account:row.account,practice:row.practice,rows,pinned:false};
-    const database=replayDatabase(),video=bossClip.highlight(5000);
-    const notify=()=>bossHost.dispatchEvent(new Event('mchrive-replay-change'));
-    Promise.all(deathHighlights).then(async deaths=>{
-      await saveFight({...fight,deaths},database);
-      notify();
-      const clip=await video;
-      if(clip){await attachEndClip(fight.at,clip,database);notify();}
-    }).catch(()=>bossHost.dispatchEvent(new Event('mchrive-replay-error')));
-  }
+  if(ended)archiveEncounter(false,true);
   if(history.length>4500)history.shift();
   bossHost.dispatchEvent(new CustomEvent('mchrive-boss-observation'));
 }
 function endBossObservation(){
+  archiveEncounter();
+  awaitingExit=null;
   bossClip.clear();encounterRows=[];deathHighlights=[];
   lastPhase=null;damienThresholdAt=null;reviving=false;
   bossHost.mchriveMeterRows=null;bossHost.mchriveMeterFrame=null;
@@ -157,6 +174,8 @@ function syncBackupCapture(){
   const sharing=!!(active||pausedStream);
   backupStop.hidden=byId('backup-sharing').hidden=!sharing;
 }
+
+const modeEvidence=captureModeEvidence();
 let hunting=false,huntRevision=0,pausedHunting=false,bossMode=false;
 let characterRequest=null;
 function finishCharacterChoice(applied){
@@ -196,10 +215,11 @@ function stop(message='공유 중지',reason='모니터링 중지',keepBanner=tr
   const release=releaseCapture;releaseCapture=null;
   if(active)captureStopped=journal.stop(reason).finally(()=>release?.());else release?.();
   frameInFlight=false;frameSettled?.();frameSettled=null;
+  modeEvidence.reset();
   ++epoch; active=false;hunting=false;bossMode=false;clearTimeout(timer);
   for(const source of [stream,pausedStream])source?.getTracks().forEach(track=>track.stop());
   stream=pausedStream=null;syncBackupCapture();
-  alerts.setHuntingState?.(false,false);
+
   video.srcObject=null;
   window.browserServices?.frame(null);
   worker?.terminate();worker=null;
@@ -260,11 +280,13 @@ async function selectScreen(){
   if(id!==epoch || exporting || RuntimePolicy.mode()!=='normal' || selected.getVideoTracks()[0]?.readyState!=='live'){
     selected.getTracks().forEach(track=>track.stop());return;
   }
-  const resumeHunting=hunting;
+  const resumeHunting=hunting,resumeBoss=bossMode;
   stop('메이플 화면 변경 중','공유 화면 변경',true);
   await start(selected,resumeHunting);
+  if(resumeBoss)setBossMode(true);
 }
 function switchHunting(){
+  modeEvidence.reset();
   if(!bossMode)return toggleHunting();
   if(!active||!stream||exporting||RuntimePolicy.mode()!=='normal')return;
   endBossObservation();
@@ -275,16 +297,19 @@ function switchHunting(){
 function toggleHunting(){
   if(!active||!stream||exporting||RuntimePolicy.mode()!=='normal')return;
   if(bossMode)return;
+  modeEvidence.reset();
   setHunting(!hunting);
 }
 function setHunting(enabled){
   hunting=enabled;huntRevision++;buffs.setRunning(hunting);
   if(!hunting) {alerts.stop(true);void journal.stop('사냥 모니터링 중지');}
-  alerts.setHuntingState?.(true,hunting);
+
   window.browserServices?.frame(null);
 }
 function setBossMode(enabled){
   if(!active||!stream||exporting||RuntimePolicy.mode()!=='normal'||bossMode===enabled)return;
+
+  modeEvidence.reset();
   if(!enabled)endBossObservation();
   bossMode=enabled;
   huntRevision++;
@@ -294,7 +319,7 @@ function setBossMode(enabled){
     alerts.frame({location:3});
     void journal.stop('보스 중');
   }
-  alerts.setHuntingState?.(true,hunting,bossMode);
+
   window.browserServices?.frame(null);
 }
 async function start(resume,withHunting=true){
@@ -322,7 +347,7 @@ async function start(resume,withHunting=true){
       if(active&&epoch===id)window.browserServices?.report('화면 공유를 시작했습니다. 상단의 알림창 버튼을 눌러 알림창을 열어 주세요.');
     });
     void logEvent('capture','monitoring_started');
-    stream=source;pausedStream=null;alerts.setHuntingState?.(true,hunting);const track=source.getVideoTracks()[0];track.enabled=true;
+    stream=source;pausedStream=null;const track=source.getVideoTracks()[0];track.enabled=true;
     track.onended=()=>{if(source===stream || source===pausedStream)stop();};
     video.srcObject=source;await video.play();
     if(id!==epoch)return;
@@ -371,7 +396,7 @@ async function start(resume,withHunting=true){
         }
         sentHuntRevision=huntRevision;
         const observeHunting=hunting&&!bossMode;
-        frameInFlight=true;worker.postMessage({kind:'scan',bossMode,bossDevModule:bossMode?bossHost.mchriveDevBossModule:null,trackingBoss:!!lastBossName,hunting:observeHunting,huntRevision,streamShards:true,width:w,height:h,buffer,sampleTime,wallTime:Date.now()/1000,characterChoice,roster:journal.takeRoster?.(),journal:observeHunting?journal.options():null,discontinuity,captureInterrupted,assets:byId('asset-enable').checked,buffs:observeHunting?{...buffs.options(),...alerts.options()}:{}},[buffer]);
+        frameInFlight=true;worker.postMessage({kind:'scan',bossMode,autoDetect:true,bossDevModule:bossHost.mchriveDevBossModule,trackingBoss:!!lastBossName,hunting:observeHunting,huntRevision,streamShards:true,width:w,height:h,buffer,sampleTime,wallTime:Date.now()/1000,characterChoice,roster:journal.takeRoster?.(),journal:observeHunting?journal.options():null,discontinuity,captureInterrupted,assets:byId('asset-enable').checked,buffs:observeHunting?{...buffs.options(),...alerts.options()}:{}},[buffer]);
       }catch(e){stop('프레임 읽기 실패 · '+e.message,'화면 분석 오류');}
     }
     status.textContent='미니맵 확인 중';
@@ -379,12 +404,19 @@ async function start(resume,withHunting=true){
       frameInFlight=false;frameSettled?.();frameSettled=null;
       if(sentHuntRevision!==huntRevision){timer=setTimeout(sample,0);return;}
       lastIconFrame=data.icons?{icons:data.icons,sampleTime:data.sampleTime}:null;
+      if(data.discontinuity){modeEvidence.reset();awaitingExit=null;}
+      if(!bossMode && hunting && modeEvidence.enter(data.bossReading))setBossMode(true);
       if(bossMode && data.bossReading){
         recordBossReading(data.bossReading,data.detectedCharacter,data.detectedHud?.account);
         bossHost.mchriveMeterFrame={nickname:encounterCharacter()??data.detectedCharacter,boss:data.bossReading.name,stats:data.bossReading.stats};
         bossHost.dispatchEvent(new Event('mchrive-meter-frame'));
       }
       browserSettings.frame(data,sent);
+      if(bossMode && modeEvidence.leave(data,!!endedBoss)){
+        if(data.location===3)finishTownExit();
+        setBossMode(false);
+        setHunting(true);
+      }
       if(hunting&&!bossMode){buffs.show(data);alerts.frame(data);journal.frame(data);}
       window.browserServices?.frame(data);showAssets(data.asset);showPending(data.pending??[]);
       if(data.choiceApplied!==undefined)finishCharacterChoice(data.choiceApplied);
@@ -522,7 +554,7 @@ function captureGameFrame(){
 
 if(window.frameElement?.id==='browser-services'){
   const {browserServices}=await import('./browser-services.js');
-  window.browserServices=browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isHunting:()=>hunting,setBossMode,isBossMode:()=>bossMode,encounterCharacter,developer,selectDetectedCharacter,dismissAsset(id){
+  window.browserServices=browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isBossRecording:()=>!!lastBossName,isHunting:()=>hunting,setBossMode,isBossMode:()=>bossMode,encounterCharacter,developer,selectDetectedCharacter,dismissAsset(id){
     if(!worker)throw Error('자산 감지가 종료되었습니다.');
     const channel=new MessageChannel();
     return new Promise((resolve,reject)=>{

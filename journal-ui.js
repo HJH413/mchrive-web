@@ -156,6 +156,7 @@ export async function journalControls(byId){
     },
     workerReady(chars){resetGuesses();local=chars??[];sendRoster=true;rebuildChoices();render().catch(showError);},
     takeRoster(){if(sendRoster){sendRoster=false;return roster;}},
+    isRecording(){return enabled.checked && recorder.start!==null && !recorder.interrupted;},
     options(){return enabled.checked?{revision}:null;},
     frame(data){if(enabled.checked && data.journalRevision===revision){
       recorder.frame(data,data.wallTime,recordingTargets);save().catch(showError);

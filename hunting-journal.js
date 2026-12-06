@@ -78,7 +78,7 @@ export class HuntRecorder{
       const baseline=action===5?this.signature:null;
       this.reset(this.reason || '경험치 변화 60초 초과 대기',false);this.signature=baseline;
     }
-    if(action===7)this.pause();
+    if(action===7 && (this.interrupted || this.start===null || when-this.sample>5))this.pause();
     this.interrupted=false;this.reason=null;this.sample=when;this.identity=identity;
     if(!known)this.image??=image;
     if(known)this.continuous??=stamp;
@@ -96,6 +96,9 @@ export class HuntRecorder{
     const reason={5:'마을 판정 확인 중',7:'게임 화면 수신 중단',8:'사냥터 위치 미확인',
       9:'경험치바 미감지',10:'경험치 글자 판독 중단'}[route];
     if(route!==11){this.excluded=null;this.unread=[];}
+    // A brief unreadable HUD should not split an established segment.
+    // Without a valid EXP signature its saved endpoint stays unchanged.
+    if(route>=8 && route<=10 && this.start!==null && when>=this.sample && when-this.sample<=5)return;
     if(reason){this.interrupt(reason,when);return;}
     if(route!==11)return;
     if(targets!==null && identity.id && !targets.includes(identity.id)){

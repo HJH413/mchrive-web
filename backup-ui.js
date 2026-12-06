@@ -1,3 +1,4 @@
+import {confirmAction} from './confirm-action.js';
 import {logEvent} from './diagnostics.js';
 import {readBrowserSettings,storeBrowserSettings} from './browser-settings.js';
 import {savedMenu,stageMenu} from './menu-ui.js';
@@ -43,7 +44,7 @@ export function backupControls(byId,withBackup){
     void logEvent('backup','restore_validation_started');
     const source=file.files[0];note.textContent='파일과 원장 검증 중';
     const data=await run({op:'parse',file:source});
-    if(!confirm(source.name+'의 연결 '+data.state.rows.length+'개와 원장 '+data.state.ledgers.length+'개를 복원하고 다시 열까요?')){
+    if(!await confirmAction(source.name+'의 연결 '+data.state.rows.length+'개와 원장 '+data.state.ledgers.length+'개를 복원하고 다시 열까요?')){
       note.textContent='복원을 취소했습니다.';return;
     }
     const next=crypto.randomUUID();data.resources.previous=generation;
@@ -100,7 +101,7 @@ export function backupControls(byId,withBackup){
       Object.keys(resources.settings).length+'개 · 음성 파일 '+resources.sounds.length+'개';
     byId('backup-previous').hidden=typeof resources.previous!=='string';
     byId('backup-previous').onclick=()=>operation(async()=>{
-      if(!confirm('복원 직전 프로필로 돌아갈까요?'))return;
+      if(!await confirmAction('복원 직전 프로필로 돌아갈까요?'))return;
       if(resources.previous)localStorage.setItem(pointer,resources.previous);else localStorage.removeItem(pointer);
       location.reload();
     });
@@ -125,7 +126,7 @@ export function backupControls(byId,withBackup){
       return item;
     }));
     voices.replaceChildren(new Option('음성 선택',''),...resources.sounds.map((s,i)=>new Option(s.name,i)));
-    voices.hidden=!resources.sounds.length;
+    byId('backup-voice-list').hidden=!resources.sounds.length;
     voices.onchange=()=>{
       if(mediaUrl)URL.revokeObjectURL(mediaUrl);player.removeAttribute('src');player.hidden=!voices.value;
       if(voices.value){mediaUrl=URL.createObjectURL(resources.sounds[Number(voices.value)].blob);player.src=mediaUrl;}

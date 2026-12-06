@@ -1,9 +1,4 @@
 export const replayDatabase=()=> 'mchrive-boss-replays:'+(localStorage.getItem('mchrive-profile-id')??'')
-export const replayLimits=[10,20,30]
-export function replayLimit(){
-  const n=Number(localStorage.getItem(replayDatabase()+':limit'))
-  return replayLimits.includes(n)?n:n>30?30:10
-}
 async function transaction(mode,action,database=replayDatabase()){
   const db=await new Promise((resolve,reject)=>{
     const open=indexedDB.open(database,1)
@@ -18,36 +13,60 @@ async function transaction(mode,action,database=replayDatabase()){
     tx.onabort=()=>reject(tx.error)
   })}finally{db.close()}
 }
-function prune(store){
-  let count=0
-  const cursor=store.openCursor(null,'prev')
-  cursor.onsuccess=()=>{
-    const c=cursor.result
-    if(!c)return
-    if(!c.value.pinned && ++count>replayLimit())c.delete()
-    c.continue()
-  }
-}
 export function saveFight(fight,database=replayDatabase()){
-  return transaction('readwrite',store=>{store.put(fight);prune(store)},database)
+  return transaction('readwrite',store=>store.put(fight),database)
+}
+export function confirmFightExit(at,database){
+  return transaction('readwrite',store=>{
+    const request=store.get(at)
+    request.onsuccess=()=>{if(request.result)store.put({...request.result,exitConfirmed:true})}
+  },database)
 }
 export function attachEndClip(at,clip,database){
   return transaction('readwrite',store=>{
     const request=store.get(at)
-    request.onsuccess=()=>{if(request.result)store.put({...request.result,clip})}
+    request.onsuccess=()=>{if(request.result&&!request.result.videosDeleted)store.put({...request.result,clip})}
   },database)
 }
-export function pinFight(at,pinned){
+export function listFightTimes(){
+  return transaction('readonly',store=>store.getAllKeys())
+}
+export function listFights(start,endExclusive){
+  const range=IDBKeyRange.bound(start,endExclusive,false,true)
+  return transaction('readonly',store=>store.getAll(range))
+}
+
+export function deleteFightVideos(at){
   return transaction('readwrite',store=>{
-    const q=store.get(at)
-    q.onsuccess=()=>{if(q.result){store.put({...q.result,pinned});prune(store)}}
+    const request=store.get(at)
+    request.onsuccess=()=>{
+      const fight=request.result
+      if(!fight)return
+      delete fight.clip
+      for(const death of fight.deaths??[])delete death.clip
+      fight.videosDeleted=true
+      store.put(fight)
+    }
   })
 }
-export function changeReplayLimit(n){
-  if(!replayLimits.includes(n))throw Error('지원하지 않는 보관 개수')
-  localStorage.setItem(replayDatabase()+':limit',String(n))
-  return transaction('readwrite',prune)
-}
-export const listFights=()=>transaction('readonly',store=>store.getAll())
 
 export const deleteFight=at=>transaction('readwrite',store=>store.delete(at))
+
+export async function replayVideoUsage(){
+  const totals={bytes:0,clips:0}
+  await transaction('readonly',store=>{
+    const request=store.openCursor()
+    request.onsuccess=()=>{
+      const cursor=request.result
+      if(!cursor)return
+      const fight=cursor.value
+      const count=clip=>{
+        if(clip instanceof Blob){totals.bytes+=clip.size;totals.clips++}
+      }
+      count(fight.clip)
+      for(const death of fight.deaths??[])count(death.clip)
+      cursor.continue()
+    }
+  })
+  return totals
+}

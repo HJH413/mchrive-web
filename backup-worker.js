@@ -242,7 +242,8 @@ function validateState(state,prefs){
   }
   if(state?.menu!==undefined){
     const {order,zoom}=state.menu??{};
-    if(!Array.isArray(order)||order.length!==defaultOrder.length||!defaultOrder.every(id=>order.includes(id))||zoom!==screenZoom(zoom))
+    const expected=defaultOrder.filter(id=>!['journal','bosses'].includes(id)||order?.includes?.(id));
+    if(!Array.isArray(order)||order.length!==expected.length||!expected.every(id=>order.includes(id))||zoom!==screenZoom(zoom))
       throw Error('메뉴 순서 또는 화면 배율 오류');
   }
   if(state?.homeMemos!==undefined){
@@ -266,8 +267,17 @@ function validateState(state,prefs){
   if(state?.growthUi!==undefined&&(!plain(state.growthUi)||Object.entries(state.growthUi).some(([k,v])=>!isGrowthPreference(k)||typeof v!=='string')))throw Error('육성 설정 오류');
   if(state?.growth!==undefined){
     const g=state.growth;
-    if(!plain(g)||['history','symbols','scenarios','observed','mvp','liberation'].some(k=>g[k]!==undefined&&!plain(g[k])))throw Error('육성 자료 오류');
+    if(!plain(g)||['history','symbols','scenarios','observed','mvp','liberation','skillDays'].some(k=>g[k]!==undefined&&!plain(g[k])))throw Error('육성 자료 오류');
     if(Object.entries(g.liberation??{}).some(([target,row])=>!target.includes(':')||!validLiberation(row)))throw Error('해방 계산 기록 오류');
+    for(const [target,days] of Object.entries(g.skillDays??{})){
+      if(!target.includes(':')||!plain(days))throw Error('캐릭터 스킬 이력 오류');
+      for(const [date,parts] of Object.entries(days)){
+        checkedMemo(date,'일');
+        if(!plain(parts)||Object.entries(parts).some(([key,cores])=>!['five','six'].includes(key)||!Array.isArray(cores)||
+          cores.some(c=>!Array.isArray(c)||c.length!==3||typeof c[0]!=='string'||typeof c[1]!=='string'||!Number.isInteger(c[2])||c[2]<0||c[2]>60)))
+          throw Error('일별 스킬 기록 오류');
+      }
+    }
     for(const [target,rows] of Object.entries(g.history??{})){
       if(!target.includes(':')||!plain(rows))throw Error('성장 이력 오류');
       for(const [day,r] of Object.entries(rows)){

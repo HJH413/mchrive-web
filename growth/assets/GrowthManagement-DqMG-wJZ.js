@@ -1,0 +1,1 @@
+export{t as GrowthManagement}from"./GrowthManagement-D-huXifn.js";

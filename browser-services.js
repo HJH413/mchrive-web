@@ -24,7 +24,7 @@ const builtInSounds=voiceEvents.map(v=>({id:'voice:'+v.number,name:v.label,built
 const panels={'general-settings':'웹 환경 설정','backup-heading':'백업 복원','perf-values':'성능 상세',
  'release-notes':'웹 버전·패치노트','dev-panel':'개발자 테스트','diagnostic-screen':'감지 테스트 화면','diagnostic-logs':'오류 로그','ops-panel':'공지·이벤트 편집',
  'hunting-screen':'공유 화면 및 감지','ledger-panel':'자산 기록','journal-heading':'사냥 일지','accounts':'계정 관리','boss-panel':'보스 기록','split-panel':'분배금','app-notices':'앱 공지사항','alert-rule':'알림 설정'};
-export function browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isHunting,setBossMode,isBossMode,encounterCharacter,developer,dismissAsset,selectDetectedCharacter}){
+export function browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isBossRecording,isHunting,setBossMode,isBossMode,encounterCharacter,developer,dismissAsset,selectDetectedCharacter}){
  let change,notify,open,fail,base,targets=[],frame=null,lastPaint=0,seq=0,dayRevision=0,summary={},capture={},cardId=0;
  const gear=new Map();let equipmentRevision=0;
  let query='',page=1,preview=null,detail=null;
@@ -165,6 +165,8 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      catch(e){gear.set(key,{error:e.message});}
      equipmentRevision++;emit();
    },
+   growthSkillDays:async(...args)=>(await import('./growth-store.js')).journalSkillDays(...args),
+   growthJournal:async(...args)=>(await import('./growth-store.js')).journalComparison(...args),
    equipment:async key=>gear.get(key)??null,
    command:cmd=>command(cmd)
  };
@@ -250,6 +252,9 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const pendant=buffs.currentPendant(frame?.pendant);
    if(!base||!change)return;
    const c=alerts.config(),rule=c.rules,opts=readBrowserSettings(),stream=el('feed').srcObject,live=!!stream;
+   const journalStatus=!live?'화면 공유 대기':isBossMode()&&isBossRecording()?'현재 보스일지 기록 중':
+     !isBossMode()&&journal.isRecording?.()?'현재 사냥일지 기록 중':'일지 기록 대기';
+   alerts.setJournalStatus?.(journalStatus,live,isBossMode());
    const flags={minimap_detection:true,location_detection:true,experience_detection:true,minimap_missing_notification:c.minimapMissing!==false,
      hunting_journal:el('hunt-enable').checked,buff_detection:el('buff-enable').checked,...Object.fromEntries(['rune','booster','fountain','janus','hunting_stop'].map(k=>[k+'_detection',rule[k]?.enabled!==false]))};
    const timer=t=>({...t,...alerts.clock(t)}),mode=RuntimePolicy.mode(),menu=savedMenu();
@@ -267,7 +272,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      huntingRevision:dayRevision,detectedCharacter:encounterCharacter()??displayedName,
      observationEquipment:displayedEquipment,
      unknownHud:frame?.unknownHud?{...frame.unknownHud,choices:journal.characterChoices()}:null,
-     bossMode:isBossMode(),location:isBossMode()?'boss':['unknown','no_minimap_or_other','hunting','town'][frame?.location??0],minimap:region(frame?.region),expBar:region(frame?.rail),
+     journalStatus,bossMode:isBossMode(),location:isBossMode()?'boss':['unknown','no_minimap_or_other','hunting','town'][frame?.location??0],minimap:region(frame?.region),expBar:region(frame?.rail),
      ...times,runeActive:frame?.rune>=0?!!frame.runeConfirmed:null,ocrError:frame?.location===2&&frame.signature==null,idle:{stopped:frame?.idle===3,seconds:frame?.seconds??0,reason:''},
      runtimePolicy:{mode},performance:{analysis_fps:opts.fps??defaultAnalysisFps,show_resources:opts.resources,booster_hotkey:''},
      devTools:!el('dev-panel').hidden,masterVolume:c.master,muted:c.muted,toastEnabled:c.popups,desktopNotifications:{...desktopNoticeState(),windowOpen:alerts.isBannerOpen()},audio:c.bindings,

@@ -12,55 +12,47 @@
 border:1px solid #65818d;border-radius:9px;padding:10px 14px;font-size:1.1rem}.alert-card button{background:transparent;color:white;font-size:1.25rem;padding:4px 10px}
 @property --alert-remaining{syntax:"<percentage>";inherits:false;initial-value:100%}
 .alert-countdown{display:none}
-.alert-window{color-scheme:dark;height:100dvh;display:grid;grid-template: auto minmax(0,1fr) / minmax(0,1fr);overflow:hidden;background:#19252c;color:#edf6f7;font:500 13px/1.35 system-ui,sans-serif}
-.alert-window header{grid-column:1/-1;display:flex;align-items:center;gap:7px;padding:5px 12px;border-bottom:1px solid #32434a;background:#1d2b32;color:#adc5ca;font-size:11px;font-weight:600}
-.alert-window header img{width:18px;height:18px}
-.alert-window .alert-content{margin:0;min-width:0;padding:0;border:0;border-radius:0;background:#152127;overflow-y:auto;scrollbar-width:thin}
+@font-face{font-family:MchriveAlert;src:url("./fonts/Maplestory Light.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:MchriveAlert;src:url("./fonts/Maplestory Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+.alert-window{color-scheme:light;height:100dvh;margin:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);overflow:hidden;background:#e8ebed;color:#2b414c;font:400 13px/1.35 MchriveAlert,system-ui,sans-serif}
+.alert-window header{display:flex;align-items:center;gap:7px;min-height:34px;padding:3px 12px;background:linear-gradient(#39464f,#2c373f);border-bottom:1px solid #647681;color:#edf4f6}
+.alert-window header img{width:23px;height:23px}
+.alert-brand{color:#ecf400;font-size:16px;letter-spacing:-.6px}.alert-brand span{color:#69d4ca}
+.alert-window .alert-content{margin:0;padding:0;min-width:0;border:0;border-radius:0;background:#e8ebed;overflow-y:auto;scrollbar-width:thin}
 .alert-window #alert-stack{position:static;display:flex;flex-direction:column;min-height:100%;width:100%;gap:0}
-.alert-window .alert-card{position:relative;flex:1;gap:10px;min-width:0;padding:7px 12px;border:0;border-inline-start:5px solid var(--alert-accent,#ffda85);border-radius:0;background:var(--alert-surface,#583b17);color:#fff5dd;font-size:clamp(14px,3.8vw,21px);font-weight:700;line-height:1.15}
+.alert-window .alert-card{position:relative;flex:1;gap:10px;min-width:0;padding:7px 12px;border:0;border-inline-start:5px solid var(--alert-accent,#ffda85);border-radius:0;--card-paper:color-mix(in srgb,var(--alert-accent,#eee) 21%,#fafbfc);background:var(--card-paper);color:#253b47;font-size:clamp(14px,3.8vw,21px);font-weight:700;line-height:1.15}
 .alert-window .alert-card img{flex:none;width:clamp(20px,16vh,32px);height:auto}
 .alert-window .alert-card>span:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
-.alert-window .alert-card button{flex:none;padding:1px 6px;color:#ffebbc}
-.alert-window .alert-card button:hover{background:#795424}
+.alert-window .alert-card button{flex:none;padding:1px 6px;color:#405763}
+.alert-window .alert-card button:hover{background:#0000000d}
 .alert-window .alert-card button:focus-visible{outline:2px solid #ffda85;outline-offset:1px}
-.alert-window .alert-card:has(+.alert-card){border-bottom:1px solid #152127}
+.alert-window .alert-card:has(+.alert-card){border-bottom:1px solid #becbd1}
 .alert-window .alert-countdown{display:grid;place-items:center;isolation:isolate;position:relative;flex:none;width:36px;height:36px;border-radius:50%;color:var(--alert-accent,#ffda85);font:700 15px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;
 background:conic-gradient(currentColor var(--alert-remaining),#ffffff38 0);transition:--alert-remaining .2s linear}
 .alert-window .alert-countdown::before{content:'';position:absolute;inset:3px;z-index:-1;border-radius:inherit;background:var(--alert-surface,#583b17)}
 .alert-window .alert-countdown.is-repeating{font-size:23px;background:#ffffff38;transition:none}
-.alert-window .alert-card[data-key="asset-reading"]{--alert-enter:#2b655b;color:#edfff9}
-.alert-idle{display:flex;align-items:center;gap:6px;min-width:0;padding:0;color:#92a9ad;font-size:13px;font-weight:600}
-.alert-empty{display:flex;flex:1;align-items:center;justify-content:center;gap:5px;min-height:100%;color:#8ca8ad;font-size:13px}
+.alert-window .alert-card[data-key="asset-reading"]{color:#1a574f}
+.alert-idle{display:flex;align-items:center;gap:6px;min-width:0;padding:0;margin-inline-start:auto;color:#eef5f5;font-size:13px;font-weight:600}
+.alert-empty{display:flex;flex:1;align-items:center;justify-content:center;gap:5px;min-height:100%;color:#516873;font-size:13px}
 .alert-window #alert-stack:not(:empty)+.alert-empty,.alert-window #alert-stack:empty,.alert-window [hidden]{display:none}
-.float-meter{display:none;color:#e9f5f4;padding:9px 14px;font:13px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.float-meter{display:none;color:#2b414c;padding:9px 14px;font:inherit;font-variant-numeric:tabular-nums}
 .alert-window[data-hunting=boss] .alert-empty{display:none}
 .alert-window[data-hunting=boss] #alert-stack:empty~.float-meter{display:block}
 .meter-battle,.meter-trace{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.meter-battle time,.meter-summary,.meter-trace small{color:#b2c8cb}
-.meter-trace{display:block;margin:3px 0}.meter-trace>div{display:flex;align-items:baseline;gap:8px}.meter-trace b{display:block;color:#92e9d5;font-size:clamp(18px,5vw,27px);white-space:nowrap}
+.meter-battle time,.meter-summary,.meter-trace small{color:#536b76}
+.meter-trace{display:block;margin:3px 0}.meter-trace>div{display:flex;align-items:baseline;gap:8px}.meter-trace b{display:block;color:#096c73;font-size:clamp(18px,5vw,27px);white-space:nowrap}
 .meter-trace svg{min-width:0;display:block;width:100%;height:clamp(27px,19vh,54px);border-bottom:1px solid #496268}
-.meter-axis{position:relative;height:15px;margin:0 1.4%;font:10px/1.2 system-ui;color:#bed2d4}.meter-axis span{position:absolute;transform:translateX(-50%)}.meter-axis span:first-child{transform:none}.meter-axis span:last-child{transform:translateX(-100%)}
+.meter-axis{position:relative;height:15px;margin:0 1.4%;font:10px/1.2 system-ui;color:#516873}.meter-axis span{position:absolute;transform:translateX(-50%)}.meter-axis span:first-child{transform:none}.meter-axis span:last-child{transform:translateX(-100%)}
 .meter-warning{padding:7px 10px;margin-bottom:4px;border-left:3px solid #efc377;background:#3a3329;color:#ffe0a7;font-weight:650}
 .alert-idle::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#829299}
 .alert-window[data-hunting=running] .alert-idle::before{background:#70d4c3}
 .alert-window:is([data-hunting=paused],[data-hunting=boss]) .alert-idle::before{background:#dfb965}
-.alert-controls{display:inline-flex;align-items:stretch;gap:2px;padding:2px;background:#1c2d35;border:1px solid #50616a;border-radius:7px;vertical-align:middle}
-.alert-controls button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:24px;padding:2px 7px;border:0;border-radius:4px;background:transparent;color:#c2ced2;font:inherit;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
-.alert-controls button::before{content:'';box-sizing:border-box;width:10px;height:10px;border:1px solid #8d9da3;border-radius:50%}
-.alert-controls button[aria-pressed=true]{background:#c2eae4;color:#173b39}
-.alert-controls button[aria-pressed=true]::before{width:10px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;border-radius:0;transform:translateY(-1px) rotate(-45deg)}
-.alert-controls button:enabled:not([aria-pressed=true]):hover{background:#344952;color:white}
-.alert-controls button[aria-pressed=true]:hover{background:#d7f4ee}
-.alert-controls button:focus-visible{outline:2px solid #70d4c3;outline-offset:-2px}
-.alert-controls button:disabled{opacity:.55;cursor:default}
-.alert-controls{margin-inline-start:auto}
-.alert-controls button[hidden]{display:none}
 
 .waiting-dots{display:inline-flex;gap:3px;align-items:center}
 .waiting-dots i{width:3px;height:3px;border-radius:50%;background:currentColor}
 @keyframes waiting-dot{0%,65%,100%{opacity:.3}30%{opacity:1}}
 @media (prefers-reduced-motion:no-preference){.waiting-dots i{animation:waiting-dot 1.5s ease-in-out infinite}.waiting-dots i:nth-child(2){animation-delay:.18s}.waiting-dots i:nth-child(3){animation-delay:.36s}}
-@keyframes alert-rise{from{background-color:var(--alert-enter,var(--alert-surface,#795424));transform:translateY(3px)}to{background-color:var(--alert-surface,#583b17);transform:translateY(0)}}
+@keyframes alert-rise{from{background-color:#fff;transform:translateY(3px)}to{background-color:var(--card-paper);transform:translateY(0)}}
 @media (prefers-reduced-motion:no-preference){.alert-window .alert-card{animation:alert-rise 180ms ease-out both}}
 @media (prefers-reduced-motion:reduce){.alert-window .alert-countdown{transition:none;background:#ffffff38}}
 #mvp-panel fieldset{min-width:0;display:grid;gap:10px;margin:12px 0;padding:12px}
@@ -121,6 +113,7 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 .backup-history-header{justify-content:space-between}
 .backup-details{border-top:1px solid #b8c6ce;margin-top:12px;padding-top:10px}
 .backup-details summary{cursor:pointer}
+#backup-voice-list:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 #backup-ledgers{padding-inline-start:20px}
 #backup-ledgers li+li{margin-top:6px}
 #release-notes{max-width:48rem;margin:auto;color:#243b45;font-size:14px;line-height:1.65}
@@ -134,8 +127,15 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 #release-notes details{border-top:1px solid #c6d3d6;padding:8px 0}
 #release-notes summary{cursor:pointer;font-weight:600}
 #release-notes p{margin:8px 0}
+#tools-confirm{width:min(28rem,calc(100% - 2rem));padding:1.5rem;border:1px solid #b1c1ca;border-radius:8px;background:#fafbfc;color:#203545;box-shadow:0 8px 26px #11182033}
+#tools-confirm::backdrop{background:#11182080}
+#tools-confirm h2{margin:0;font-size:1.1rem}
+#tools-confirm p{margin:12px 0 18px;white-space:pre-line;overflow-wrap:anywhere}
+#tools-confirm form{display:flex;justify-content:flex-end;gap:.5rem}
+#tools-confirm button[value="cancel"]{background:#526572}
 </style>
-<header>Mchrive <small>웹 <span id="web-version">3.1.6</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
+<dialog id="tools-confirm" data-testid="app-confirm" aria-labelledby="tools-confirm-title" aria-describedby="tools-confirm-message"><h2 id="tools-confirm-title">작업 확인</h2><p id="tools-confirm-message"></p><form method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
+<header>Mchrive <small>웹 <span id="web-version">3.1.7</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -163,8 +163,10 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.6</h2><time datetime="2026-12-06">2026. 12. 06</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.7</h2><time datetime="2026-12-06">2026. 12. 06</time></header>
 <div class="release-body">
+<ul><li>보스 일지는 목요일부터 수요일까지의 전투를 모아 보여줍니다. 그래프의 날짜를 선택하면 그날 전투만 표시합니다. 전투 시간은 마지막으로 정상 판독한 값을 사용합니다.</li><li>보스 종료·사망 영상을 개별로 내려받고, 전투 기록을 남긴 채 영상만 삭제할 수 있습니다. 설정의 백업·복원에서 브라우저 저장공간과 전투 영상 사용량을 확인할 수 있습니다.</li><li>계정 삭제, 백업 복원 등은 메카이브 확인창을 엽니다. 복원된 음성은 현재 복원 프로필 아래에서 선택하고 재생할 수 있습니다.</li></ul>
+<p>홈에서는 등록 캐릭터의 외형을 눌러 기록을 전환하고, 주간 보스 완료 수와 계획 합계를 확인합니다. 같은 달의 날짜 칸 높이는 일정하게 유지합니다. 보스 수익과 무기 해방은 상단 보스 메뉴에서 바로 열 수 있습니다. 육성은 캐릭터 성장과 월드 육성으로 나눕니다. 홈과 일지에서 등록 캐릭터를 계정별로 표시합니다. 일지 상단에서 캐릭터를 선택하면 사냥·보스·스킬 탭에 같은 선택이 적용됩니다. 스킬 일지는 캐릭터를 선택하면 어제 대비 오늘의 조각·솔 에르다 추정 사용량과 분류별 HEXA 코어의 30레벨 달성도를 표시합니다. 코어 카드에는 매칭된 공식 스킬명과 아이콘을 표시합니다. 스킬 일지는 재료와 능력치 변화를 먼저 보여주고, 특수 코어에 현재 장착 여부와 프리셋 번호를 표시합니다. 5차 V 매트릭스는 장착된 코어를 분류별로 보여주며 전직 차수에 맞춰 먼저 표시합니다. 게임 위 알림창에도 웹의 짙은 헤더와 밝은 회색 배경을 적용했습니다. 공개용과 내부용 모두 메이플스토리 창을 공유하면 사냥·보스 기록 모드를 자동으로 전환합니다. 헤더 왼쪽에 현재 일지 상태를 한 줄로 표시하고 오른쪽에 화면 변경과 설정을 모았습니다. 사냥 중 미니맵이나 경험치 표시를 잠시 읽지 못하면 최대 5초간 같은 기록을 유지합니다.</p>
 <p>공개판에서 사냥·보스 일지를 사용할 수 있습니다. dev 계정으로 로그인하면 사냥 모니터링과 알림을 사용할 수 있습니다.</p>
 <p>부스터 종료 음성이 시작되면 타이머가 0초가 되거나 숫자가 잠시 가려져도 설정한 횟수만큼 재생합니다.</p>
 <h3>사냥 버프</h3><p>도핑 8종의 사용 여부를 종류별로 표시합니다. 같은 종류의 쿠폰과 비약은 타이머와 종료 알림을 공유합니다. MVP 5배 쿠폰과 소형 고농축 경험 축적의 비약 감지를 개선했습니다. 사냥 이펙트가 비약 뒤에 겹쳐도 경험 축적 비약을 확인합니다.</p>
@@ -405,10 +407,14 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
     <div><h3>현재 복원 프로필</h3><p id="backup-summary"></p></div>
     <button id="backup-previous" class="backup-secondary" type="button" hidden>복원 전 프로필로 돌아가기</button>
   </div>
+  <div id="backup-voice-list" class="backup-details" hidden>
+    <label for="backup-voices">복원된 음성</label>
+    <select id="backup-voices"></select>
+    <audio controls id="backup-audio" hidden></audio>
+  </div>
   <details class="backup-details">
     <summary>복원된 기록 상세</summary>
     <ul id="backup-ledgers"></ul>
-    <select id="backup-voices" aria-label="복원된 음성" hidden></select><audio controls id="backup-audio" hidden></audio>
   </details>
 </div>
 </section>

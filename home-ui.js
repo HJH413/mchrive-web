@@ -1,4 +1,4 @@
-import {accessAccountProfile as access,events,portraitUrl} from './account-store.js';
+import {accessAccountProfile as access,events,portraitUrl,recoverPortrait} from './account-store.js';
 import {bindBossTarget,viewBoss} from './boss-store.js';
 import {kstDay,bossPeriods} from './boss-ledger.js';
 import {dateAt,journalKernels,midnight,readJournal,daySeconds} from './hunting-journal.js';
@@ -36,8 +36,8 @@ async function snapshot(){
       const ledger=doc.ledgers.find(l=>l.id===t.ledger),account=doc.catalogs[t.connection].accounts.find(a=>a.id===ledger.account);
       const provider=account.worlds.find(w=>w.name===t.world).characters.find(c=>c.id===t.id);
       const local=(ledger.characters??[]).filter(c=>c.active!==false&&c.nickname===t.name);
-      return {...t,account:doc.rows.find(r=>r.id===t.connection)?.alias??t.account,canSync:!!doc.rows.find(r=>r.id===t.connection)?.lastTestOk,key:[t.connection,ledger.account,t.id].join(':'),provider:provider.providerId,
-        image:portraitUrl(ledger.basic?.[t.id]?.image),localId:(local.find(c=>c.api_character_id===t.id)??local.find(c=>!c.api_character_id))?.id??'api:'+t.id};
+      return {...t,connectionId:t.connection,mapleAccountId:ledger.account,mapleAccountName:account.alias,account:doc.rows.find(r=>r.id===t.connection)?.alias??t.account,canSync:!!doc.rows.find(r=>r.id===t.connection)?.lastTestOk,key:[t.connection,ledger.account,t.id].join(':'),provider:provider.providerId,
+        image:portraitUrl(ledger.basic?.[t.id]?.image),previousImage:portraitUrl(ledger.basic?.[t.id]?.previousImage),localId:(local.find(c=>c.api_character_id===t.id)??local.find(c=>!c.api_character_id))?.id??'api:'+t.id};
     });
     return {...dailyActivity(doc.ledgers,targets),roster,meta:doc.bosses.meta,memos:doc.homeMemos??{},
       accounts:doc.ledgers.filter(l=>l.active!==false).map(l=>{
@@ -54,11 +54,11 @@ async function snapshot(){
     const id=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
     if(known.has(id)){
       targetMap[c.key]=id;levels.set(id,c.level);
-      const stamp=data.meta.find(m=>m.id==='scheduler/'+id)?.observed;
-      const cached=portraits[c.key];
-      const image=cached && (!c.image || cached.imageUrl===c.image)?cached.image:c.image;
-      rows[c.key]={currentWeek:!!stamp&&bossPeriods(stamp).week===week,image,fallbackImage:cached?.image};
     }
+    const stamp=data.meta.find(m=>m.id==='scheduler/'+id)?.observed;
+    const cached=portraits[c.key];
+    rows[c.key]={target:c.key,currentWeek:!!stamp&&bossPeriods(stamp).week===week,image:c.image,
+      fallbackImage:cached?.image,previousImage:c.previousImage};
     return c;
   }));
   const runs=bosses.runs.map(r=>({...r,character_name:r.character_name??known.get(r.character_id)}));
@@ -94,6 +94,11 @@ export function homeControls(byId,openPlan,openDay){
     },
     async send(cmd){
       try{
+        if(cmd.action==='nexonApi' && cmd.operation==='recoverPortrait'){
+          const target=data?.roster.find(c=>c.key===cmd.target);
+          if(!target)return false;
+          await recoverPortrait(target.id);return true;
+        }
         if(cmd.action==='homeMemo'){
           const memo=checkedMemo(cmd.day,cmd.memo);
           await access(doc=>{const notes=doc.homeMemos??={};if(memo===null)delete notes[cmd.day];else notes[cmd.day]=memo;},true);
