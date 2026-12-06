@@ -1,5 +1,30 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>dev 로그인 · Mchrive</title>
-<link rel="icon" type="image/png" href="../mchrive.png">
-<style>body{font:16px system-ui,sans-serif;background:#202a30;color:#e4eef0;margin:0;min-height:100vh;display:grid;place-items:center}main{width:min(22rem,84vw)}label{display:grid;gap:.35rem;margin:1rem 0}input,button{box-sizing:border-box;padding:.7rem;font:inherit;border-radius:5px;border:1px solid #83959c}button{background:#a6e3dc;color:#14352f;cursor:pointer}a{color:#a6e3dc}p{line-height:1.5}#status{color:#f1c881}</style></head><body><main><a href="../">Mchrive 홈</a><h1>dev 로그인</h1><p>관리자가 발급한 계정으로 로그인하세요. 관리자에게 계정별 사용 날짜가 기록됩니다.</p>
-<form id="login"><label>아이디<input name="account" required maxlength="254" autocomplete="username"></label><label>비밀번호<input name="password" type="password" required autocomplete="current-password"></label><button>로그인</button></form>
-<section id="account" hidden><a href="./app/">dev 열기</a> <button id="logout">로그아웃</button></section><p role="status" id="status"></p></main><script type="module" src="./login.js"></script></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>dev 로그인 · Mchrive</title>
+  <link rel="icon" type="image/png" href="../mchrive.png">
+  <link rel="stylesheet" href="./login.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="../" aria-label="Mchrive 홈"><img src="../mchrive.png" alt="" width="56" height="56">Mchrive<span>.</span></a>
+    </header>
+    <section class="panel" aria-labelledby="heading">
+      <h1 id="heading">dev 로그인</h1>
+      <p class="intro">관리자가 발급한 아이디로 로그인하세요.</p>
+      <form id="login">
+        <label>아이디<input name="account" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label>비밀번호<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="primary">로그인</button>
+      </form>
+      <section id="account" hidden><a class="primary" href="./app/">dev 열기</a><button id="logout">로그아웃</button></section>
+      <p role="status" id="status"></p>
+      <footer>관리자는 계정별 이용 날짜를 확인할 수 있어요.</footer>
+    </section>
+  </main>
+  <script type="module" src="./login.js"></script>
+</body>
+</html>

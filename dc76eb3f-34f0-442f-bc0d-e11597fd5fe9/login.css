@@ -1,0 +1,70 @@
+@font-face {
+  font-family: Maple;
+  src: url("../fonts/Maplestory Light.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Maple;
+  src: url("../fonts/Maplestory Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  padding: 2rem 1rem;
+  display: grid;
+  place-items: center;
+  background: #202b31;
+  color: #233b47;
+  font: 1rem/1.5 Maple, "Malgun Gothic", sans-serif;
+}
+main { width: min(100%, 25rem); }
+header { padding: 0 0 1.2rem; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  color: #f2f6ef;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -.05em;
+  text-decoration: none;
+}
+.brand img { margin-right: .6rem; }
+.brand span { color: #49d2d1; }
+.panel {
+  background: #f3f6f7;
+  border-top: 4px solid #39bec3;
+  border-radius: 5px;
+  padding: clamp(1.25rem, 6vw, 2rem);
+}
+h1 { font-size: 1.65rem; line-height: 1.25; margin: 0; }
+.intro, footer { color: #4a626c; font-size: .875rem; }
+.intro { margin: .5rem 0 1.5rem; }
+form, #account:not([hidden]) { display: grid; gap: 1rem; }
+label { display: grid; gap: .35rem; font-size: .875rem; }
+input, button, .primary {
+  font: inherit;
+  border: 1px solid #95abb4;
+  border-radius: 4px;
+  min-height: 44px;
+  padding: .55rem .8rem;
+}
+input { width: 100%; color: #172e39; background: white; }
+button, .primary { cursor: pointer; }
+.primary {
+  background: #126d76;
+  color: white;
+  border-color: #126d76;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+}
+.primary:hover { background: #105963; }
+button:disabled { opacity: .7; cursor: wait; }
+:focus-visible { outline: 3px solid #268f9a; outline-offset: 3px; }
+#status { color: #953e1a; overflow-wrap: anywhere; }
+#status:empty { display: none; }
+footer { border-top: 1px solid #c5d3d7; margin-top: 1.4rem; padding-top: .9rem; font-size: .8rem; }
