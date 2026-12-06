@@ -1,22 +1,23 @@
-import {session,active,api} from './session.js';
+import {currentSession,clearSession,api} from './session.js';
 const root=new URL('./app/',self.registration.scope);
 const entry=new URL('./',self.registration.scope);
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 const types={html:'text/html; charset=utf-8',js:'text/javascript',mjs:'text/javascript',css:'text/css',wasm:'application/wasm',json:'application/json',png:'image/png',svg:'image/svg+xml',webp:'image/webp',wav:'audio/wav',ttf:'font/ttf',woff2:'font/woff2'};
 async function privateFile(request,url){
-  const login=await session();
+  const login=await currentSession();
   const denied=async()=>{
     if(request.mode!=='navigate')return new Response(null,{status:403});
-    await session(null);
+    if(login)await clearSession(login.token);
     return Response.redirect(entry.href);
   };
-  if(!active(login))return denied();
+  if(!login)return denied();
   const prefix='/storage/v1/object/authenticated/friends/';
   const relative=url.pathname.slice(root.pathname.length);
   if(!relative){
     const current=await api(prefix+'current.json',{method:'GET',token:login.token});
-    if(!current.ok)return denied();
+    if(current.status===401||current.status===403)return denied();
+    if(!current.ok)return new Response(null,{status:current.status});
     const {release}=await current.json();
     if(!/^[a-f0-9]{64}$/.test(release))return new Response(null,{status:503});
     return Response.redirect(new URL(release+'/',root).href);

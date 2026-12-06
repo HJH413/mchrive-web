@@ -1,5 +1,5 @@
 const dbName='mchrive-friend-access';
-export async function session(value){
+async function storedSession(value){
   const db=await new Promise((resolve,reject)=>{
     const req=indexedDB.open(dbName,1);
     req.onupgradeneeded=()=>req.result.createObjectStore('state');
@@ -33,3 +33,46 @@ export async function api(path,{token,body,method='POST'}={}){
   return fetch(c.url+path,{method,headers,body:body&&JSON.stringify(body),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
 }
 export const active=s=>!!s && s.until>Date.now();
+const withSessionLock=fn=>navigator.locks.request(dbName,fn);
+
+function sessionFrom(response,remember){
+  const {access_token:token,expires_in:seconds,refresh_token:refresh}=response;
+  if(!token || !Number.isFinite(seconds) || seconds<=0 || (remember&&!refresh))
+    throw Error('로그인 세션을 확인하지 못했습니다.');
+  return {token,until:Date.now()+seconds*1000,...(remember?{refresh}:{})};
+}
+
+export async function saveSession(response,remember){
+  return withSessionLock(()=>storedSession(sessionFrom(response,remember)));
+}
+
+export async function clearSession(expectedToken){
+  return withSessionLock(async()=>{
+    const current=await storedSession();
+    if(expectedToken!==undefined && current?.token!==expectedToken)return null;
+    await storedSession(null);
+    return current;
+  });
+}
+
+export async function currentSession(){
+  const saved=await storedSession();
+  const needsRefresh=s=>s?.refresh && s.until<=Date.now()+30000;
+  if(!needsRefresh(saved))return active(saved)?saved:null;
+  return withSessionLock(async()=>{
+    const current=await storedSession();
+    if(!needsRefresh(current))return active(current)?current:null;
+    const response=await api('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:current.refresh}});
+    if([400,401,403].includes(response.status)){
+      await storedSession(null);
+      return null;
+    }
+    if(!response.ok) {
+      if(active(current))return current;
+      throw Error('로그인 세션을 갱신하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+    const updated=sessionFrom(await response.json(),true);
+    await storedSession(updated);
+    return updated;
+  });
+}

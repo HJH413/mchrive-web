@@ -14,10 +14,11 @@
     </header>
     <section class="panel" aria-labelledby="heading">
       <h1 id="heading">로그인</h1>
-      <form id="login">
+      <form id="login" method="post">
         <label>아이디<input name="account" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
         <label>비밀번호<input name="password" type="password" required autocomplete="current-password"></label>
-        <button class="primary">로그인</button>
+        <label class="remember"><input name="remember" type="checkbox"> 이 브라우저에서 로그인 유지</label>
+        <button class="primary" disabled>로그인</button>
       </form>
       <section id="account" hidden><a class="primary" href="./app/">dev 열기</a><button id="logout">로그아웃</button></section>
       <p role="status" id="status"></p>

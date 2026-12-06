@@ -1,5 +1,6 @@
-import {session,active,api} from './session.js';
+import {currentSession,saveSession,clearSession,active,api} from './session.js';
 const form=document.querySelector('form'),account=document.querySelector('#account'),status=document.querySelector('#status');
+const button=form.querySelector('button');
 function show(s){account.hidden=!active(s);form.hidden=!account.hidden;}
 async function register(){
   await navigator.serviceWorker.register('./gate.js',{scope:'./',type:'module'});
@@ -7,7 +8,7 @@ async function register(){
   if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
 }
 form.onsubmit=async event=>{
-  event.preventDefault();const button=form.querySelector('button');button.disabled=true;status.textContent='';
+  event.preventDefault();button.disabled=true;status.textContent='';
   try{
     const name=form.elements.account.value.trim();
     const email=name.includes('@')?name:name+'@friends.invalid';
@@ -17,14 +18,23 @@ form.onsubmit=async event=>{
     const allowed=await api('/rest/v1/rpc/can_use_friends',{token,body:{}});
     if(!allowed.ok||await allowed.json()!==true)throw Error('dev 이용 권한이 없는 계정입니다.');
     await register();
-    await session({token,until:Date.now()+login.expires_in*1000});
-    form.reset();location.replace('./app/');
+    await saveSession(login,form.elements.remember.checked);
+    location.replace('./app/');
   }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
 };
 document.querySelector('#logout').onclick=async()=>{
-  const login=await session();await session(null);show(null);
-  if(active(login))await api('/auth/v1/logout',{token:login.token}).catch(()=>{});
+  const login=await clearSession();show(null);
+  if(active(login))await api('/auth/v1/logout?scope=local',{token:login.token}).catch(()=>{});
   status.textContent='로그아웃했습니다.';
 };
-show(await session());
-if(active(await session()))await register();
+button.disabled=true;
+try{
+  const login=await currentSession();
+  show(login);
+  if(active(login)){
+    await register();
+    const manage=new URLSearchParams(location.search).has('account')
+      || document.referrer.startsWith(new URL('./app/',location.href).href);
+    if(login.refresh&&!manage)location.replace('./app/');
+  }
+}catch(error){status.textContent=error.message;}finally{button.disabled=false;}

@@ -51,6 +51,8 @@ input, button, .primary {
   padding: .55rem .8rem;
 }
 input { width: 100%; color: #172e39; background: white; }
+.remember { display: flex; align-items: center; gap: .5rem; }
+.remember input { width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; accent-color: #126d76; }
 button, .primary { cursor: pointer; }
 .primary {
   background: #126d76;
