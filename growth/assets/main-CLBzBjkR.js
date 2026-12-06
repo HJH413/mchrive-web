@@ -1,1 +1,0 @@
-export{t as Growth}from"./main-CkH42A0N.js";
