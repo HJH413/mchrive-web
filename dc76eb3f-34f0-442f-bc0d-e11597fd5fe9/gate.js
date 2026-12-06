@@ -35,6 +35,6 @@ async function privateFile(request,url){
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin===root.origin&&url.pathname.startsWith(root.pathname)&&event.request.method==='GET'){
-    event.respondWith(privateFile(event.request,url).catch(()=>new Response('친구판 파일을 불러올 수 없습니다.',{status:503})));
+    event.respondWith(privateFile(event.request,url).catch(()=>new Response('dev 파일을 불러올 수 없습니다.',{status:503})));
   }
 });

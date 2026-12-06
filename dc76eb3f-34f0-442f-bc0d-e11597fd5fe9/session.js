@@ -19,9 +19,9 @@ let configuration;
 export async function config(){
   if(!configuration){
     const response=await fetch(new URL('../access-config.json',import.meta.url),{cache:'no-store'});
-    if(!response.ok)throw Error('친구판 연결 설정을 불러오지 못했습니다.');
+    if(!response.ok)throw Error('dev 연결 설정을 불러오지 못했습니다.');
     const c=await response.json();
-    if(!c.url)throw Error('관리자가 친구판 서버를 연결한 뒤 로그인할 수 있습니다.');
+    if(!c.url)throw Error('관리자가 dev 서버를 연결한 뒤 로그인할 수 있습니다.');
     configuration=c;
   }
   return configuration;

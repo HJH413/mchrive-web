@@ -15,7 +15,7 @@ form.onsubmit=async event=>{
     if(!response.ok)throw Error('아이디와 비밀번호를 확인해 주세요.');
     const login=await response.json(),token=login.access_token;
     const allowed=await api('/rest/v1/rpc/can_use_friends',{token,body:{}});
-    if(!allowed.ok||await allowed.json()!==true)throw Error('친구판 이용 권한이 없는 계정입니다.');
+    if(!allowed.ok||await allowed.json()!==true)throw Error('dev 이용 권한이 없는 계정입니다.');
     await register();
     await session({token,until:Date.now()+login.expires_in*1000});
     form.reset();location.replace('./app/');
