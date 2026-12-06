@@ -24,8 +24,8 @@ const builtInSounds=voiceEvents.map(v=>({id:'voice:'+v.number,name:v.label,built
 const panels={'general-settings':'웹 환경 설정','backup-heading':'백업 복원','perf-values':'성능 상세',
  'release-notes':'웹 버전·패치노트','dev-panel':'개발자 테스트','diagnostic-screen':'감지 테스트 화면','diagnostic-logs':'오류 로그','ops-panel':'공지·이벤트 편집',
  'hunting-screen':'공유 화면 및 감지','ledger-panel':'자산 기록','journal-heading':'사냥 일지','accounts':'계정 관리','boss-panel':'보스 기록','split-panel':'분배금','app-notices':'앱 공지사항','alert-rule':'알림 설정'};
-export function browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,isHunting,setBossMode,isBossMode,developer,dismissAsset,selectDetectedCharacter}){
- let change,notify,open,fail,base,targets=[],frame=null,diagnostic=null,lastPaint=0,seq=0,dayRevision=0,summary={},capture={},cardId=0;
+export function browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isHunting,setBossMode,isBossMode,encounterCharacter,developer,dismissAsset,selectDetectedCharacter}){
+ let change,notify,open,fail,base,targets=[],frame=null,lastPaint=0,seq=0,dayRevision=0,summary={},capture={},cardId=0;
  const gear=new Map();let equipmentRevision=0;
  let query='',page=1,preview=null,detail=null;
  let candidate=null,accepted=null,heldIcons=null;
@@ -80,7 +80,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const pending=await dismissAsset(id);
    if(frame)frame={...frame,pending};
    emit();
- },preferences,captureGameFrame,selectScreen,toggleHunting,setBossMode,report:e=>fail(e?.message??String(e)),title:id=>panels[id]??'메카이브',
+ },preferences,captureGameFrame,selectScreen,toggleHunting,switchHunting,setBossMode,report:e=>fail(e?.message??String(e)),title:id=>panels[id]??'메카이브',
    captureTimerStatus(){
      const config=alerts.config(),meso=config.timers.find(t=>t.id===config.meso);
      const mode={running:'진행 중',paused:'일시정지',ready:'대기',finished:'종료'};
@@ -90,11 +90,10 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      const fountain=read?`${value} (${elapsed}초 전${read.discarded?', '+read.discarded+'로 제외':''})`:'판독 결과 대기';
      return '파운틴 최근 판독 · '+fountain+'     메소 회수 · '+(!config.enabled?'미사용':mode[alerts.clock(meso).status]);
    },
-   buffPreviews:false,setBuffPreviews:visible=>{services.buffPreviews=visible;},
    selectPanel(id){
      const node=el(id);if(!node)throw Error('해당 화면을 열 수 없습니다.');
      document.body.classList.add('tool-window');document.querySelectorAll('.tool-visible,.tool-path').forEach(n=>n.classList.remove('tool-visible','tool-path'));
-     const box=node.closest('details')??node.closest('section')??node;
+     const box=node.matches('section,details')?node:node.closest('details')??node.closest('section')??node;
      for(let e=box;e&&e!==document.body;e=e.parentElement){e.classList.add('tool-visible');if(e!==box)e.classList.add('tool-path');if(e.tagName==='DETAILS')e.open=true;}
      requestAnimationFrame(()=>node.scrollIntoView({block:'start'}));
    },
@@ -144,17 +143,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      if(reading || !value || value.asset?.source!=='storage' || value.discontinuity){
        liveReading=reading;liveBalances=previewShards();
      }
-     if(!frame){diagnostic=null;lastPaint=0;emit();}else if(reading || performance.now()-lastPaint>=250){lastPaint=performance.now();emit();}},
-   preview(kind){
-     const r=kind==='minimap'?frame?.region:kind==='experience'?frame?.rail:frame?.icons?.[kind==='fountain'?1:2]?.region;
-     diagnostic=null;
-     if(kind&&r&&r[2]>0&&r[3]>0){
-       const canvas=document.createElement('canvas');[canvas.width,canvas.height]=r.slice(2);
-       canvas.getContext('2d').drawImage(el('feed'),...r,0,0,canvas.width,canvas.height);
-       diagnostic={kind,image:canvas.toDataURL(),width:canvas.width,height:canvas.height,region:region(r),detail:null};
-     }
-     emit();
-   },
+     if(!frame){lastPaint=0;emit();}else if(reading || performance.now()-lastPaint>=250){lastPaint=performance.now();emit();}},
    order(o){localStorage.setItem(profileName(orderKey),JSON.stringify(o));emit();},
    closeGrowth:()=>{el('growth-panel').open=false;},growth:async()=>{el('growth-panel').open=true;const bridge=await growth();return {...bridge,openManagement:()=>parent.document.querySelector('[role="tab"][aria-label="계정"]')?.click()};},
    changeTargets:async(keys,enabled)=>{
@@ -274,8 +263,8 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    change({targets,order:menu.order,analysisSample:browserSettings.sample,autoFps:opts.fps===null,state:{...base,
      assets:assetState(),
      nexonApi:{...base.nexonApi,gameNotices:summary.gameNotices,sundayEvents:summary.sundayEvents,bossDetails:summary.bossDetails,ledger:{...base.nexonApi.ledger,targetMap:summary.ledger?.targetMap??{}}},
-     equipmentRevision,flags,running:live,huntingRunning:live&&isHunting(),busy:el('toggle').disabled&&mode==='normal',connection:live?'connected':'waiting',resolution:el('size').textContent,detectionPreview:diagnostic,
-     huntingRevision:dayRevision,detectedCharacter:displayedName,
+     equipmentRevision,flags,running:live,huntingRunning:live&&isHunting(),busy:el('toggle').disabled&&mode==='normal',connection:live?'connected':'waiting',resolution:el('size').textContent,detectionPreview:null,
+     huntingRevision:dayRevision,detectedCharacter:encounterCharacter()??displayedName,
      observationEquipment:displayedEquipment,
      unknownHud:frame?.unknownHud?{...frame.unknownHud,choices:journal.characterChoices()}:null,
      bossMode:isBossMode(),location:isBossMode()?'boss':['unknown','no_minimap_or_other','hunting','town'][frame?.location??0],minimap:region(frame?.region),expBar:region(frame?.rail),
@@ -288,7 +277,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      fountain:activeIcon(1,'fountain'),janus:activeIcon(2,'janus'),booster:{detected:booster?.seconds!=null,seconds:booster?.seconds??null,low:booster?.seconds>0&&booster.seconds<5,
        scan_mode:booster?.seconds!=null?'tracking':booster?'searching':'waiting_for_key',options:rule.booster,count:booster?.count??0,target:rule.booster.target,repeatsRemaining:0,
        rune_link_active:link,rune_session:link&&!!booster?.runeSession,rune_used_at:booster?.runeUsedAt??null,goal_reached:link&&!!booster?.runeSession&&booster.count>=rule.booster.target},
-     buffs:{options:rule.buffs,active:frame?.buffs?.items??[],catalog:buffCatalog,slotCount:frame?.buffs?.slots??0,regionPreview:frame?.buffs?.regionPreview,uncertain:frame?.buffs?.uncertain,
+     buffs:{options:rule.buffs,active:frame?.buffs?.items??[],catalog:buffCatalog,slotCount:frame?.buffs?.slots??0,uncertain:frame?.buffs?.uncertain,
        missing:(frame?.buffs?.missing??[]).filter(label=>rule.buffs.required.includes(slots[slotLabels.indexOf(label)])),
        pendantStatus:pendant?.status,pendantItems:pendant?.items??[],pendantCharacter:pendant?.character?.name,
        pendantGear:pendant?.locations,scanError:''},

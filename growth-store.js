@@ -16,9 +16,28 @@ export function identity(doc,target){
   throw Error('등록된 월드의 조회 대상을 확인해주세요.');
 }
 export const who=target=>access(doc=>identity(doc,target));
-export function api(person,endpoint,params={}){
+const growthReads=new Map();
+const growthCacheMs=5*60*1000;
+export async function api(person,endpoint,params={},refresh=false){
   const query=new URLSearchParams(endpoint==='id'?params:{ocid:person.ocid,...params});
-  return nexonRead(endpoint+'?'+query,person.key,undefined,'growth/'+endpoint,true);
+  const path=endpoint+'?'+query,now=Date.now();
+  // Current-day observations must be fetched again after the Korean date changes.
+  const key=JSON.stringify([person.key,kstDay(now),path]);
+  for(const [id,entry] of growthReads)if(!entry.pending&&entry.until<=now)growthReads.delete(id);
+  let entry=growthReads.get(key);
+  if(!entry||(!entry.pending&&refresh)){
+    entry={pending:true,until:0};
+    growthReads.set(key,entry);
+    entry.value=nexonRead(path,person.key,undefined,'growth/'+endpoint,true).then(data=>{
+      entry.pending=false;
+      entry.until=Date.now()+growthCacheMs;
+      return data;
+    }).catch(error=>{growthReads.delete(key);throw error;});
+  }else{
+    await Consent.require();
+    RuntimePolicy.requireApi();
+  }
+  return entry.value;
 }
 export function samePerson(doc,target,person){
   const current=identity(doc,target);

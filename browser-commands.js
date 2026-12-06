@@ -6,7 +6,7 @@ import {newTimer,numbers,stopDefaults} from './alert-settings.js';
 import {downloadBlob} from './diagnostics.js';
 const dataUrl=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
 const external={openMvpGuide:'https://maplestory.nexon.com/Guide/N23GameInformation/Articles/425',openPartyAnalysis:'https://maplescouter.com/ko/multi-result',openNexonApiKeyGuide:'https://openapi.nexon.com/ko/guide/prepare-in-advance/',openNexonApiNotice:'https://openapi.nexon.com/ko/support/notice/',openDistribution:'https://github.com/HJH413/Mchrive-Releases'};
-const panelActions={openDiagnostics:'diagnostic-screen',openErrorLogs:'diagnostic-logs',openOperationsEditor:'ops-panel',detectionPreview:'hunting-screen',openDataFolder:'backup-heading',restoreProfile:'backup-heading',openMvpGuide:'general-settings'};
+const panelActions={openDiagnostics:'diagnostic-screen',openErrorLogs:'diagnostic-logs',openOperationsEditor:'ops-panel',openDataFolder:'backup-heading',restoreProfile:'backup-heading',openMvpGuide:'general-settings'};
 export function browserCommands({exportBackup,el,alerts,journal,home,buffs,services,refresh,emit,browserSettings,selectDetectedCharacter,open,setSplit,setCapture,detail}){
  const check=(id,v)=>{const n=el(id);if(n.checked!==v){n.checked=v;n.dispatchEvent(new Event('change'));}};
  let attachment,captureToken,historyQuery='',historyPage=1;
@@ -124,7 +124,6 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
    if(c.action==='symbolPlanner'&&c.operation==='events'){el('operations-refresh').click();return;}
    if(external[c.action]){parent.open(external[c.action],'_blank','noopener');return;}
    if(c.action==='openDiagnostics')return services.openDiagnostic();
-   if(c.action==='detectionPreview')return services.preview(c.kind);
    if(panelActions[c.action]){open(panelActions[c.action]);return;}
    switch(c.action){
      case 'nexonApi':await api(c);break;

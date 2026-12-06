@@ -3,8 +3,6 @@ import {AlertStore,importAudio} from './alert-store.js';
 import {AlertOutput,selectedSound} from './alert-output.js';
 import {events,numbers,slots,slotLabels,female,male,newTimer,detectorRules,stopDefaults} from './alert-settings.js';
 
-import {profileName} from './profile-store.js';
-const placement=profileName('alert-window-positioned');
 const now=()=>performance.now()/1000;
 function options(select,pairs){
   const value=select.value;select.replaceChildren(...pairs.map(([id,name])=>new Option(name,id)));
@@ -14,7 +12,7 @@ const fields={enabled:['감지 사용'],repeat_count:['재생 횟수',1,100],rep
   repeat_until_gone:['룬이 사라질 때까지 반복'],rune_link:['룬과 연동'],stop_at_target:['목표 도달 시 알림 중지'],
   target:['부스터 목표 횟수',1,4],alert_before:['종료 전 알림(초)',1,30],merge_window:['묶음 시간 차이(초)',0,30]};
 const ruleNames={rune:'룬',hunting_stop:'사냥 멈춤',booster:'부스터',fountain:'파운틴',janus:'야누스',buffs:'일반 버프'};
-export async function alertControls(el,toggleHunting,setBossMode){
+export async function alertControls(el,toggleHunting,setBossMode,captureGameFrame){
   const [store,wasm]=await Promise.all([new AlertStore().open(),WebAssembly.instantiateStreaming(fetch('./hunting-clock.wasm'))]);
   const message=el('alerts-status'),error=e=>{message.textContent=e.message||String(e);};
   const sink=new AlertOutput(store,el('alert-stack'),s=>{message.textContent=s;});
@@ -30,6 +28,7 @@ export async function alertControls(el,toggleHunting,setBossMode){
   const settingsEvents=new EventTarget();
   sink.toggleHunting=toggleHunting;
   sink.setBossMode=setBossMode;
+  sink.captureGameFrame=captureGameFrame;
   sink.onWindowChange=()=>settingsEvents.dispatchEvent(new Event('change'));
   const changes=new BroadcastChannel('mchrive-alert-settings-'+(localStorage.getItem('mchrive-profile-id')||''));
   async function refresh(next){
@@ -171,20 +170,14 @@ export async function alertControls(el,toggleHunting,setBossMode){
   el('alert-floating').onclick=()=>sink.pip?sink.pip.close():sink.openFloating().catch(error);
   draw();const timer=setInterval(()=>{engine.tick(now());clocks();},200);
   window.addEventListener('pagehide',()=>{clearInterval(timer);sink.stopAudio();sink.pip?.close();changes.close();});
-  return {settingsEvents,assetReading:(reading,name,account)=>sink.showAssetReading(reading,name,account),setHuntingState:(shared,hunting,bossMode)=>sink.setHuntingState(shared,hunting,bossMode),isBannerOpen:()=>!!sink.pip && !sink.pip.closed,async positionBanner(){
+  return {settingsEvents,assetReading:(reading,name,account)=>sink.showAssetReading(reading,name,account),setHuntingState:(shared,hunting,bossMode)=>sink.setHuntingState(shared,hunting,bossMode),openBanner:()=>sink.openFloating(),isBannerOpen:()=>!!sink.pip && !sink.pip.closed,async positionBanner(){
       if(sink.pip && !sink.pip.closed){
-        localStorage.removeItem(placement);
         sink.pip.close();
         return;
       }
       await sink.previewBanner();
-      if(sink.pip && !sink.pip.closed)localStorage.setItem(placement,'1');
     },
-    async openConfiguredBanner(current){
-      if(!store.config.popups || localStorage.getItem(placement)!=='1' || sink.pip)return;
-      await sink.openFloating();
-      if(!current())sink.pip?.close();
-    },config:()=>store.config,update:change,clock:t=>clock.state(t),play:(id,o={})=>{sink.stopAudio();return sink.play('preview',id,o);},silence:()=>sink.stopAudio(),
+    config:()=>store.config,update:change,clock:t=>clock.state(t),play:(id,o={})=>{sink.stopAudio();return sink.play('preview',id,o);},silence:()=>sink.stopAudio(),
     timer:(t,cmd)=>engine.timerCommand(t,cmd,now()),timers:()=>store.config.timers.map(({id,name})=>({id,name})),
     preview(id){
       const timer=store.config.timers.find(t=>'timer:'+t.id===id),label=timer?.name??events[id];

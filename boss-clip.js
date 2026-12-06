@@ -9,7 +9,7 @@ export function rollingClip(){
     sample(stream){
       if(!stream?.active || typeof MediaRecorder==='undefined')return
       const now=performance.now()
-      if(segments.length && now-segments.at(-1).at<4000)return
+      if(segments.length && now-segments.at(-1).at<2500)return
       try{
         const track=stream.getVideoTracks()[0]
         if(!track)return
@@ -24,16 +24,25 @@ export function rollingClip(){
         })
         recorder.start()
         const segment={at:now,recorder,result}
-        segment.timeout=setTimeout(()=>finish(segment),8200)
+        segment.timeout=setTimeout(()=>finish(segment),8500)
         segments.push(segment)
-        if(segments.length>2)finish(segments.shift())
+        if(segments.length>3)finish(segments.shift())
       }catch{/* A measurement can still be saved without video support. */}
     },
-    take(){
-      const current=segments
-      segments=[]
-      current.forEach(finish)
-      return current.find(s=>performance.now()-s.at<=8500)?.result??Promise.resolve(null)
+    highlight(afterMs=0){
+      const now=performance.now();
+      const usable=segments.filter(s=>s.recorder.state==='recording' && now-s.at<=8500);
+      const segment=usable.sort((a,b)=>Math.abs(now-a.at-5000)-Math.abs(now-b.at-5000))[0];
+      if(!segment)return Promise.resolve(null);
+      segments=segments.filter(s=>s!==segment);
+      clearTimeout(segment.timeout);
+      if(afterMs)segment.timeout=setTimeout(()=>finish(segment),afterMs);
+      else finish(segment);
+      return segment.result;
+    },
+    clear(){
+      segments.forEach(finish);
+      segments=[];
     }
   }
 }

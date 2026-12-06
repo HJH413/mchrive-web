@@ -46,7 +46,7 @@ export class AlertEngine{
       const job=this.jobs.get(key);
       if(!job)return;
       job.voiceStarted=true;
-      if(['rune','fountain','janus'].includes(key))job.next=at+job.options.repeat_interval;
+      if(['rune','booster','fountain','janus'].includes(key))job.next=at+job.options.repeat_interval;
     };
     sink.hasRepeatingVoice=key=>{
       const job=this.jobs.get(key);
@@ -76,7 +76,7 @@ export class AlertEngine{
   tick(now,mesoFrameTime=null){
     this.advanceTimers(now,mesoFrameTime);
     for(const [key,j] of [...this.jobs].sort((a,b)=>a[1].next-b[1].next)){
-      if(this.config.muted || (j.first || ['booster','fountain','janus'].includes(key)) && now>=j.until){this.cancel(key);continue;}
+      if(this.config.muted || (j.first || ['fountain','janus'].includes(key)) && now>=j.until){this.cancel(key);continue;}
       if(j.remaining===0){if(this.sink.current?.key!==key)this.jobs.delete(key);continue;}
       if(this.config.auto && key==='timer:'+this.config.meso && mesoFrameTime===null)continue;
       if(now<j.next || key==='rune' && !this.runeVisible || this.sink.busy())continue;
@@ -192,8 +192,11 @@ export class AlertEngine{
       const installation=k==='fountain'||k==='janus';
       if(state && state.activation!==activation){this.cancel(k);this.seen.delete(k);}
       const blocked=k==='booster' && r.rune_link && r.stop_at_target && icon?.count>=r.target;
-      if(!icon?.warning || blocked){this.cancel(k);if(blocked)this.seen.delete(k);continue;}
-      const pending=this.jobs.get(k);if(pending)pending.until=now+icon.seconds;
+      const pending=this.jobs.get(k);
+      // Once playback begins, finish this booster's configured repeats across zero or unread digits.
+      if(k==='booster' && pending && !pending.first && !blocked && r.enabled!==false)continue;
+      if(!icon?.warning || blocked || r.enabled===false){this.cancel(k);if(blocked)this.seen.delete(k);continue;}
+      if(pending)pending.until=now+icon.seconds;
       if(!this.seen.has(k)){
         this.seen.set(k,{activation});this.fire(k,k,events[k],r,now,{until:now+icon.seconds,
           condition:installation?()=>this.seen.get(k)?.activation===activation:undefined});
@@ -233,14 +236,14 @@ export class AlertEngine{
     const old=this.lastBuffs??new Map(),next=new Map(),pending=[];
     for(const item of items){
       if(item.expiry==null)continue;
-      const prev=old.get(item.id);
+      const prev=old.get(item.slot);
       if(prev==null && item.expiry-now>rule.alert_before || prev!=null && item.expiry-prev>10){
-        this.invalidateSlot(item.slot);this.buffWarnings.delete(item.id);this.observedBuffSlots.get(item.slot).warned=false;
+        this.invalidateSlot(item.slot);this.buffWarnings.delete(item.slot);this.observedBuffSlots.get(item.slot).warned=false;
       }
-      next.set(item.id,item.expiry);
-      if(item.expiry>now && !this.buffWarnings.has(item.id))pending.push(item);
+      next.set(item.slot,item.expiry);
+      if(item.expiry>now && !this.buffWarnings.has(item.slot))pending.push(item);
     }
-    for(const id of old.keys())if(!next.has(id))this.buffWarnings.delete(id);
+    for(const slot of old.keys())if(!next.has(slot))this.buffWarnings.delete(slot);
     this.lastBuffs=next;
     const clusters=[];
     for(const item of pending.sort((a,b)=>a.expiry-b.expiry)){
@@ -254,7 +257,7 @@ export class AlertEngine{
       const label=group.length===1 && group[0].slot===3?'익스트림 골드 종료 임박':events[feature];
       this.fire('buff:'+ ++this.serial,feature,label,rule,now,{members,icon:group.length===1?group[0].id:feature,until:group.at(-1).expiry,
         condition:()=>this.field && versions.some(([s,v])=>(this.buffCycles.get(s)??0)===v)});
-      for(const item of group){this.buffWarnings.add(item.id);this.observedBuffSlots.get(item.slot).warned=true;}
+      for(const item of group){this.buffWarnings.add(item.slot);this.observedBuffSlots.get(item.slot).warned=true;}
     }
   }
   resetBuffs(){

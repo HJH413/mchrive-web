@@ -223,7 +223,9 @@ async function processFrame(data){
         runeCandidate.last=now;
         runeConfirmed=rune===1 && now-runeCandidate.since>=.4;
       }
-      if(module.browser_experience(experienceTracker,framePtr,w,h,location===2&&(data.buffs?.stopEnabled!==false||!!data.journal),now,resultPtr)<0)
+      const trackExperience=data.buffs?.stopEnabled!==false||!!data.journal;
+      const expMode=!trackExperience||location===3?0:location===2?1:2;
+      if(module.browser_experience(experienceTracker,framePtr,w,h,expMode,now,resultPtr)<0)
         throw Error('경험치 판독 실패');
       [left,row,railWidth,railHeight,observedIdle,seconds]=new Int32Array(module.memory.buffer,resultPtr,6);
       idle=data.buffs?.stopEnabled===false?0:observedIdle;

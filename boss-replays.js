@@ -1,12 +1,12 @@
-const dbName=()=> 'mchrive-boss-replays:'+(localStorage.getItem('mchrive-profile-id')??'')
+export const replayDatabase=()=> 'mchrive-boss-replays:'+(localStorage.getItem('mchrive-profile-id')??'')
 export const replayLimits=[10,20,30]
 export function replayLimit(){
-  const n=Number(localStorage.getItem(dbName()+':limit'))
+  const n=Number(localStorage.getItem(replayDatabase()+':limit'))
   return replayLimits.includes(n)?n:n>30?30:10
 }
-async function transaction(mode,action){
+async function transaction(mode,action,database=replayDatabase()){
   const db=await new Promise((resolve,reject)=>{
-    const open=indexedDB.open(dbName(),1)
+    const open=indexedDB.open(database,1)
     open.onupgradeneeded=()=>open.result.createObjectStore('fights',{keyPath:'at'})
     open.onsuccess=()=>resolve(open.result)
     open.onerror=()=>reject(open.error)
@@ -28,8 +28,14 @@ function prune(store){
     c.continue()
   }
 }
-export function saveFight(fight){
-  return transaction('readwrite',store=>{store.put(fight);prune(store)})
+export function saveFight(fight,database=replayDatabase()){
+  return transaction('readwrite',store=>{store.put(fight);prune(store)},database)
+}
+export function attachEndClip(at,clip,database){
+  return transaction('readwrite',store=>{
+    const request=store.get(at)
+    request.onsuccess=()=>{if(request.result)store.put({...request.result,clip})}
+  },database)
 }
 export function pinFight(at,pinned){
   return transaction('readwrite',store=>{
@@ -39,7 +45,7 @@ export function pinFight(at,pinned){
 }
 export function changeReplayLimit(n){
   if(!replayLimits.includes(n))throw Error('지원하지 않는 보관 개수')
-  localStorage.setItem(dbName()+':limit',String(n))
+  localStorage.setItem(replayDatabase()+':limit',String(n))
   return transaction('readwrite',prune)
 }
 export const listFights=()=>transaction('readonly',store=>store.getAll())

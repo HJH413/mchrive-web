@@ -30,24 +30,19 @@ export class BuffTracker{
   reset(){this.active=new Map();this.misses=Array(8).fill(0);this.expired=-Infinity;this.last=null;}
   observe(reading,now){
     this.last=reading;
-    // A generic MVP match and a multiplier match describe one coupon timer.
-    const coupon=id=>(id>=1 && id<=4) || id===17;
-    const candidates=reading.hits.filter(hit=>coupon(hit.id));
-    const hits=reading.hits.filter(hit=>!coupon(hit.id));
-    if(candidates.length){
-      const ranked=candidates.sort((a,b)=>Number(b.remaining!==null)-Number(a.remaining!==null)
-        || Number(a.id===17)-Number(b.id===17) || (b.confidence??0)-(a.confidence??0));
-      hits.push({...ranked[0],id:17,variant:ranked[0].id});
+    // Several icons can cover one buff kind. Keep its clock for as long as
+    // any variant is present, even if the current frame has no readable time.
+    const present=new Map();
+    for(const hit of reading.hits){
+      const slot=buffCatalog[hit.id].slot,prior=present.get(slot);
+      if(!prior || (hit.remaining??-1)>(prior.remaining??-1) ||
+        (hit.remaining===prior.remaining && (hit.confidence??0)>(prior.confidence??0)))present.set(slot,hit);
     }
-    const present=new Set(hits.map(hit=>hit.id));
-    for(const {id,variant,remaining,precision,confidence,preview} of hits){
-      const entry=this.active.get(id)??{};
-      this.active.set(id,entry);
-      entry.confidence=confidence;entry.preview=preview;entry.variant=variant;
+    for(const [slot,{id,remaining,precision,confidence,preview}] of present){
+      const entry=this.active.get(slot)??{};
+      this.active.set(slot,entry);
+      entry.confidence=confidence;entry.preview=preview;entry.variant=id;
       if(remaining===null)continue;
-      for(const other of this.active.keys()){
-        if(other!==id && buffCatalog[other].slot===buffCatalog[id].slot && !present.has(other))this.active.delete(other);
-      }
       const observed=now+remaining,previous=entry.expiry;
       if(previous!=null && observed<previous-Math.max(10,entry.precision)){
         if(entry.short==null || Math.abs(entry.short-observed)>Math.max(3,precision)){
@@ -66,24 +61,20 @@ export class BuffTracker{
       }
       Object.assign(entry,{expiry:deadline,precision,raw:remaining});
     }
-    const seen=new Set([...present].map(id=>buffCatalog[id].slot));
-    this.misses=this.misses.map((n,i)=>!reading.slots || seen.has(i) || (reading.uncertainSlots & (1<<i))?0:n+1);
-    for(const [id,entry] of this.active){
-      const slot=buffCatalog[id].slot;
-      if(this.misses[slot]>=3 || (!present.has(id) && seen.has(slot) && entry.expiry==null))this.active.delete(id);
-    }
+    this.misses=this.misses.map((n,i)=>!reading.slots || present.has(i) || (reading.uncertainSlots & (1<<i))?0:n+1);
+    for(const slot of this.active.keys())if(this.misses[slot]>=3)this.active.delete(slot);
   }
   state(now,hunting){
     const items=[];
-    for(const [id,entry] of this.active){
+    for(const [slot,entry] of this.active){
       if(entry.expiry!=null && now>entry.expiry+2){
-        this.expired=Math.max(this.expired,entry.expiry);this.active.delete(id);continue;
+        this.expired=Math.max(this.expired,entry.expiry);entry.expiry=null;entry.short=null;
       }
       const remaining=entry.expiry==null?null:Math.max(0,Math.round(entry.expiry-now));
-      items.push({...buffCatalog[entry.variant??id],confidence:entry.confidence,preview:entry.preview,expiry:entry.expiry??null,remaining,warning:hunting && remaining>0 && remaining<=5});
+      items.push({...buffCatalog[entry.variant],label:slotLabels[slot],confidence:entry.confidence,preview:entry.preview,expiry:entry.expiry??null,remaining,warning:hunting && remaining>0 && remaining<=5});
     }
     const uncertain=hunting&&this.last?.uncertainSlots?slots.filter((_,i)=>this.last.uncertainSlots & (1<<i)):[];
-    return {items,uncertain,missing:hunting?slotLabels.filter((_,i)=>this.misses[i]>=3):[],slots:this.last?.slots??null,boxes:hunting?this.last?.boxes:undefined,regionPreview:this.last?.regionPreview};
+    return {items,uncertain,missing:hunting?slotLabels.filter((_,i)=>this.misses[i]>=3):[],slots:this.last?.slots??null,boxes:hunting?this.last?.boxes:undefined};
   }
   interval(now){
     if(now-this.expired<60)return 3;

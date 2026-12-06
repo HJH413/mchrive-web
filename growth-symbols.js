@@ -74,9 +74,9 @@ export function skillEvidence(doc,events){
   }
   return result;
 }
-export async function fetchSymbol(person,rules,events){
-  const snapshot=equipment(rules,await api(person,'character/symbol-equipment'));
-  try{snapshot.skills=skillEvidence(await api(person,'character/skill',{character_skill_grade:'0'}),events);}
+export async function fetchSymbol(person,rules,events,refresh=false){
+  const snapshot=equipment(rules,await api(person,'character/symbol-equipment',{},refresh));
+  try{snapshot.skills=skillEvidence(await api(person,'character/skill',{character_skill_grade:'0'},refresh),events);}
   catch{snapshot.skills=[];snapshot.skill_warning='이벤트 스킬을 확인하지 못했습니다.';}
   return snapshot;
 }

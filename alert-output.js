@@ -1,3 +1,4 @@
+import {downloadBlob} from './download-blob.js';
 import {floatingMeter} from './floating-meter.js';
 import {alertIcon,backgroundNotice} from './browser-settings.js';
 import {female,male,numbers} from './alert-settings.js';
@@ -206,16 +207,19 @@ export class AlertOutput{
     if(!this.pip)return;
     const doc=this.pip.document;
     doc.querySelector('.alert-idle').textContent=!shared?'화면 공유 대기':bossMode?'보스 중':hunting?'사냥 감지 중':'사냥 모드 꺼짐';
+    const capture=doc.querySelector('.game-capture');
+    if(capture)capture.disabled=!shared;
     const control=doc.querySelector('.hunt-control');
     control.hidden=!shared;
-    control.disabled=bossMode;
-    control.querySelector('.hunt-label').textContent=hunting?'사냥 모드 끄기':'사냥 모드 켜기';
-    control.setAttribute('aria-label',control.textContent);
-    control.title=control.getAttribute('aria-label');
+    control.setAttribute('aria-pressed',String(hunting));
     const bossControl=doc.querySelector('.boss-control');
     bossControl.hidden=!shared;
-    bossControl.textContent=bossMode?'보스 모드 끄기':'보스 모드 켜기';
     bossControl.setAttribute('aria-pressed',String(bossMode));
+    for(const [button,name,on] of [[control,'사냥',hunting],[bossControl,'보스',bossMode]]){
+      button.textContent=name;
+      button.title=name+' 모드 '+(on?'끄기':'켜기');
+      button.setAttribute('aria-label',button.title);
+    }
     if(bossMode)this.refreshMeter?.();
     doc.body.dataset.hunting=shared?(bossMode?'boss':hunting?'running':'paused'):'waiting';
   }
@@ -249,12 +253,24 @@ export class AlertOutput{
     const refresh=()=>{if(this.bossMode)meter.update()};
     this.refreshMeter=refresh;owner.addEventListener('mchrive-meter-frame',refresh);
     const control=doc.createElement('button');control.type='button';control.className='hunt-control';
-    const glyph=doc.createElement('span');glyph.className='hunt-glyph';glyph.setAttribute('aria-hidden','true');
-    const label=doc.createElement('span');label.className='hunt-label';control.append(glyph,label);
     control.onclick=()=>this.toggleHunting?.();
     const bossControl=doc.createElement('button');bossControl.type='button';bossControl.className='boss-control';
     bossControl.onclick=()=>this.setBossMode?.(!this.bossMode);
-    const actions=doc.createElement('div');actions.className='alert-controls';actions.append(control,bossControl);
+    const actions=doc.createElement('div');actions.className='alert-controls';actions.setAttribute('role','group');actions.setAttribute('aria-label','감지 모드');actions.append(control,bossControl);
+    if(owner.location.hostname==='127.0.0.1'){
+      const capture=doc.createElement('button');
+      capture.type='button';capture.className='game-capture';capture.textContent='메이플 화면 캡처';
+      capture.onclick=async()=>{
+        if(owner.location.hostname!=='127.0.0.1' || !this.shared)return;
+        try{
+          const image=this.captureGameFrame();
+          const blob=await new Promise(resolve=>image.toBlob(resolve,'image/png'));
+          if(!blob)throw Error('PNG를 만들 수 없습니다.');
+          downloadBlob(blob,'Mchrive-game-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png');
+        }catch(error){idle.textContent=error.message;}
+      };
+      actions.append(capture);
+    }
     header.append(logo,idle,actions);
     doc.body.append(header,area);
     this.setHuntingState(this.shared,this.hunting,this.bossMode);

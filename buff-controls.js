@@ -115,7 +115,7 @@ export function buffControls(byId){
         state={items:lastState.items.filter(i=>i.remaining!==null && i.remaining+2>=gap)
           .map(i=>({...i,remaining:Math.max(0,i.remaining-gap),warning:false})),missing:[],slots:null};
       }else lastState=null;
-      const rows=state?.items.map(i=>i.label+' · '+(i.remaining==null?'시간 미확인':i.remaining+'초')+(i.warning?' · 종료 임박':''))??[];
+      const rows=state?.items.map(i=>i.label+' · 사용 중'+(i.remaining==null?'':' · '+i.remaining+'초')+(i.warning?' · 종료 임박':''))??[];
       if(state?.missing.length)rows.push('미감지 · '+state.missing.join(', '));
       byId('buff-status').textContent=enabled.checked?(rows.join(' / ') || (state?.slots?'감지된 버프 없음':'판독 대기')):'꺼짐';
       let result=data?.pendant;

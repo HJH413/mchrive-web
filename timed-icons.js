@@ -140,7 +140,7 @@ class TimedIcons {
   }
   update(location,rune,region,discontinuity,now,width,height,bounds,buffer,options={}){
     this.latest=now;
-    if((options.buffPreviews&&!this.options.buffPreviews)||(options.pendantEnabled&&!this.options.pendantEnabled))this.buffNext=0;
+    if((options.pendantEnabled&&!this.options.pendantEnabled))this.buffNext=0;
     if(options.revision!==this.options.revision || !!options.enabled!==!!this.options.enabled){
       this.buffNext=0;
       if(options.scopeVersion!==this.options.scopeVersion || !options.enabled){
@@ -188,7 +188,7 @@ class TimedIcons {
         const binding=options.binding,gear=binding?.equipment;
         const fallback=gear && !gear.items?.length && now<gear.until?
           {hud:binding.hud,until:gear.until}:null;
-        requests.push({index:3,reset:this.buffReset,buffPreviews:options.buffPreviews,pendantEnabled:options.pendantEnabled,target:binding?.target,fallback,
+        requests.push({index:3,reset:this.buffReset,pendantEnabled:options.pendantEnabled,target:binding?.target,fallback,
           skipPendantIcon:options.iconConfirmed||!!gear?.items?.length,
           preview:options.pendantEnabled});
         this.buffReset=false;

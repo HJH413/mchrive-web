@@ -73,31 +73,6 @@ class BuffReader{
     this.wasm.browser_buff_geometry(this.state,this.geometryPtr,size);
     return Array.from(new Int32Array(this.wasm.memory.buffer,this.geometryPtr,size));
   }
-  async previews(ptr,w,h,boxes,hits){
-    const pixels=new Uint8Array(this.wasm.memory.buffer,ptr,3*w*h);
-    function crop(ctx,box,left,top){
-      const [x,y,width,height]=box,image=ctx.createImageData(width,height);
-      for(let dy=0;dy<height;dy++)for(let dx=0;dx<width;dx++){
-        const src=3*((y+dy)*w+x+dx),dst=4*(dy*width+dx);
-        image.data[dst]=pixels[src+2];image.data[dst+1]=pixels[src+1];image.data[dst+2]=pixels[src];image.data[dst+3]=255;
-      }
-      ctx.putImageData(image,left,top);
-    }
-    const offset=Math.max(0,boxes.length?Math.min(...boxes.map(b=>b[0]))-4:w-480);
-    const sheet=new OffscreenCanvas(w-offset,Math.min(h,Math.max(160,Math.min(220,Math.round(h*.18)),...boxes.map(([,y,,height])=>y+height))));
-    const ctx=sheet.getContext('2d');ctx.fillRect(0,0,sheet.width,sheet.height);ctx.strokeStyle='#00bebe';
-    for(const box of boxes){const [x,y,width,height]=box;crop(ctx,box,x-offset,y);ctx.strokeRect(x-offset+.5,y+.5,width-1,height-1);}
-    const png=async canvas=>new FileReaderSync().readAsDataURL(await canvas.convertToBlob());
-    // Copy pixels before any subsequent WASM call can grow and detach its memory.
-    const icons=hits.map(hit=>{
-      const [x,y,width,height]=hit.box,pad=Math.max(2,Math.round(Math.min(width,height)*.1));
-      const left=Math.max(0,x-pad),top=Math.max(0,y-pad);
-      const canvas=new OffscreenCanvas(Math.min(w,x+width+pad)-left,Math.min(h,y+height+pad)-top);
-      crop(canvas.getContext('2d'),[left,top,canvas.width,canvas.height],0,0);return canvas;
-    });
-    const [region,...images]=await Promise.all([sheet,...icons].map(png));
-    hits.forEach((hit,i)=>hit.preview=images[i]);return region;
-  }
   async scan(ptr,w,h,now,request){
     const wasm=this.wasm;
     if(request.reset){wasm.buff_drop(this.state);this.state=wasm.buff_create();this.reset();}
@@ -142,9 +117,8 @@ class BuffReader{
       pendant=this.icon(ptr,w,h);
     }
     const boxes=Array.from({length:slots},(_,i)=>geometry.slice(i*4,i*4+4));
-    const regionPreview=request.buffPreviews?await this.previews(ptr,w,h,boxes,hits):null;
     const uncertainSlots=wasm.browser_buff_uncertain_slots(this.state);
-    return {index:3,slots,boxes,hits,uncertainSlots,pendant,hud,region,preview,regionPreview};
+    return {index:3,slots,boxes,hits,uncertainSlots,pendant,hud,region,preview};
   }
   icon(ptr,w,h){
     const value=this.wasm.browser_pendant(this.state,ptr,w,h);

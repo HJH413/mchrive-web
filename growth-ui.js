@@ -74,6 +74,10 @@ export function growthControls(byId){
           }catch(e){sym.growthSymbols={...sym.growthSymbols,[target]:{error:e.message}};}
         }}finally{sym.growthBusy=false;emit();}return true;
       }
+      if(cmd.operation==='fetch'&&!cmd.refresh&&sym.target===cmd.target&&sym.snapshot&&!sym.snapshot.skill_warning){
+        const age=Date.now()-Date.parse(sym.snapshot.at);
+        if(age>=0&&age<300000)return true;
+      }
       const ticket=++symbolVersion;
       const target=cmd.target??sym.target;
       if(cmd.operation==='clearExternal'){sym={...sym,target:'',external:null,snapshot:null,result:null,plans:{},busy:false};emit();return true;}
@@ -124,7 +128,7 @@ export function growthControls(byId){
           p=await who(target);
           if(cmd.operation==='select')snap=await access(doc=>doc.growth?.symbols?.[target]??null);
           else{
-            snap=await fetchSymbol(p,rules,eventDoc.events);
+            snap=await fetchSymbol(p,rules,eventDoc.events,cmd.refresh===true);
             await access(doc=>{samePerson(doc,target,p);const g=doc.growth??={};(g.symbols??={})[target]=snap;confirmSkills(g.observed??={},eventDoc.events,snap,target,p.world);},true);
           }
         }

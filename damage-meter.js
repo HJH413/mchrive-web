@@ -1,15 +1,25 @@
 export function damageMeter(rows){
   const samples=new Map()
-  const markers=[]
-  let candidate=false
+  const phases=[],candidates=[]
+  let observedPhase=0,elapsed=0,candidate=false
   for(const row of rows){
-    if(row.boss!=='더스크'&&row.status.includes('페이즈 전환'))candidate=true
-    if(!row.time||!row.damage||!/^\d\d:[0-5]\d:[0-5]\d$/.test(row.time))continue
+    if(Number.isInteger(row.phase) && row.phase>observedPhase)observedPhase=row.phase
+    if(!observedPhase && row.boss!=='더스크' && row.status.includes('페이즈 전환'))candidate=true
+    if(!/^\d\d:[0-5]\d:[0-5]\d$/.test(row.time))continue
+    const sec=row.time.split(':').reduce((n,x)=>n*60+Number(x),0)
+    if(sec>=elapsed){
+      elapsed=sec
+      // Anchor each phase at the first readable battle clock, even when damage OCR is missing.
+      if(observedPhase && observedPhase!==phases.at(-1)?.phase)phases.push({phase:observedPhase,at:sec})
+      if(!observedPhase && candidate && row.status==='전투 관측'){
+        candidates.push(sec)
+        candidate=false
+      }
+    }
+    if(!row.damage)continue
     const match=/^(?=\d)(?:(\d+)조)?(?:(\d+)억)?(?:(\d+)만)?(\d+)?$/.exec(row.damage)
     if(!match)continue
-    const sec=row.time.split(':').reduce((n,x)=>n*60+Number(x),0)
     const amount=Number(match[1]||0)*10000+Number(match[2]||0)+Number(match[3]||0)/10000+Number(match[4]||0)/1e8
-    if(candidate&&row.status==='전투 관측'){markers.push(sec);candidate=false}
     samples.set(sec,{amount,row})
   }
   const points=[]
@@ -19,7 +29,7 @@ export function damageMeter(rows){
     if(sec>previous)points.push({from:previous,to:sec,row,dps:(amount-total)/(sec-previous)})
     previous=sec;total=amount
   }
-  return {points,markers,total,seconds:previous}
+  return {points,phases,candidates,elapsed,total,seconds:previous}
 }
 
 export const formatDamage=v=>v>=10000?(v/10000).toLocaleString('ko-KR',{maximumFractionDigits:3})+'조':v.toLocaleString('ko-KR',{maximumFractionDigits:1})+'억'

@@ -43,22 +43,22 @@ background:conic-gradient(currentColor var(--alert-remaining),#ffffff38 0);trans
 .alert-idle::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#829299}
 .alert-window[data-hunting=running] .alert-idle::before{background:#70d4c3}
 .alert-window:is([data-hunting=paused],[data-hunting=boss]) .alert-idle::before{background:#dfb965}
-.alert-controls{display:flex;align-items:center;gap:5px;margin-inline-start:auto}
-.hunt-control,.boss-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:74px;padding:4px 9px;border:1px solid #49636a;background:#25383e;color:#dcebea;font-size:12px;white-space:nowrap}
-.hunt-control{inline-size:112px}.hunt-control:disabled{opacity:.5;cursor:default}
-.boss-control{inline-size:100px}
-.boss-control[aria-pressed=true]{background:#513d20;border-color:#dfb965;color:#ffdfa1}
-.hunt-glyph{position:relative;width:12px;height:12px;flex:none}
-.hunt-glyph::before,.hunt-glyph::after{content:'';position:absolute;top:1px;width:3px;height:10px;border-radius:1px;background:currentColor}
-.hunt-glyph::before{left:2px}.hunt-glyph::after{right:2px}
-.alert-window:is([data-hunting=paused],[data-hunting=boss]) .hunt-glyph::before{left:2px;top:0;width:0;height:0;background:transparent;border-radius:0;border-left:9px solid currentColor;border-block:6px solid transparent}
-.alert-window:is([data-hunting=paused],[data-hunting=boss]) .hunt-glyph::after{display:none}
+.alert-controls{display:inline-flex;align-items:stretch;gap:2px;padding:2px;background:#1c2d35;border:1px solid #50616a;border-radius:7px;vertical-align:middle}
+.alert-controls button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:24px;padding:2px 7px;border:0;border-radius:4px;background:transparent;color:#c2ced2;font:inherit;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
+.alert-controls button::before{content:'';box-sizing:border-box;width:10px;height:10px;border:1px solid #8d9da3;border-radius:50%}
+.alert-controls button[aria-pressed=true]{background:#c2eae4;color:#173b39}
+.alert-controls button[aria-pressed=true]::before{width:10px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;border-radius:0;transform:translateY(-1px) rotate(-45deg)}
+.alert-controls button:enabled:not([aria-pressed=true]):hover{background:#344952;color:white}
+.alert-controls button[aria-pressed=true]:hover{background:#d7f4ee}
+.alert-controls button:focus-visible{outline:2px solid #70d4c3;outline-offset:-2px}
+.alert-controls button:disabled{opacity:.55;cursor:default}
+.alert-controls{margin-inline-start:auto}
+.alert-controls button[hidden]{display:none}
+
 .waiting-dots{display:inline-flex;gap:3px;align-items:center}
 .waiting-dots i{width:3px;height:3px;border-radius:50%;background:currentColor}
 @keyframes waiting-dot{0%,65%,100%{opacity:.3}30%{opacity:1}}
 @media (prefers-reduced-motion:no-preference){.waiting-dots i{animation:waiting-dot 1.5s ease-in-out infinite}.waiting-dots i:nth-child(2){animation-delay:.18s}.waiting-dots i:nth-child(3){animation-delay:.36s}}
-.hunt-control:enabled:hover,.boss-control:enabled:not([aria-pressed=true]):hover{background:#334a50}
-.hunt-control:focus-visible,.boss-control:focus-visible{outline:2px solid #70d4c3;outline-offset:2px}
 @keyframes alert-rise{from{background-color:var(--alert-enter,var(--alert-surface,#795424));transform:translateY(3px)}to{background-color:var(--alert-surface,#583b17);transform:translateY(0)}}
 @media (prefers-reduced-motion:no-preference){.alert-window .alert-card{animation:alert-rise 180ms ease-out both}}
 @media (prefers-reduced-motion:reduce){.alert-window .alert-countdown{transition:none;background:#ffffff38}}
@@ -122,8 +122,19 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 .backup-details summary{cursor:pointer}
 #backup-ledgers{padding-inline-start:20px}
 #backup-ledgers li+li{margin-top:6px}
+#release-notes{max-width:48rem;margin:auto;color:#243b45;font-size:14px;line-height:1.65}
+#release-notes .release-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 4px 12px;border-bottom:3px solid #288391}
+#release-notes h2{margin:0;font-size:1.65rem;line-height:1.25}
+#release-notes time{color:#49616b;font-variant-numeric:tabular-nums}
+#release-notes .release-body{padding:2px 4px 14px}
+#release-notes h3{margin:16px 0 5px;font-size:1rem;color:#185963}
+#release-notes ul{margin:0 0 16px;padding-left:1.35em}
+#release-notes li+li{margin-top:4px}
+#release-notes details{border-top:1px solid #c6d3d6;padding:8px 0}
+#release-notes summary{cursor:pointer;font-weight:600}
+#release-notes p{margin:8px 0}
 </style>
-<header>Mchrive <small>웹 <span id="web-version">3.1.0</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.5</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -150,7 +161,56 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 </div></details>
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
-<details id="release-notes"><summary>웹 버전·패치노트</summary><p>웹 3.1.0 개발판 · 보스 일지에서 듄켈·더스크의 체력, 연습 모드, 전투분석기 감지 상태와 전투 수치를 확인할 수 있습니다. 같은 탭에서 새로고침해도 관측 기록을 내려받을 수 있습니다.</p><p>이전 버전 · EXE 백업 복원, 홈 플레이 달력, 사냥·자산·보스 기록과 육성 계산기를 지원합니다. 이번 버전에 진단 로그 저장, 성능 상세, 공유 중 백업과 선택형 시스템 알림을 추가했습니다. 푸터에서 전체 음량을 조절할 수 있고, 사냥 중 미니맵이 사라지면 알림을 표시합니다. 창고 감지는 모니터링과 함께 시작하며 판독한 창고·소지 메소를 표시합니다. 복원한 닉네임 이미지를 사냥 캐릭터 및 정령의 펜던트 조회에 사용합니다. 기록을 여는 동안 화면 가운데에 메카이브 로고를 표시합니다. 화면 크기는 브라우저의 확대·축소로 조절할 수 있습니다. 새 배포는 다음 접속이나 새로고침 때 적용됩니다.</p></details>
+<section id="release-notes" aria-labelledby="release-heading">
+<header class="release-head"><h2 id="release-heading">웹 3.1.5</h2><time datetime="2026-12-05">2026. 12. 05</time></header>
+<div class="release-body">
+<p>부스터 종료 음성이 시작되면 타이머가 0초가 되거나 숫자가 잠시 가려져도 설정한 횟수만큼 재생합니다.</p>
+<h3>사냥 버프</h3><p>도핑 8종의 사용 여부를 종류별로 표시합니다. 같은 종류의 쿠폰과 비약은 타이머와 종료 알림을 공유합니다. MVP 5배 쿠폰과 소형 고농축 경험 축적의 비약 감지를 개선했습니다. 사냥 이펙트가 비약 뒤에 겹쳐도 경험 축적 비약을 확인합니다.</p>
+<h3>보스 일지</h3><p>보스 일지의 DPS 그래프에서 페이즈별 구간과 첫 확인 시각을 볼 수 있습니다. 칼로스 2페이즈에서 전투 시간과 누적 데미지 판독을 개선했습니다. 보스전에서 처음 확인한 닉네임을 모니터링·알림창·기록에 유지합니다. 홈에서는 누가 어떤 보스를 격파했는지 확인할 수 있습니다. 사망 하이라이트는 부활 창이 뜨기 전 약 5초와 이후 2초, 종료 영상은 측정 중지 전후 약 5초씩을 담습니다.</p>
+<h3>보스 수익 요약</h3><p>조회 캐릭터·계정·주차를 한곳에서 선택하고, 선택 월의 실제 수익과 예상 수익을 나란히 확인합니다. 수익 요약 탭의 주간 표에서 캐릭터별 완료·예상·실제 수익을 비교합니다. 주간·월간 예상액은 기본 표에 표시합니다. 상세 보기에서 결정석·큐브 수량과 정산 금액을 볼 수 있습니다. 보스 체크와 아이템 정산은 요약 바로 옆에서 열 수 있습니다. 아이템 정산에서 전체 또는 보스를 선택하면 캐릭터들의 드롭 기록을 보스별로 모아 봅니다.</p>
+<details><summary>웹 3.1.3 · 사냥·보스와 자산 관리</summary>
+<h3>화면 공유와 알림창</h3>
+<ul>
+<li>웹 상단과 알림창에서 사냥·보스 모드를 바로 전환할 수 있어요. 선택한 모드를 다시 누르면 화면 공유를 유지한 채 감지를 멈춰요.</li>
+<li>화면 공유를 시작하면 알림창이 열려요. 어느 탭에서든 열고 닫을 수 있고, 모드를 바꾸거나 공유를 종료해도 열린 창을 유지해요. 공지는 상단 버전 옆 확성기 버튼에서 확인하세요.</li>
+</ul>
+<h3>사냥 감지와 알림</h3>
+<ul>
+<li>사냥 멈춤 탭에 실제 알림 판정에 쓰는 경과 시간을 표시해요. 경험치가 7초 동안 그대로면 멈춤 추정 시간을, 위치나 경험치를 읽지 못하면 대기 사유를 보여줘요.</li>
+<li>룬과 사냥 멈춤은 ‘횟수 지정’과 ‘계속 반복’ 중에서 선택하세요. 계속 반복하면 룬이 사라지거나 경험치가 다시 변할 때까지 설정한 간격으로 알려줘요.</li>
+<li>시간 숫자에 가려진 메인 경험치 쿠폰과 VIP 쿠폰, 미니맵에 작게 표시된 룬의 감지 누락을 줄였어요.</li>
+<li>감지 스위치 위치를 통일하고 타이머 갱신 때 화면이 위아래로 움직이는 현상을 줄였어요. 룬·부스터·사냥 멈춤 설정은 탭에 바로 표시하고, 버프 종료 조건과 알림음은 펼쳐서 조정해요. 감지 미리보기와 메소 회수 타이머 이름 입력란을 정리했어요.</li>
+</ul>
+<h3>사냥 일지</h3>
+<ul>
+<li>최근 7일의 총 사냥 시간, 사냥한 날 수, 7일 기준 하루 평균, 가장 오래 사냥한 날을 그래프 위에서 확인할 수 있어요.</li>
+<li>타임라인에는 캐릭터별 합계와 사냥 구간을 표시해요. 구간에 마우스를 올리거나 키보드로 선택하거나 터치하면 시작·종료 시각과 감지한 사냥 시간이 나와요.</li>
+</ul>
+<h3>보스 수익과 획득 아이템</h3>
+<ul>
+<li>‘이번 주’는 현재 목요일부터 다음 수요일까지의 주차로 이동해요. 월별 수익에는 기록이 있는 주차만 표시하고, 달을 걸치는 주차는 시작 목요일이 속한 달에 집계해요.</li>
+<li>월 요약에서 주차를 펼치면 획득 아이템과 내 정산금을 볼 수 있어요. 아이템 상세에서 판매 수량·정산금·메모를 확인하고 수정할 수 있으며, 수정 후보는 해당 보스와 난이도에 맞춰 표시해요.</li>
+</ul>
+<h3>메소·조각 관리</h3>
+<ul>
+<li>상단 탭에서 계정을 전환하고 총괄 표에서 계정별 잔액을 비교해요. 창고·인벤토리 내역과 조각 환산 가격·수수료는 필요할 때 펼쳐 보세요.</li>
+<li>한 그래프에서 보유량 변화, 하루 상세, 자산 비중을 전환해요. 그래프 위에서 조회 기간과 집계 단위를 선택하고, 환산 보기에서는 합산 참고 가치와 메소·조각의 구성 금액을 함께 확인할 수 있어요.</li>
+<li>그래프 아래의 CSV 내보내기와 중복 백업 메뉴를 제거했어요. 백업·복원은 앱 공통 설정에서 이용하세요.</li>
+</ul>
+</details>
+<details><summary>웹 3.1.2 · 사냥 멈춤 시간</summary>
+<h3>사냥 멈춤 알림</h3>
+<p>사냥 멈춤 탭에서 경험치가 그대로인 시간을 확인할 수 있습니다. 7초부터는 멈춤 추정 시간이 표시되고, 위치나 경험치를 읽지 못하면 대기 사유가 표시됩니다.</p>
+</details>
+<details><summary>웹 3.1.1 · 사냥 감지와 육성 계획</summary>
+<h3>사냥 알림과 경험치 판독</h3>
+<ul><li>판독이 느려지거나 미니맵이 잠깐 가려져도 사냥 멈춤의 7초 관측을 이어갑니다.</li><li>화면이 어둡거나 축소됐을 때 경험치 숫자를 더 잘 읽습니다.</li><li>시간 표시가 병을 가려도 경축비와 재축비를 구분합니다.</li></ul>
+<h3>육성 계획</h3>
+<ul><li>같은 캐릭터의 육성 정보를 5분간 재사용합니다. 심볼 정보는 새로고침 버튼으로 바로 조회할 수 있습니다.</li><li>‘250작 일퀘 우선 배정’을 제거했습니다. ‘사우나 시간 모으기’는 계속 사용할 수 있습니다.</li></ul>
+</details>
+<details><summary>웹 3.1.0 · 보스 일지</summary><p>듄켈·더스크의 체력, 연습 모드, 전투분석기 상태와 전투 수치를 확인할 수 있습니다. 같은 탭에서 새로고침한 뒤에도 관측 기록을 내려받을 수 있습니다.</p></details>
+<details><summary>이전 웹 버전 · 사냥과 기록 관리</summary><p>EXE 백업 복원, 홈 플레이 달력, 사냥·자산·보스 기록과 육성 계산기를 지원합니다. 이번 버전에 진단 로그 저장, 성능 상세, 공유 중 백업과 선택형 시스템 알림을 추가했습니다. 푸터에서 전체 음량을 조절할 수 있고, 사냥 중 미니맵이 사라지면 알림을 표시합니다. 창고 감지는 모니터링과 함께 시작하며 판독한 창고·소지 메소를 표시합니다. 복원한 닉네임 이미지를 사냥 캐릭터 및 정령의 펜던트 조회에 사용합니다. 기록을 여는 동안 화면 가운데에 메카이브 로고를 표시합니다. 화면 크기는 브라우저의 확대·축소로 조절할 수 있습니다. 새 배포는 다음 접속이나 새로고침 때 적용됩니다.</p></details>
+</div></section>
 <h2>상위 메뉴 순서</h2><ol id="menu-order"></ol><button id="menu-reset" type="button">기본 순서 복원</button>
 <p>탭을 닫으면 화면 공유가 종료됩니다. 다시 열면 홈에서 공유를 시작할 수 있습니다.</p></details>
 <details id="dev-panel" hidden><summary>개발자 테스트</summary>
@@ -329,7 +389,7 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
   <p class="backup-hint">지원 형식 · 웹 백업 (.mchrive-web), EXE 백업 (.mchrive), EXE 데이터베이스 (.sqlite3)</p>
   <div class="backup-callout">
     <p id="backup-sharing" hidden>복원하려면 사냥 감지와 화면 공유를 중지하세요.</p>
-    <button id="backup-stop" class="backup-secondary" type="button" hidden>사냥 감지 중지</button>
+    <button id="backup-stop" class="backup-secondary" type="button" hidden>화면 공유 중지</button>
     <p>파일 검증 후 복원을 확정하면 새 프로필이 열립니다. 복원 전 데이터는 보관됩니다.</p>
   </div>
   <div class="backup-actions">

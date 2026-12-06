@@ -1,5 +1,5 @@
 import {rollingClip} from './boss-clip.js';
-import {saveFight} from './boss-replays.js';
+import {saveFight,attachEndClip,replayDatabase} from './boss-replays.js';
 import {gameDataControls} from './game-data.js';
 import {diagnosticControls,logEvent} from './diagnostics.js';
 import {browserControls} from './browser-settings.js';
@@ -21,7 +21,7 @@ import {buffControls} from './buff-controls.js';
 const byId=id=>document.getElementById(id);
 diagnosticControls(byId);
 const returnHome=await menuControls(byId);
-const alerts=await alertControls(byId,toggleHunting,setBossMode).catch(e=>{
+const alerts=await alertControls(byId,switchHunting,setBossMode,captureGameFrame).catch(e=>{
   byId('alerts-status').textContent='알림 설정을 열 수 없습니다. '+e.message;
   return {options:()=>({}),frame(){},missing(){},stop(){},async settled(){}};
 });
@@ -50,10 +50,15 @@ const video=byId('feed'),overlay=frame.getContext('2d');
 video.addEventListener('resize',()=>{frame.width=video.videoWidth;frame.height=video.videoHeight;});
 const bossHost=window.frameElement?.id==='browser-services'?parent:window;
 const bossClip=rollingClip();
-let encounterRows=[];
+let encounterRows=[],deathHighlights=[];
+let lastPhase=null,damienThresholdAt=null,reviving=false;
 let lastBossName='',lastBossStatus='',pendingBoss='',pendingCount=0;
+let pendingOwner=null;
 let practiceBoss=false,stoppedTime=null;
-let measuringBoss=false,endedBoss='',bossCharacter=null,bossAccount=null;
+let measuringBoss=false,endedBoss='',bossOwner=null;
+function encounterCharacter(){
+  return lastBossName && (!pendingBoss || pendingBoss===lastBossName)?bossOwner?.character:null;
+}
 function setMonitorBoss(name,status=null){
   if((bossHost.mchriveMonitorBoss??null)===name && (bossHost.mchriveMonitorStatus??null)===status)return;
   bossHost.mchriveMonitorStatus=status;
@@ -61,20 +66,40 @@ function setMonitorBoss(name,status=null){
   bossHost.dispatchEvent(new Event('mchrive-boss-monitor'));
 }
 function recordBossReading(reading,character,account){
-  if(reading.name){
-    if(pendingBoss!==reading.name){pendingBoss=reading.name;pendingCount=0;}
-    if(++pendingCount<2){setMonitorBoss(null);return;}
-  }else{pendingBoss='';pendingCount=0;}
   const measurement=reading.stats?.state??null;
   if(endedBoss && reading.name===endedBoss && measurement!=='running')return;
+  if(reading.name){
+    if(pendingBoss!==reading.name){pendingBoss=reading.name;pendingCount=0;}
+    if(++pendingCount<2){
+      pendingOwner=character?{character,account}:null;
+      setMonitorBoss(null);return;
+    }
+  }else{pendingBoss='';pendingCount=0;pendingOwner=null;}
   if(reading.name && reading.name!==lastBossName){
-    bossClip.take();encounterRows=[];
+    bossClip.clear();encounterRows=[];deathHighlights=[];
+    lastPhase=null;damienThresholdAt=null;reviving=false;
     lastBossName=reading.name;
-    practiceBoss=false;stoppedTime=null;measuringBoss=false;endedBoss='';bossCharacter=null;bossAccount=null;
+    practiceBoss=false;stoppedTime=null;measuringBoss=false;endedBoss='';
+    bossOwner=null;
   }
   if(!lastBossName)return;
-  if(reading.stats?.state==='running')bossClip.sample(stream);
-  if(character){bossCharacter=character;bossAccount=account;}
+  if(measuringBoss || measurement==='running')bossClip.sample(stream);
+  const now=Date.now();
+  if(reading.name){
+    let phase=reading.phase;
+    if(reading.name==='데미안' && reading.hp!=null && reading.hp<=30){
+      damienThresholdAt??=now;
+      if(now-damienThresholdAt>=3000)phase=2;
+    }
+    if(phase)lastPhase=Math.max(lastPhase??0,phase);
+  }
+  if(reading.death && !reviving){
+    const phase=lastPhase;
+    deathHighlights.push(bossClip.highlight(2000).then(clip=>({at:now,phase,clip})));
+  }
+  reviving=!!reading.death;
+  if(reading.name || measurement==='running')bossOwner??=pendingOwner??(character?{character,account}:null);
+  pendingOwner=null;
   practiceBoss ||= !!reading.practice;
   // Recover an end when capture missed the running button. Require two matching,
   // nonzero final clocks with the confirmed boss portrait gone.
@@ -83,10 +108,10 @@ function recordBossReading(reading,character,account){
   stoppedTime=finalTime;
   if(measurement==='running')measuringBoss=true;
   const transition=!reading.name && measuringBoss && measurement==='running';
-  const status=ended?'전투 종료':transition?(lastBossName==='더스크'?'전투 관측':'페이즈 전환 후보'):reading.name?'전투 관측':reading.black?'암전 · 전환 후보':'보스 HUD 미감지';
+  const status=ended?'전투 종료':reading.death?'부활 대기':reading.name?'전투 관측':reading.black?'암전':'보스 HUD 미감지';
   setMonitorBoss(!ended && (reading.name||transition)?lastBossName:null,ended||!reading.name?status:practiceBoss?'연습 모드':null);
   const includeStats=measurement==='running'||ended;
-  const row={at:Date.now(),boss:lastBossName,character:bossCharacter,account:bossAccount,practice:practiceBoss,status,measurement,
+  const row={at:now,phase:lastPhase,boss:lastBossName,character:bossOwner?.character??null,account:bossOwner?.account??null,practice:practiceBoss,status,measurement,
     hp:reading.hp??null,time:includeStats?reading.stats?.time??null:null,damage:includeStats?reading.stats?.damage??null:null};
   if(ended){endedBoss=lastBossName;lastBossName='';measuringBoss=false;pendingBoss='';pendingCount=0;}
   if(!reading.name&&!transition&&!ended&&lastBossStatus===status)return;
@@ -99,22 +124,29 @@ function recordBossReading(reading,character,account){
     const rows=encounterRows;
     encounterRows=[];
     const fight={at:row.at,boss:row.boss,character:row.character,account:row.account,practice:row.practice,rows,pinned:false};
-    bossClip.take().then(clip=>saveFight({...fight,clip})).then(()=>{
-      bossHost.dispatchEvent(new Event('mchrive-replay-change'));
-    }).catch(()=>{bossHost.dispatchEvent(new Event('mchrive-replay-error'));});
+    const database=replayDatabase(),video=bossClip.highlight(5000);
+    const notify=()=>bossHost.dispatchEvent(new Event('mchrive-replay-change'));
+    Promise.all(deathHighlights).then(async deaths=>{
+      await saveFight({...fight,deaths},database);
+      notify();
+      const clip=await video;
+      if(clip){await attachEndClip(fight.at,clip,database);notify();}
+    }).catch(()=>bossHost.dispatchEvent(new Event('mchrive-replay-error')));
   }
   if(history.length>4500)history.shift();
   bossHost.dispatchEvent(new CustomEvent('mchrive-boss-observation'));
 }
 function endBossObservation(){
-  bossClip.take();encounterRows=[];bossHost.mchriveMeterRows=null;bossHost.mchriveMeterFrame=null;
+  bossClip.clear();encounterRows=[];deathHighlights=[];
+  lastPhase=null;damienThresholdAt=null;reviving=false;
+  bossHost.mchriveMeterRows=null;bossHost.mchriveMeterFrame=null;
   setMonitorBoss(null);
   if(lastBossName){
     const history=bossHost.mchriveBossObservations;
     history?.push({at:Date.now(),boss:lastBossName,practice:practiceBoss,status:'관측 중지',hp:null,time:null,damage:null});
     bossHost.dispatchEvent(new CustomEvent('mchrive-boss-observation'));
   }
-  lastBossName=lastBossStatus=pendingBoss=endedBoss='';pendingCount=0;measuringBoss=false;bossCharacter=bossAccount=null;
+  lastBossName=lastBossStatus=pendingBoss=endedBoss='';pendingCount=0;measuringBoss=false;bossOwner=pendingOwner=null;
 }
 let frameInFlight=false;
 let releaseCapture,frameSettled,assetWrite=Promise.resolve(),shardWrite=Promise.resolve(),exporting=false;
@@ -154,7 +186,7 @@ function showDetection(location='미확인',rune='미확인',rail='미확인',id
     byId(id).textContent=label;
   }
 }
-function stop(message='공유 중지',reason='모니터링 중지',keepBanner=false){
+function stop(message='공유 중지',reason='모니터링 중지',keepBanner=true){
   finishCharacterChoice(false);
   if(active){alerts.stop(keepBanner);void logEvent('capture','monitoring_stop_requested');}
   developer?.reset();browserSettings.reset();
@@ -232,17 +264,22 @@ async function selectScreen(){
   stop('메이플 화면 변경 중','공유 화면 변경',true);
   await start(selected,resumeHunting);
 }
-function openHuntingBanner(id){
-  void alerts.openConfiguredBanner(()=>active&&hunting&&epoch===id).catch(()=>{
-    if(epoch===id)window.browserServices?.report('게임 위 알림창을 열려면 전역 감지 상태에서 ‘알림창 활성화’을 눌러 주세요.');
-  });
+function switchHunting(){
+  if(!bossMode)return toggleHunting();
+  if(!active||!stream||exporting||RuntimePolicy.mode()!=='normal')return;
+  endBossObservation();
+  bossMode=false;
+  buffs.show(null);
+  setHunting(true);
 }
 function toggleHunting(){
   if(!active||!stream||exporting||RuntimePolicy.mode()!=='normal')return;
   if(bossMode)return;
-  hunting=!hunting;huntRevision++;buffs.setRunning(hunting);
-  if(hunting)openHuntingBanner(epoch);
-  else {alerts.stop(true);void journal.stop('사냥 모니터링 중지');}
+  setHunting(!hunting);
+}
+function setHunting(enabled){
+  hunting=enabled;huntRevision++;buffs.setRunning(hunting);
+  if(!hunting) {alerts.stop(true);void journal.stop('사냥 모니터링 중지');}
   alerts.setHuntingState?.(true,hunting);
   window.browserServices?.frame(null);
 }
@@ -281,7 +318,9 @@ async function start(resume,withHunting=true){
     const source=await share;
     if(id!==epoch){source.getTracks().forEach(t=>t.stop());return;}
     hunting=withHunting;
-    if(!resume&&hunting)openHuntingBanner(id);
+    if(!resume)void alerts.openBanner?.().catch(()=>{
+      if(active&&epoch===id)window.browserServices?.report('화면 공유를 시작했습니다. 상단의 알림창 버튼을 눌러 알림창을 열어 주세요.');
+    });
     void logEvent('capture','monitoring_started');
     stream=source;pausedStream=null;alerts.setHuntingState?.(true,hunting);const track=source.getVideoTracks()[0];track.enabled=true;
     track.onended=()=>{if(source===stream || source===pausedStream)stop();};
@@ -308,7 +347,7 @@ async function start(resume,withHunting=true){
             });
             showDetection(undefined,undefined,undefined,undefined,held);
             if(!missing || lastIconFrame){
-              if(bossMode){bossHost.mchriveMeterFrame=null;bossHost.dispatchEvent(new Event('mchrive-meter-frame'));setMonitorBoss(null);pendingBoss='';pendingCount=0;}
+              if(bossMode){bossHost.mchriveMeterFrame={nickname:encounterCharacter()};bossHost.dispatchEvent(new Event('mchrive-meter-frame'));setMonitorBoss(null);pendingBoss='';pendingCount=0;}
               finishCharacterChoice(false);
               window.browserServices?.frame(null,held);overlay.clearRect(0,0,frame.width,frame.height);
               if(!held || !held.some(Boolean))lastIconFrame=null;
@@ -332,7 +371,7 @@ async function start(resume,withHunting=true){
         }
         sentHuntRevision=huntRevision;
         const observeHunting=hunting&&!bossMode;
-        frameInFlight=true;worker.postMessage({kind:'scan',bossMode,bossDevModule:bossMode?bossHost.mchriveDevBossModule:null,trackingBoss:!!lastBossName,hunting:observeHunting,huntRevision,streamShards:true,width:w,height:h,buffer,sampleTime,wallTime:Date.now()/1000,characterChoice,roster:journal.takeRoster?.(),journal:observeHunting?journal.options():null,discontinuity,captureInterrupted,assets:byId('asset-enable').checked,buffs:observeHunting?{...buffs.options(),...alerts.options(),buffPreviews:!!window.browserServices?.buffPreviews}:{}},[buffer]);
+        frameInFlight=true;worker.postMessage({kind:'scan',bossMode,bossDevModule:bossMode?bossHost.mchriveDevBossModule:null,trackingBoss:!!lastBossName,hunting:observeHunting,huntRevision,streamShards:true,width:w,height:h,buffer,sampleTime,wallTime:Date.now()/1000,characterChoice,roster:journal.takeRoster?.(),journal:observeHunting?journal.options():null,discontinuity,captureInterrupted,assets:byId('asset-enable').checked,buffs:observeHunting?{...buffs.options(),...alerts.options()}:{}},[buffer]);
       }catch(e){stop('프레임 읽기 실패 · '+e.message,'화면 분석 오류');}
     }
     status.textContent='미니맵 확인 중';
@@ -341,8 +380,8 @@ async function start(resume,withHunting=true){
       if(sentHuntRevision!==huntRevision){timer=setTimeout(sample,0);return;}
       lastIconFrame=data.icons?{icons:data.icons,sampleTime:data.sampleTime}:null;
       if(bossMode && data.bossReading){
-        bossHost.mchriveMeterFrame={nickname:data.detectedCharacter,boss:data.bossReading?.name,stats:data.bossReading?.stats};
         recordBossReading(data.bossReading,data.detectedCharacter,data.detectedHud?.account);
+        bossHost.mchriveMeterFrame={nickname:encounterCharacter()??data.detectedCharacter,boss:data.bossReading.name,stats:data.bossReading.stats};
         bossHost.dispatchEvent(new Event('mchrive-meter-frame'));
       }
       browserSettings.frame(data,sent);
@@ -413,7 +452,7 @@ function applyPolicy(){
   if(!normal && active){
     pausedHunting=hunting;const source=stream;stream=null;
     if(source)source.getTracks().forEach(track=>{track.enabled=false;});
-    stop('운영 정책으로 감지 중단');pausedStream=source;syncBackupCapture();
+    stop('운영 정책으로 감지 중단','모니터링 중지',false);pausedStream=source;syncBackupCapture();
     if(source)button.textContent='공유 중지';
   }else if(normal && pausedStream && !active){
     const source=pausedStream;
@@ -461,7 +500,7 @@ async function withBackup(exportOnly,work){
   }finally{exporting=false;}
 }
 const exportBackup=backupControls(byId,withBackup);
-window.addEventListener('pagehide',()=>stop('공유 중지','앱 종료'));
+window.addEventListener('pagehide',()=>stop('공유 중지','앱 종료',false));
 await RuntimePolicy.activate(applyPolicy);
 function prepareCapture(){openWorker(()=>{opened=true;stop('공유 대기');applyPolicy();},()=>{});}
 window.addEventListener('pageshow',event=>{
@@ -471,18 +510,19 @@ window.addEventListener('pageshow',event=>{
 });
 prepareCapture();
 
+function captureGameFrame(){
+  const track=stream?.getVideoTracks()[0];
+  if(!active || !track?.enabled || track.readyState!=='live' || track.muted || video.readyState<2 || !video.videoWidth)
+    throw Error('메이플 창 공유가 시작된 뒤 캡처할 수 있습니다.');
+  const image=document.createElement('canvas');
+  image.width=video.videoWidth;image.height=video.videoHeight;
+  image.getContext('2d').drawImage(video,0,0);
+  return image;
+}
+
 if(window.frameElement?.id==='browser-services'){
   const {browserServices}=await import('./browser-services.js');
-  function captureGameFrame(){
-    const track=stream?.getVideoTracks()[0];
-    if(!active || !track?.enabled || track.readyState!=='live' || track.muted || video.readyState<2 || !video.videoWidth)
-      throw Error('메이플 창 공유가 시작된 뒤 캡처할 수 있습니다.');
-    const image=document.createElement('canvas');
-    image.width=video.videoWidth;image.height=video.videoHeight;
-    image.getContext('2d').drawImage(video,0,0);
-    return image;
-  }
-  window.browserServices=browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,isHunting:()=>hunting,setBossMode,isBossMode:()=>bossMode,developer,selectDetectedCharacter,dismissAsset(id){
+  window.browserServices=browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isHunting:()=>hunting,setBossMode,isBossMode:()=>bossMode,encounterCharacter,developer,selectDetectedCharacter,dismissAsset(id){
     if(!worker)throw Error('자산 감지가 종료되었습니다.');
     const channel=new MessageChannel();
     return new Promise((resolve,reject)=>{
