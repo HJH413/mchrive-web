@@ -1,4 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>메카이브 · 사냥 모니터링</title>
+<link rel="icon" type="image/png" href="./mchrive.png">
 <style>*{box-sizing:border-box}body{margin:0;background:#e8edf0;color:#203545;font:16px system-ui,sans-serif}header{background:#263640;color:white;padding:20px max(5%,calc((100% - 880px)/2));font-weight:bold}small{color:#a8c5cf}main{max-width:880px;margin:36px auto;padding:0 18px}section{border:1px solid #b1c1ca;background:#fafbfc;border-radius:8px;padding:22px}button{border:0;background:#087f91;color:white;font:inherit;font-weight:600;border-radius:6px;padding:9px 18px;cursor:pointer}button:disabled{opacity:.55}dt{color:#536975}dd{margin:4px 0 16px}p{line-height:1.6}figure{margin:16px 0 0}.feed{position:relative}.feed video{display:block;width:100%;height:auto;background:#19232b}.feed canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}figcaption{padding:6px 0;color:#435663;font-size:.9rem}pre.notice{white-space:pre-wrap;font:inherit;line-height:1.65;overflow-wrap:anywhere}#consent-decline{background:#526572;margin-left:8px}#accounts{margin-bottom:18px}#accounts form,#account-actions{margin:12px 0}#accounts label{display:inline-block;margin:4px 8px 4px 0}#accounts select,#accounts input{max-width:100%;padding:5px}#api-maintenance{padding:12px;background:#fff2c4}#world-characters{margin:12px 0}.hunt-panel{margin:16px 0}.hunt-panel select,.hunt-panel input{max-width:100%}.hunt-panel details{margin-top:12px}
 #hunt-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.hunt-day{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;padding:5px 1px;font-size:.8rem;background:#e6eff1;color:#274453}.hunt-day[aria-pressed=true]{outline:2px solid #087f91}.hunt-day i{display:block;width:48%;background:#087f91;margin:4px auto}
 .hunt-track{height:14px;position:relative;background:repeating-linear-gradient(to right,#e6edef 0, #e6edef calc(25% - 1px),#92a9b1 25%)}.hunt-track i{position:absolute;height:100%;background:#087f91;min-width:1px}.hunt-axis{display:flex;justify-content:space-between;font-size:.75rem}.hunt-panel label{display:inline-block;margin:4px}.hunt-panel img{max-width:150px;vertical-align:middle}.hunt-panel h3{margin-top:20px}
@@ -134,7 +135,7 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 #release-notes summary{cursor:pointer;font-weight:600}
 #release-notes p{margin:8px 0}
 </style>
-<header>Mchrive <small>웹 <span id="web-version">3.1.5</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.6</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -162,8 +163,9 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.5</h2><time datetime="2026-12-05">2026. 12. 05</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.6</h2><time datetime="2026-12-06">2026. 12. 06</time></header>
 <div class="release-body">
+<p>공개판에서 사냥·보스 일지를 사용할 수 있습니다. 친구 계정으로 로그인하면 사냥 모니터링과 알림을 사용할 수 있습니다.</p>
 <p>부스터 종료 음성이 시작되면 타이머가 0초가 되거나 숫자가 잠시 가려져도 설정한 횟수만큼 재생합니다.</p>
 <h3>사냥 버프</h3><p>도핑 8종의 사용 여부를 종류별로 표시합니다. 같은 종류의 쿠폰과 비약은 타이머와 종료 알림을 공유합니다. MVP 5배 쿠폰과 소형 고농축 경험 축적의 비약 감지를 개선했습니다. 사냥 이펙트가 비약 뒤에 겹쳐도 경험 축적 비약을 확인합니다.</p>
 <h3>보스 일지</h3><p>보스 일지의 DPS 그래프에서 페이즈별 구간과 첫 확인 시각을 볼 수 있습니다. 칼로스 2페이즈에서 전투 시간과 누적 데미지 판독을 개선했습니다. 보스전에서 처음 확인한 닉네임을 모니터링·알림창·기록에 유지합니다. 홈에서는 누가 어떤 보스를 격파했는지 확인할 수 있습니다. 사망 하이라이트는 부활 창이 뜨기 전 약 5초와 이후 2초, 종료 영상은 측정 중지 전후 약 5초씩을 담습니다.</p>
@@ -410,4 +412,4 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
   </details>
 </div>
 </section>
-<details><summary>이용 안내 및 동의 내역</summary><p id="notice-at"></p><pre class="notice" id="notice-copy"></pre></details></main><script src="./consent.js"></script><script src="./runtime-policy.js"></script><script src="./api-transport.js"></script><script src="./pendant.js"></script><script type="module" src="./first-run.js"></script></html>
+<details><summary>이용 안내 및 동의 내역</summary><p id="notice-at"></p><pre class="notice" id="notice-copy"></pre></details></main><script src="./consent.js"></script><script src="./runtime-policy.js"></script><script src="./api-transport.js"></script><script type="module" src="./first-run.js"></script></html>

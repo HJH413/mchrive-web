@@ -56,7 +56,9 @@ async function loadVision(includeIcons=false){
   const wasm=await WebAssembly.instantiateStreaming(fetch('minimap.wasm'),{minimap:imports});
   module=wasm.instance.exports;
   const refs=[];
-  for(const [file,channels] of [['zoom.png',1],['rune.png',3],['rune_small.png',3]]){
+  const mapTemplates=[['zoom.png',1]];
+  if(module.browser_icon)mapTemplates.push(['rune.png',3],['rune_small.png',3]);
+  for(const [file,channels] of mapTemplates){
     refs.push(await loadTemplate(module,file,channels));
   }
   if(includeIcons){

@@ -1,4 +1,4 @@
-importScripts('consent.js','runtime-policy.js','vision.js','hunting-frame.js','pendant.js','timed-icons.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
+importScripts('consent.js','runtime-policy.js','vision.js','hunting-frame.js','monitoring-worker.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
 let timedIcons,huntingFrame,assetFrame;
 let bossObserver,bossModuleUrl,nextBossSample=0;
 let runeCandidate=null;
@@ -10,8 +10,7 @@ function database(){
   return db.selectObject('SELECT * FROM last_minimap WHERE id=1')??null;
 }
 async function detector(){
-  const {BuffTracker}=await import('./buff-tracker.js');
-  timedIcons=new TimedIcons(new BuffTracker());
+  timedIcons=await createMonitoring();
   module=await loadVision();
   clientFrame=new ClientFrame(module);
   assetFrame=new ClientFrame(module);
@@ -171,8 +170,8 @@ async function processFrame(data){
     const huntChanged=data.huntRevision!==lastHuntRevision;
     lastHuntRevision=data.huntRevision;
     if(huntChanged){
-      previous=null;nextSearch=0;timedIcons.clear();timedIcons.buffs.reset();
-      timedIcons.timers=[0,1,2].map(createIconTimer);
+      previous=null;nextSearch=0;
+      if(timedIcons){timedIcons.clear();timedIcons.buffs.reset();timedIcons.timers=[0,1,2].map(createIconTimer);}
     }
     const sameGeometry=geometry===shapeKey()&&!interrupted;
     let region=null;
@@ -282,18 +281,18 @@ async function processFrame(data){
     const unknownHud=character?.image && observation.evidence.raw!=='모두에게'?{key:character.key,image:character.image}:null;
     if(data.journal&&signature!==null)journal={signature,...character};
     const rail=railHeight?[left+offset,row+top,railWidth,railHeight]:null;
-    const icons=hunting?timedIcons.update(location,rune<0?-1:Number(runeConfirmed),region,interrupted||geometryChanged,now,width,height,bounds,pixels.buffer,data.buffs):null;
-    const buffs=data.buffs?.enabled?timedIcons.buffs.state(now,location===2):null;
+    const icons=hunting&&timedIcons?timedIcons.update(location,rune<0?-1:Number(runeConfirmed),region,interrupted||geometryChanged,now,width,height,bounds,pixels.buffer,data.buffs):null;
+    const buffs=data.buffs?.enabled&&timedIcons?timedIcons.buffs.state(now,location===2):null;
     // Identify the exact name image that the pendant reader sampled. The HUD
     // backdrop can change between video frames even while the name stays put.
-    const sampledHud=timedIcons.lastHud;
+    const sampledHud=timedIcons?.lastHud;
     const hud=location===2&&data.buffs?.pendantEnabled&&sampledHud?.key===character?.key?character:null;
     if(hud?.identity)pendantCharacter={hud:hud.key,name:hud.identity.name,target:hud.pendantTarget??null,reason:hud.pendantReason};
-    const binding=data.buffs?.binding,tracker=timedIcons.pendant;
+    const binding=data.buffs?.binding,tracker=timedIcons?.pendant;
     const presetHud=checkPreset&&character?{key:character.key,target:character.pendantTarget??null}:null;
     const bound=binding && binding.hud===hud?.key && (!binding.automatic||binding.target==='local/'+pendantCharacter?.target);
-    const matched=bound&&tracker.target===binding.target;
-    const pendant=data.buffs?.pendantEnabled?{hud:sampledHud&&binding?{key:sampledHud.key,region:sampledHud.region}:sampledHud,character:pendantCharacter,
+    const matched=bound&&tracker?.target===binding.target;
+    const pendant=data.buffs?.pendantEnabled&&tracker?{hud:sampledHud&&binding?{key:sampledHud.key,region:sampledHud.region}:sampledHud,character:pendantCharacter,
       iconPresent:tracker.iconPresent,scopeVersion:data.buffs.scopeVersion,
       status:matched?tracker.status:pendantCharacter&&!pendantCharacter.target?'캐릭터 확인 · '+(pendantCharacter.reason??'계정 연결 필요'):
         bound||pendantCharacter?.target?'장착 장비 조회 중':'캐릭터 미확인',
@@ -304,5 +303,5 @@ async function processFrame(data){
       pendant.hud={...hud,region:sourceRect(hud.region),previewSize:hud.preview?hud.region.slice(2):null};
     }
     const sourceIcons=icons?.map(state=>state?{...state,region:sourceRect(state.region)}:state)??null;
-    self.postMessage({kind:'frame',bossReading,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
+    self.postMessage({kind:'frame',bossReading,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons?.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
 }
