@@ -151,9 +151,9 @@ export async function unionQuery(target,previous,artifact){
   return domain('union_result',{previous,result,same:true,artifact,failed});
 }
 
-async function datedCharacter(person,endpoint,date){
+async function datedCharacter(person,endpoint,date,refresh=false){
   const live=date===kstDay();
-  const row=await api(person,'character/'+endpoint,live?{}:{date});
+  const row=await api(person,'character/'+endpoint,live?{}:{date},refresh);
   if((!live || row.date!=null) && row.date?.slice(0,10)!==date)throw Object.assign(Error('해당 날짜의 기록이 없습니다.'),{code:'NO_DATED_RECORD'});
   return row;
 }
@@ -219,14 +219,28 @@ export async function journalSkillDays(target,before,after){
 export async function journalComparison(target,before,after){
   validatePeriod(before,after);
   const person=await who(target);
-  const skillIcons=grade=>api(person,'character/skill',{character_skill_grade:grade,...(after===kstDay()?{}:{date:after})})
-    .then(row=>Object.fromEntries((row.character_skill??[]).filter(s=>s.skill_icon?.startsWith('https://open.api.nexon.com/')).map(s=>[s.skill_name,s.skill_icon])))
-    .catch(()=>({}));
+  const live=after===kstDay();
+  const saved=live?{}:await access(doc=>doc.growth?.comparisonDays?.[target]?.[after]??{});
+  const updates={};
+  async function cached(field,read){
+    if(Object.hasOwn(saved,field))return saved[field];
+    const value=await read();
+    if(!live && value!=null)updates[field]=value;
+    return value;
+  }
+  const skillIcons=grade=>cached('icons'+grade,async()=>{
+    const row=await api(person,'character/skill',{character_skill_grade:grade,...(live?{}:{date:after})},live);
+    if(!Array.isArray(row.character_skill))return null;
+    return Object.fromEntries(row.character_skill.filter(s=>s.skill_icon?.startsWith('https://open.api.nexon.com/')).map(s=>[s.skill_name,s.skill_icon]));
+  }).catch(()=>null);
   const [basic,skills,icons,vIcons,specialPresets]=await Promise.all([
-    datedCharacter(person,'basic',after).then(row=>({pair:[null,row]})).catch(error=>({error:error.message})),
+    cached('basic',()=>datedCharacter(person,'basic',after,live).then(row=>row.character_class_level==null?null:{character_class_level:row.character_class_level}))
+      .then(row=>({pair:[null,row]})).catch(error=>({error:error.message})),
     skillSnapshots(target,person,[before,after]),
     skillIcons('6'),skillIcons('5'),
-    datedCharacter(person,'vmatrix',after).then(row=>{
+    cached('specialPresets',async()=>{
+      const row=await datedCharacter(person,'vmatrix',after,live);
+      if(!Array.isArray(row.character_v_core_equipment))return null;
       const entries=[];
       for(let preset=1;preset<=5;preset++){
         for(const core of row['character_v_core_equipment_preset_'+preset]??[]){
@@ -237,5 +251,10 @@ export async function journalComparison(target,before,after){
       return entries;
     }).catch(()=>null)
   ]);
-  return {basic,icons,vIcons,specialPresets,five:{pair:[skills[before].five,skills[after].five]},six:{pair:[skills[before].six,skills[after].six]}};
+  if(Object.keys(updates).length)await access(doc=>{
+    samePerson(doc,target,person);
+    const growth=doc.growth??={},byTarget=(growth.comparisonDays??={})[target]??={};
+    Object.assign(byTarget[after]??={},updates);
+  },true);
+  return {basic,icons:icons??{},vIcons:vIcons??{},specialPresets,five:{pair:[skills[before].five,skills[after].five]},six:{pair:[skills[before].six,skills[after].six]}};
 }

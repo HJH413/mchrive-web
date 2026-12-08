@@ -24,7 +24,7 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
      case 'recoverPortrait':return account.recoverPortrait(id);
      case 'bossDetails':return Promise.all((c.targets??[]).map(async key=>{
        const target=key.split(':').at(-1),force=c.force===true;
-       const [scheduler,portrait]=await Promise.allSettled([refreshBoss(target,force|| (c.schedulerRefresh===true?'active':false)),c.includePortrait===false?undefined:account.refreshBossPortrait(target,force)]);
+       const [scheduler,portrait]=await Promise.allSettled([refreshBoss(target,force|| (c.schedulerRefresh===true?'active':false),true),c.includePortrait===false?undefined:account.refreshBossPortrait(target,force)]);
        if(scheduler.status==='rejected')throw scheduler.reason;
        if(force && portrait.status==='rejected')throw portrait.reason;
      }));

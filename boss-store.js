@@ -1,5 +1,5 @@
 import {accessBossProfile,events,readTarget} from './account-store.js';
-import {bossPeriods,bossResources,bossView,initialBoss,kstDay,tablesForBossEdit} from './boss-ledger.js';
+import {finishedBossPeriod,bossPeriods,bossResources,bossView,initialBoss,kstDay,moveClearDates,tablesForBossEdit} from './boss-ledger.js';
 import {readProfile,generation} from './profile-store.js';
 
 let preparation;
@@ -26,6 +26,11 @@ export async function viewBoss(filters={}){
 export async function writeBoss(command){
   const {catalog}=await ready();
   return accessBossProfile((doc,_,domain)=>{
+    if(command.operation==='moveClearDates'){
+      const today=kstDay(),stamp=new Date().toISOString();
+      doc.bosses=moveClearDates(doc.bosses,command,(tables,cmd)=>domain('boss_command',{tables,catalog,command:cmd,today,stamp}).tables);
+      return true;
+    }
     const result=domain('boss_command',{tables:tablesForBossEdit(doc.bosses,command),catalog,command,today:kstDay(),stamp:new Date().toISOString()});
     doc.bosses=result.tables;return result.result;
   },true);
@@ -53,31 +58,20 @@ async function resolveBossTarget(targetId){
 
 export async function bindBossTarget(targetId){return (await resolveBossTarget(targetId)).id;}
 const ongoing=new Map();
-function finishedBossPeriod(runs,id,today){
-  const {week,month}=bossPeriods(today),weekly=new Set();
-  let blackMage=false;
-  for(const run of runs){
-    if(run.character_id!==id||run.api_clear!==true)continue;
-    const boss=run.boss.replace(/\s/g,'');
-    if(run.cycle==='weekly'&&run.period===week)weekly.add(boss);
-    if(run.cycle==='monthly'&&run.period===month&&boss==='검은마법사')blackMage=true;
-  }
-  return weekly.size>=12&&blackMage;
-}
-export function refreshBoss(targetId,force=false){
-  const key=generation+'/'+targetId+(force===true?'/manual':'/auto');
+export function refreshBoss(targetId,force=false,skipCompleted=false){
+  const key=generation+'/'+targetId+(force===true?'/manual':'/auto')+(skipCompleted?'/skip-completed':'');
   if(ongoing.has(key))return ongoing.get(key);
-  const task=syncBoss(targetId,force).finally(()=>ongoing.delete(key));
+  const task=syncBoss(targetId,force,skipCompleted).finally(()=>ongoing.delete(key));
   ongoing.set(key,task);
   return task;
 }
-async function syncBoss(targetId,force){
+async function syncBoss(targetId,force,skipCompleted){
   const resources=await ready();
   return navigator.locks.request('mchrive-boss-sync/'+generation+'/'+targetId,async()=>{
     const {id,ocid,character}=await resolveBossTarget(targetId),observed=kstDay(),cacheKey='scheduler/'+id;
     const {cached,finished}=await accessBossProfile(doc=>({
       cached:doc.bosses.meta.find(m=>m.id===cacheKey),
-      finished:force!==true&&finishedBossPeriod(doc.bosses.runs,id,observed)
+      finished:(skipCompleted||force!==true)&&finishedBossPeriod(doc.bosses.runs,id,observed)
     }));
     if(finished)return id;
     if(!force&&cached?.observed===observed&&Date.now()-cached.at<300000&&Date.now()>=cached.at)return id;

@@ -1,4 +1,14 @@
 export const tables=['characters','runs','drops','sales','receipts','prices','meta'];
+export function moveClearDates(tables,command,saveRun){
+  const {ids,from,date}=command;
+  if(!Array.isArray(ids)||!ids.length||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('보스와 변경할 날짜를 선택하세요.');
+  for(const id of new Set(ids)){
+    const row=tables.runs.find(run=>run.id===id);
+    if(!row||row.clear_date!==from)throw Error('클리어 기록이 변경되었습니다. 목록을 확인해주세요.');
+    tables=saveRun(tables,{operation:'saveRun',id,clear_date:date});
+  }
+  return tables;
+}
 export function tablesForBossEdit(t,command){
   if(command.operation!=='saveDrop'||command.kept!==true||!command.id)return t;
   const drop=t.drops.find(row=>row.id===command.id);
@@ -22,6 +32,17 @@ export const kstDay=(at=Date.now())=>new Date(at+9*3600000).toISOString().slice(
 export function bossPeriods(date){
   const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+3)%7);
   return {week:d.toISOString().slice(0,10),month:date.slice(0,7)+'-01'};
+}
+export function finishedBossPeriod(runs,id,today){
+  const {week,month}=bossPeriods(today),weekly=new Set();
+  let blackMage=false;
+  for(const run of runs){
+    if(run.character_id!==id||run.api_clear!==true)continue;
+    const boss=run.boss.replace(/\s/g,'');
+    if(run.cycle==='weekly'&&run.period===week)weekly.add(boss);
+    if(run.cycle==='monthly'&&run.period===month&&boss==='검은마법사')blackMage=true;
+  }
+  return weekly.size>=12&&blackMage;
 }
 const normal=s=>s.replace(/\s/g,'');
 let loading;

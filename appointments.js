@@ -111,7 +111,7 @@ function validOverrides(e){
     Object.keys(edit).every(field=>field==='skipped'?edit.skipped===true:field==='boss'?label(edit.boss,160):(field==='lead'&&appointmentReminderLeads.includes(edit.lead))||(field==='color'&&Object.hasOwn(appointmentColors,edit.color))));
 }
 export function validAppointment(e){
-  return e && (e.color===undefined || Object.hasOwn(appointmentColors,e.color)) && /^[a-f0-9-]{36}$/.test(e.id) && validDay(e.day) && validTime(e.time) && label(e.character,512) && label(e.name,80) && label(e.boss,160) && label(e.party,200) && validMembers(e) && validOverrides(e) && (e.size===undefined || Number.isInteger(e.size) && e.size>=1 && e.size<=6) && typeof e.weekly==='boolean' && appointmentReminderLeads.includes(e.lead) && e.times && typeof e.times==='object' && !Array.isArray(e.times) && Object.entries(e.times).every(([d,t])=>e.weekly && validDay(d) && storedOccurrence(e,d) && !e.overrides?.[d]?.skipped && validTime(t));
+  return e && (e.clearLinks===undefined || (e.clearLinks && typeof e.clearLinks==='object' && !Array.isArray(e.clearLinks) && Object.entries(e.clearLinks).every(([day,id])=>validDay(day)&&label(id,256)))) && (e.color===undefined || Object.hasOwn(appointmentColors,e.color)) && /^[a-f0-9-]{36}$/.test(e.id) && validDay(e.day) && validTime(e.time) && label(e.character,512) && label(e.name,80) && label(e.boss,160) && label(e.party,200) && validMembers(e) && validOverrides(e) && (e.size===undefined || Number.isInteger(e.size) && e.size>=1 && e.size<=6) && typeof e.weekly==='boolean' && appointmentReminderLeads.includes(e.lead) && e.times && typeof e.times==='object' && !Array.isArray(e.times) && Object.entries(e.times).every(([d,t])=>e.weekly && validDay(d) && storedOccurrence(e,d) && !e.overrides?.[d]?.skipped && validTime(t));
 }
 function overlapDay(first,second){
   const timesMatch=day=>(first.times[day]??first.time)===(second.times[day]??second.time);
@@ -239,6 +239,12 @@ export function changeAppointment(doc,c){
   const e=list[i];
   if(c.operation==='delete'&&(!e.weekly||!c.scope)){list.splice(i,1);return;}
   if(!validDay(c.day)||!occurs(e,c.day))throw Error('변경할 일정 날짜를 확인하세요.');
+  if(c.operation==='linkClear'){
+    if(!label(c.runId,256))throw Error('연결할 기록을 선택하세요.');
+    if(list.some(other=>other.id!==e.id&&occurs(other,c.day)&&other.clearLinks?.[c.day]===c.runId))throw Error('이미 다른 일정에 연결된 기록입니다.');
+    (e.clearLinks??={})[c.day]=c.runId;
+    return;
+  }
   if(c.operation==='delete'){removeOccurrences(list,i,c.day,c.scope);return;}
   if(c.operation==='color'){
     if(!Object.hasOwn(appointmentColors,c.color))throw Error('일정 색상을 선택하세요.');
