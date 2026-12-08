@@ -137,7 +137,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 #tools-confirm button[value="cancel"]{background:#526572}
 </style>
 <dialog id="tools-confirm" data-testid="app-confirm" aria-labelledby="tools-confirm-title" aria-describedby="tools-confirm-message"><h2 id="tools-confirm-title">작업 확인</h2><p id="tools-confirm-message"></p><form method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
-<header>Mchrive <small>웹 <span id="web-version">3.1.15</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.16</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -165,8 +165,12 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.15</h2><time datetime="2026-12-06">2026. 12. 06</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.16</h2><time datetime="2026-12-08">2026. 12. 08</time></header>
 <div class="release-body">
+<h3>홈 달력과 보스 일정</h3><ul><li>날짜를 골라 내 캐릭터, 보스·난이도, 파티원과 출발 시간을 등록할 수 있습니다. 파티원은 닉네임으로 조회하거나 공개 모집 자리로 남겨둘 수 있습니다.</li><li>일정을 복사하고 색상과 시작 알림을 설정할 수 있습니다. 주간 보스는 매주, 검은 마법사는 매월 반복하며, 반복 일정을 수정하거나 삭제할 때 이번 일정·이후 일정·전체 중 적용 범위를 선택합니다.</li><li>같은 캐릭터의 출발 시간이 겹치면 기존 일정을 확인한 뒤 추가할 수 있습니다. 달력에서 일정 이름을 누르면 상세가 열리고, 한 날짜에 일정이 세 건 이상이면 더 보기를 눌러 펼칠 수 있습니다.</li></ul>
+<h3>보스 수익과 드랍 정산</h3><ul><li>일정 상세와 보스 메뉴에서 같은 드랍 기록을 관리합니다. 분배금 계산기는 연결된 일정의 파티원을 채워주며, 내 정산금을 직접 입력할 수도 있습니다.</li><li>정산 예정 금액을 확인하고 정산 완료 또는 취소를 바로 적용할 수 있습니다. 취소된 자동 정산 때문에 미판매 아이템의 보유 상태 변경이 막히던 경우를 수정했습니다.</li><li>홈에 주간 보스 진행률과 수익 달성률을 표시합니다. 전체 수익을 보는 중 캐릭터의 보스 설정을 펼쳐도 조회 범위가 유지됩니다.</li></ul>
+<h3>캐릭터와 빠른 이동</h3><ul><li>홈·일지·일정에서 캐릭터 초상화를 재사용하고, 육성에서도 계정별 초상화 카드로 조회 캐릭터를 선택합니다. 무기 해방은 육성의 캐릭터 성장에서 열 수 있습니다.</li><li>오른쪽 아래 별 버튼에서 자주 쓰는 기능을 선택할 수 있습니다. 즐겨찾기는 브라우저에 저장되며 홈, 아이템 정산, 전투 기록, 심볼 성장 등 선택한 화면으로 바로 이동합니다.</li><li>스킬 일지에서 넥슨 데이터를 준비 중일 때 안내 아래의 다시 조회 버튼으로 재시도할 수 있습니다.</li></ul>
+<h3>이전 업데이트 · 웹 3.1.15</h3>
 <p>스킬 일지는 선택한 캐릭터가 없으면 첫 캐릭터를 자동 조회합니다. 사냥 일지와 스킬 일지를 상단에서 열고, 보스 체크·전투 기록·수익 정산을 같은 주차로 확인합니다. 종료·사망 영상 녹화를 각각 선택할 수 있습니다.</p>
 <p>홈에서 주간 보스 수익과 드랍·판매 정산 요약을 확인하고 아이템 정산을 바로 열 수 있습니다. 보스 조회는 기록이 있는 과거 주차와 이번 주차를 선택할 수 있습니다. 아이템 정산에서 정산금과 메모를 한 번에 수정하고, 보스 체크 카드에서도 메모를 바로 저장할 수 있습니다.</p>
 <p>아이템 정산을 최근 획득순으로 5개씩 표시하며, 통합검색과 정산 상태 필터를 사용할 수 있습니다. 새 정산금은 정산 완료를 체크하면 해당 주차 수익에 반영됩니다.</p>
@@ -181,7 +185,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <ul><li>버프 종료 직전의 노란 초 단위 숫자를 읽어 남은 시간을 표시합니다.</li><li>보스 일지의 난이도를 보스 수익과 같은 색상 배지로 표시합니다.</li></ul>
 <p>버프 아이콘 줄이 아래로 밀리는 게임 화면에서도 익스트림 골드를 감지합니다.</p>
 <ul><li>보스 일지는 목요일부터 수요일까지의 전투를 모아 보여줍니다. 그래프의 날짜를 선택하면 그날 전투만 표시합니다. 전투 시간은 마지막으로 정상 판독한 값을 사용합니다.</li><li>보스 종료·사망 영상을 개별로 내려받고, 전투 기록을 남긴 채 영상만 삭제할 수 있습니다. 설정의 백업·복원에서 브라우저 저장공간과 전투 영상 사용량을 확인할 수 있습니다.</li><li>계정 삭제, 백업 복원 등은 메카이브 확인창을 엽니다. 복원된 음성은 현재 복원 프로필 아래에서 선택하고 재생할 수 있습니다.</li></ul>
-<p>홈에서는 등록 캐릭터의 외형을 눌러 기록을 전환하고, 주간 보스 완료 수와 계획 합계를 확인합니다. 같은 달의 날짜 칸 높이는 일정하게 유지합니다. 보스 수익과 무기 해방은 상단 보스 메뉴에서 바로 열 수 있습니다. 육성은 캐릭터 성장과 월드 육성으로 나눕니다. 홈과 일지에서 등록 캐릭터를 계정별로 표시합니다. 일지 상단에서 캐릭터를 선택하면 사냥·보스·스킬 탭에 같은 선택이 적용됩니다. 스킬 일지는 캐릭터를 선택하면 어제 대비 오늘의 조각·솔 에르다 추정 사용량과 분류별 HEXA 코어의 30레벨 달성도를 표시합니다. 코어 카드에는 매칭된 공식 스킬명과 아이콘을 표시합니다. 스킬 일지는 재료와 능력치 변화를 먼저 보여주고, 특수 코어에 현재 장착 여부와 프리셋 번호를 표시합니다. 5차 V 매트릭스는 장착된 코어를 분류별로 보여주며 전직 차수에 맞춰 먼저 표시합니다. 게임 위 알림창에도 웹의 짙은 헤더와 밝은 회색 배경을 적용했습니다. 공개용과 내부용 모두 메이플스토리 창을 공유하면 사냥·보스 기록 모드를 자동으로 전환합니다. 헤더 왼쪽에 현재 일지 상태를 한 줄로 표시하고 오른쪽에 화면 변경과 설정을 모았습니다. 사냥 중 미니맵이나 경험치 표시를 잠시 읽지 못하면 최대 5초간 같은 기록을 유지합니다.</p>
+<p>홈에서는 등록 캐릭터의 외형을 눌러 기록을 전환하고, 주간 보스 완료 수와 계획 합계를 확인합니다. 같은 달의 날짜 칸 높이는 일정하게 유지합니다. 보스 수익은 보스 메뉴에서, 무기 해방은 육성의 캐릭터 성장에서 열 수 있습니다. 육성은 캐릭터 성장과 월드 육성으로 나눕니다. 홈과 일지에서 등록 캐릭터를 계정별로 표시합니다. 일지 상단에서 캐릭터를 선택하면 사냥·보스·스킬 탭에 같은 선택이 적용됩니다. 스킬 일지는 캐릭터를 선택하면 어제 대비 오늘의 조각·솔 에르다 추정 사용량과 분류별 HEXA 코어의 30레벨 달성도를 표시합니다. 코어 카드에는 매칭된 공식 스킬명과 아이콘을 표시합니다. 스킬 일지는 재료와 능력치 변화를 먼저 보여주고, 특수 코어에 현재 장착 여부와 프리셋 번호를 표시합니다. 5차 V 매트릭스는 장착된 코어를 분류별로 보여주며 전직 차수에 맞춰 먼저 표시합니다. 게임 위 알림창에도 웹의 짙은 헤더와 밝은 회색 배경을 적용했습니다. 공개용과 내부용 모두 메이플스토리 창을 공유하면 사냥·보스 기록 모드를 자동으로 전환합니다. 헤더 왼쪽에 현재 일지 상태를 한 줄로 표시하고 오른쪽에 화면 변경과 설정을 모았습니다. 사냥 중 미니맵이나 경험치 표시를 잠시 읽지 못하면 최대 5초간 같은 기록을 유지합니다.</p>
 <p>공개판에서 사냥·보스 일지를 사용할 수 있습니다. dev 계정으로 로그인하면 사냥 모니터링과 알림을 사용할 수 있습니다.</p>
 <p>부스터 종료 음성이 시작되면 타이머가 0초가 되거나 숫자가 잠시 가려져도 설정한 횟수만큼 재생합니다.</p>
 <h3>사냥 버프</h3><p>도핑 8종의 사용 여부를 종류별로 표시합니다. 같은 종류의 쿠폰과 비약은 타이머와 종료 알림을 공유합니다. MVP 5배 쿠폰과 소형 고농축 경험 축적의 비약 감지를 개선했습니다. 사냥 이펙트가 비약 뒤에 겹쳐도 경험 축적 비약을 확인합니다.</p>
