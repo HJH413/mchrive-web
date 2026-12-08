@@ -1,3 +1,4 @@
+import {importCulvertHistory,historyEvents,readCulvert,refreshCulvert} from './culvert.js';
 import * as account from './account-store.js';
 import {liveShardOwner,loadLedger,report} from './asset-ledger.js';
 import {viewBoss} from './boss-store.js';
@@ -173,7 +174,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    },
    growthSkillDays:async(...args)=>(await import('./growth-store.js')).journalSkillDays(...args),
    growthJournal:async(...args)=>(await import('./growth-store.js')).journalComparison(...args),
-   lookupPartyMember:home.lookupPartyMember,
+   importCulvertHistory,culvertEvents:historyEvents,readCulvert,refreshCulvert,lookupPartyMember:home.lookupPartyMember,
    equipment:async key=>gear.get(key)??null,
    command:cmd=>command(cmd)
  };

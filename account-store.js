@@ -188,7 +188,7 @@ export function selectCharacters(ledger,ids){
 export function focus(id){
   return access(doc=>{if(!targets(doc).some(c=>c.id===id))throw Error('조회 대상을 확인하세요.');doc.focus=id;},true);
 }
-export async function readTarget(id,endpoint,signal){
+export async function readTarget(id,endpoint,signal,date){
   const {key,ocid,target}=await access(doc=>{
     const t=targets(doc).find(c=>c.id===id);
     if(!t)throw Error('등록된 월드의 조회 대상을 선택하세요.');
@@ -196,9 +196,9 @@ export async function readTarget(id,endpoint,signal){
     return {target:t,key:rowOf(doc,l.connection).key,ocid:world.characters.find(c=>c.id===id).providerId};
   });
   let payload;
-  const readById=()=>nexonRead(endpoint+'?ocid='+encodeURIComponent(ocid),key,signal,id+'/'+endpoint);
+  const readById=()=>nexonRead(endpoint+'?ocid='+encodeURIComponent(ocid)+(date?'&date='+encodeURIComponent(date):''),key,signal,id+'/'+endpoint);
   try{
-    if(endpoint==='character/basic'){
+    if(endpoint==='character/basic' && !date){
       signal?.throwIfAborted();
       const named=await lookupCharacterBasicByName(target.name,key).catch(()=>null);
       signal?.throwIfAborted();
@@ -213,7 +213,7 @@ export async function readTarget(id,endpoint,signal){
     },true);
     throw error;
   }
-  if(endpoint==='character/basic'){
+  if(endpoint==='character/basic' && !date){
     if(payload.character_name!==target.name || payload.world_name!==target.world)
       throw Error('캐릭터 이름 또는 월드가 변경되었습니다. 계정 목록을 갱신해주세요.');
     await access(doc=>{
