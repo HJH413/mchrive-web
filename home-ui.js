@@ -1,5 +1,8 @@
-import {accessAccountProfile as access,events,portraitUrl,recoverPortrait} from './account-store.js';
-import {bindBossTarget,viewBoss} from './boss-store.js';
+import {identity} from './growth-store.js';
+import {lookupCharacterBasicByName} from './character-lookup.js';
+import {appointmentAccountNames,appointmentGuestConflict,appointmentNameKey,appointmentPartyProfiles,changeAppointment,fillAppointmentPartyProfiles,hasMissingAppointmentPartyProfile} from './appointments.js';
+import {accessAccountProfile as access,events,portraitUrl,recoverPortrait,refreshBossPortrait} from './account-store.js';
+import {bindBossTarget,viewBoss,writeBoss} from './boss-store.js';
 import {kstDay,bossPeriods} from './boss-ledger.js';
 import {dateAt,journalKernels,midnight,readJournal,daySeconds} from './hunting-journal.js';
 import {journalEvents,journalRows} from './journal-store.js';
@@ -39,7 +42,7 @@ async function snapshot(){
       return {...t,connectionId:t.connection,mapleAccountId:ledger.account,mapleAccountName:account.alias,account:doc.rows.find(r=>r.id===t.connection)?.alias??t.account,canSync:!!doc.rows.find(r=>r.id===t.connection)?.lastTestOk,key:[t.connection,ledger.account,t.id].join(':'),provider:provider.providerId,
         image:portraitUrl(ledger.basic?.[t.id]?.image),previousImage:portraitUrl(ledger.basic?.[t.id]?.previousImage),localId:(local.find(c=>c.api_character_id===t.id)??local.find(c=>!c.api_character_id))?.id??'api:'+t.id};
     });
-    return {...dailyActivity(doc.ledgers,targets),roster,meta:doc.bosses.meta,memos:doc.homeMemos??{},
+    return {...dailyActivity(doc.ledgers,targets),roster,meta:doc.bosses.meta,appointments:doc.appointments??[],memos:doc.homeMemos??{},
       accounts:doc.ledgers.filter(l=>l.active!==false).map(l=>{
         const account=doc.catalogs[l.connection]?.accounts.find(a=>a.id===l.account&&a.present);
         const linked=account?.worlds.some(w=>w.present&&w.name===l.world);
@@ -62,7 +65,7 @@ async function snapshot(){
     return c;
   }));
   const runs=bosses.runs.map(r=>({...r,character_name:r.character_name??known.get(r.character_id)}));
-  return {...data,roster,today,ledger:{targetMap,runs},bossLevels:levels,bossDetails:{rows}};
+  return {...data,roster,today,ledger:{items:Object.entries(bosses.catalog.rewards.items).map(([id,item])=>({id,...item})),today,targetMap,runs,prices:bosses.prices,events:bosses.events??[]},bossLevels:levels,bossDetails:{rows}};
 }
 
 export function homeControls(byId,openPlan,openDay){
@@ -76,11 +79,36 @@ export function homeControls(byId,openPlan,openDay){
     const ids=new Set((c?[c]:roster).map(t=>ledger.targetMap[t.key]).filter(Boolean));
     const activity=c?Object.fromEntries(Object.entries(accountActivity).filter(([,v])=>v[c.ledger]).map(([day,v])=>[day,v[c.ledger]])):data.activity;
     const {today,memos,bossLevels,bossDetails}=data;
-    return {current:c,roster,props:{today,memos,bossLevels,bossDetails,accountActivity,activity,accounts:c?accounts.filter(a=>a.id===c.ledger):accounts,
-      ledger:{targetMap:ledger.targetMap,runs:ledger.runs.filter(r=>ids.has(r.character_id))},huntingRevision:revision}};
+    return {current:c,roster,props:{today,appointments:data.appointments,memos,bossLevels,bossDetails,accountActivity,activity,accounts:c?accounts.filter(a=>a.id===c.ledger):accounts,
+      ledger:{...ledger,events:ledger.events.filter(e=>ids.has(e.character_id)),targetMap:ledger.targetMap,prices:ledger.prices,runs:ledger.runs.filter(r=>ids.has(r.character_id))},huntingRevision:revision}};
   }
   function emit(){if(data&&listeners.size){const value=view();for(const fn of listeners)fn(value);}}
-  const bridge={view,subscribe(fn){listeners.add(fn);if(data)fn(view());return ()=>listeners.delete(fn);},
+  const partyProfiles=new Map();
+  const bridge={view,async lookupPartyMember(target,input){
+    const name=input.trim();
+    if(!/^[\p{L}\p{N}]{1,14}$/u.test(name))throw Error('캐릭터 닉네임을 확인해 주세요.');
+    const key=appointmentNameKey(name);
+    return navigator.locks.request('mchrive-party-member/'+generation+'/'+key,async()=>{
+      const {person,saved,missing}=await access(doc=>{
+        const host=identity(doc,target);
+        const conflict=appointmentGuestConflict(name,[host.name],appointmentAccountNames(doc,target));
+        if(conflict)throw Error(conflict);
+        const events=doc.appointments??[];
+        return {person:host,saved:appointmentPartyProfiles(events).get(key),missing:hasMissingAppointmentPartyProfile(events,key)};
+      });
+      if(saved)return saved;
+      const now=Date.now();
+      for(const [key,entry] of partyProfiles)if(entry.until<=now)partyProfiles.delete(key);
+      let profile=partyProfiles.get(key)?.profile;
+      if(!profile){
+        const row=await lookupCharacterBasicByName(name,person.key);
+        profile={name:row.character_name,world:row.world_name??'',job:row.character_class??'',level:row.character_level??null,image:portraitUrl(row.character_image)};
+        partyProfiles.set(key,{profile,until:Date.now()+5*60*1000});
+      }
+      if(missing)await access(doc=>fillAppointmentPartyProfiles(doc.appointments??[],key,profile),true);
+      return profile;
+    });
+  },subscribe(fn){listeners.add(fn);if(data)fn(view());return ()=>listeners.delete(fn);},
     choose(key){selected=key;emit();},openManagement:()=>byId('accounts').scrollIntoView(),
     openPlan:id=>openPlan(id).catch(showError),
     openJournal:day=>openDay?openDay(day,current()?.localId).catch(showError):showError(Error('사냥 일지를 열 수 없습니다.')),
@@ -93,12 +121,17 @@ export function homeControls(byId,openPlan,openDay){
       }catch(e){showError(e);return null;}
     },
     async send(cmd){
+      if(cmd.action==='appointment'){
+        await access(doc=>(window.mchriveDevChangeAppointment??changeAppointment)(doc,cmd),true);
+        await refresh();return true;
+      }
       try{
         if(cmd.action==='nexonApi' && cmd.operation==='recoverPortrait'){
           const target=data?.roster.find(c=>c.key===cmd.target);
           if(!target)return false;
           await recoverPortrait(target.id);return true;
         }
+        if(cmd.action==='nexonApi'&&cmd.operation==='bossLedger'){await writeBoss(cmd.payload);await refresh();return true;}
         if(cmd.action==='homeMemo'){
           const memo=checkedMemo(cmd.day,cmd.memo);
           await access(doc=>{const notes=doc.homeMemos??={};if(memo===null)delete notes[cmd.day];else notes[cmd.day]=memo;},true);
@@ -117,9 +150,15 @@ export function homeControls(byId,openPlan,openDay){
     if(!frame.home){frame.home=bridge;if(window.frameElement?.id!=='browser-services')frame.src='./growth/home.html';}emit();
   }
   const attempts=new Map();
+  const portraitChecks=new Map();
   async function syncSummaries(){
     if(!data||!panel.open)return;
     for(const c of data.roster){
+      const nowPortrait=Date.now(),firstPortrait=!portraitChecks.has(c.key);
+      if(window.frameElement?.id!=='browser-services'&&nowPortrait-(portraitChecks.get(c.key)??0)>=300000){
+        portraitChecks.set(c.key,nowPortrait);
+        try{await refreshBossPortrait(c.id,firstPortrait);}catch{/* Keep the last known portrait while offline. */}
+      }
       const bound=data.ledger.targetMap[c.key];
       if(bound)continue;
       const key=c.key+'/'+c.canSync,now=Date.now(),last=attempts.get(key);

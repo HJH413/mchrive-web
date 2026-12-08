@@ -3,6 +3,7 @@ import {unpackFull} from './full-backup.js';
 import {withDatabase,sqliteRuntime} from './web-database.js';
 import {ensureRecords,recordOperation} from './record-tables.js';
 import './consent.js';
+import {validAppointment} from './appointments.js';
 import {menuPreferences,defaultOrder,screenZoom} from './menu-format.js';
 import {checkedMemo} from './home-data.js';
 import {isGrowthPreference,validLiberation} from './growth-format.js';
@@ -247,6 +248,7 @@ function validateState(state,prefs){
     if(!Array.isArray(order)||order.length!==expected.length||!expected.every(id=>order.includes(id))||zoom!==screenZoom(zoom))
       throw Error('메뉴 순서 또는 화면 배율 오류');
   }
+  if(state?.appointments!==undefined && (!Array.isArray(state.appointments)||!state.appointments.every(validAppointment)))throw Error('보스 약속 형식 오류');
   if(state?.homeMemos!==undefined){
     if(!plain(state.homeMemos))throw Error('날짜 메모 형식 오류');
     for(const [day,memo] of Object.entries(state.homeMemos)){

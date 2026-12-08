@@ -1,1 +1,0 @@
-import{N as e,R as t,k as n}from"./assets-C3328ZRS.js";t();var r=n();function i({className:t,...n}){return(0,r.jsx)(`div`,{"data-slot":`card`,className:e(`flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm`,t),...n})}export{i as t};

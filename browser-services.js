@@ -132,6 +132,12 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
        setTimeout(()=>{update();scheduleMidnight();},Math.max(1,next-Date.now()));
      }
      scheduleMidnight();
+     const syncPortraits=async()=>{
+       const ids=await account.accessAccountProfile((_,targets)=>targets.map(t=>t.id));
+       for(const id of ids)await account.refreshBossPortrait(id,false).catch(()=>{});
+     };
+     void syncPortraits().catch(()=>{});
+     setInterval(()=>void syncPortraits().catch(()=>{}),60*60*1000);
      setInterval(()=>{if(alerts.config().timers.some(t=>alerts.clock(t).status==='running'))emit();},500);
      await refresh();
    },
@@ -167,6 +173,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    },
    growthSkillDays:async(...args)=>(await import('./growth-store.js')).journalSkillDays(...args),
    growthJournal:async(...args)=>(await import('./growth-store.js')).journalComparison(...args),
+   lookupPartyMember:home.lookupPartyMember,
    equipment:async key=>gear.get(key)??null,
    command:cmd=>command(cmd)
  };
@@ -174,7 +181,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const ticket=++seq,today=kstDay();
    const [a,b,split,doc]=await Promise.all([account.snapshot(),viewBoss(),listSplit(query,page),loadLedger().then(()=>account.accessAccountProfile((d,tracked)=>({
      report:report(d),
-     ledgers:d.ledgers.filter(l=>l.active),catalogs:d.catalogs,options:d.assetOptions??{},mvp:d.growth?.mvp??{},memos:d.homeMemos??{},operations:d.operationData,reads:d.noticeReads??[],
+     ledgers:d.ledgers.filter(l=>l.active),catalogs:d.catalogs,options:d.assetOptions??{},mvp:d.growth?.mvp??{},appointments:d.appointments??[],memos:d.homeMemos??{},operations:d.operationData,reads:d.noticeReads??[],
      ...dailyActivity(d.ledgers,tracked,today)})))]);
    const r=doc.report;
    if(ticket!==seq)return;
@@ -194,7 +201,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const week=bossPeriods(today).week;
    const selectedTargets=a.targets.map(t=>[t.connection,doc.ledgers.find(l=>l.id===t.ledger)?.account,t.id].join(':'));
    if(selectedTargets.join()!==targets.join())targets=selectedTargets;
-   base={statusVisible:doc.options.status_visible??{},accountMvp:doc.mvp,homeMemos:doc.memos,splitHistory:{...split,query,items,preview},partyCapture:capture,
+   base={statusVisible:doc.options.status_visible??{},accountMvp:doc.mvp,appointments:doc.appointments,homeMemos:doc.memos,splitHistory:{...split,query,items,preview},partyCapture:capture,
      appNotices:(doc.operations?.notices??[]).filter(n=>n.start<=today).map(n=>({...n,read:doc.reads.includes(n.id)})),
      nexonApi:{connections:a.rows,warning:'',locked:false,testing:false,ledger:{...b,targetMap:summary.ledger?.targetMap??{},items,today,week,dataFile:'',schemaVersion:1}},
      assets:{accounts,totalMeso:sum(accounts.map(l=>l.totalMeso)),totalShards:sum(accounts.map(l=>l.totalShards)),totalStorageShards:sum(accounts.map(l=>l.storageShards)),totalInventoryShards:sum(accounts.map(l=>l.inventoryShards)),recordDetail:detail,

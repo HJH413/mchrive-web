@@ -1,3 +1,4 @@
+import {lookupCharacterBasicByName} from './character-lookup.js';
 import {loadLedger,upgradeLedger,recordReading,report,editMeasurement,addGroup,settings,exportCsv} from './asset-ledger.js';
 import {readProfile,generation} from './profile-store.js';
 import {recordCall} from './record-client.js';
@@ -195,7 +196,15 @@ export async function readTarget(id,endpoint,signal){
     return {target:t,key:rowOf(doc,l.connection).key,ocid:world.characters.find(c=>c.id===id).providerId};
   });
   let payload;
-  try{payload=await nexonRead(endpoint+'?ocid='+encodeURIComponent(ocid),key,signal,id+'/'+endpoint);}
+  const readById=()=>nexonRead(endpoint+'?ocid='+encodeURIComponent(ocid),key,signal,id+'/'+endpoint);
+  try{
+    if(endpoint==='character/basic'){
+      signal?.throwIfAborted();
+      const named=await lookupCharacterBasicByName(target.name,key).catch(()=>null);
+      signal?.throwIfAborted();
+      payload=named?.character_name===target.name&&named.world_name===target.world?named:await readById();
+    }else payload=await readById();
+  }
   catch(error){
     if(endpoint==='character/basic' && isMaintenance(error.code))await access(doc=>{
       const ledger=doc.ledgers.find(l=>l.id===target.ledger && l.active);
@@ -231,7 +240,7 @@ export async function refreshBossPortrait(id,force){
       return doc.ledgers.find(l=>l.id===target?.ledger)?.basic?.[id];
     });
     const age=Date.now()-Date.parse(saved?.at);
-    if(!force && portraitUrl(saved?.image) && age>=0 && age<86400000)return;
+    if(!force && portraitUrl(saved?.image) && age>=0 && age<3600000)return;
     await readTarget(id,'character/basic');
   });
 }
@@ -239,14 +248,14 @@ const recoveredPortraits=new Map();
 export async function recoverPortrait(id){
   const day=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
   const cacheKey=JSON.stringify([generation,id,day]);
-  const state=recoveredPortraits.get(cacheKey)??{next:0,busy:false};
+  const state=recoveredPortraits.get(cacheKey)??{next:0,busy:false,retryCurrent:true};
   const ages=[1,2,3,4,5,6,7,14,30];
   if(state.busy || state.next>=ages.length)return;
   state.busy=true;
   recoveredPortraits.set(cacheKey,state);
   try{
   try{
-    if(state.next===0||state.retryCurrent){
+    if(state.retryCurrent){
       await refreshBossPortrait(id,true);
       state.retryCurrent=false;
     }
@@ -259,6 +268,15 @@ export async function recoverPortrait(id){
     return {key:rowOf(doc,ledger.connection).key,ocid:world.characters.find(c=>c.id===id).providerId,
       ledgerId:ledger.id,current:ledger.basic?.[id]?.image,previous:ledger.basic?.[id]?.previousImage};
   });
+  function saveAlternative(image){
+    return access(doc=>{
+      const ledger=doc.ledgers.find(l=>l.id===ledgerId && l.active && l.selected.includes(id));
+      if(!ledger||rowOf(doc,ledger.connection).key!==key)return unchanged;
+      const basic=(ledger.basic??={})[id]??={};
+      if(basic.previousImage===image)return unchanged;
+      basic.previousImage=image;
+    },true);
+  }
   while(state.next<ages.length){
     const days=ages[state.next];
     const date=new Date(Date.parse(day)-86400000*days).toISOString().slice(0,10);
@@ -271,13 +289,7 @@ export async function recoverPortrait(id){
     state.next++;
     const image=portraitUrl(row.character_image);
     if(!image||image===current||image===previous)continue;
-    await access(doc=>{
-      const ledger=doc.ledgers.find(l=>l.id===ledgerId && l.active && l.selected.includes(id));
-      if(!ledger||rowOf(doc,ledger.connection).key!==key)return unchanged;
-      const basic=(ledger.basic??={})[id]??={};
-      if(basic.previousImage===image)return unchanged;
-      basic.previousImage=image;
-    },true);
+    await saveAlternative(image);
     break;
   }
   }finally{state.busy=false;}

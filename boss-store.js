@@ -1,5 +1,5 @@
 import {accessBossProfile,events,readTarget} from './account-store.js';
-import {bossPeriods,bossResources,bossView,initialBoss,kstDay} from './boss-ledger.js';
+import {bossPeriods,bossResources,bossView,initialBoss,kstDay,tablesForBossEdit} from './boss-ledger.js';
 import {readProfile,generation} from './profile-store.js';
 
 let preparation;
@@ -26,7 +26,7 @@ export async function viewBoss(filters={}){
 export async function writeBoss(command){
   const {catalog}=await ready();
   return accessBossProfile((doc,_,domain)=>{
-    const result=domain('boss_command',{tables:doc.bosses,catalog,command,today:kstDay(),stamp:new Date().toISOString()});
+    const result=domain('boss_command',{tables:tablesForBossEdit(doc.bosses,command),catalog,command,today:kstDay(),stamp:new Date().toISOString()});
     doc.bosses=result.tables;return result.result;
   },true);
 }

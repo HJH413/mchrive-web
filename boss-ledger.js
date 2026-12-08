@@ -1,4 +1,23 @@
 export const tables=['characters','runs','drops','sales','receipts','prices','meta'];
+export function tablesForBossEdit(t,command){
+  if(command.operation!=='saveDrop'||command.kept!==true||!command.id)return t;
+  const drop=t.drops.find(row=>row.id===command.id);
+  if(!drop)return t;
+  const sales=t.sales.filter(row=>row.drop_id===drop.id);
+  const sale=sales[0];
+  const receipts=sale?t.receipts.filter(row=>row.sale_id===sale.id):[];
+  const canceled=sales.length===1&&drop.settlement_pending===true&&sale.id==='sale:'+drop.id&&
+    sale.price==null&&!sale.note&&!sale.distribution&&receipts.length===1&&receipts[0].id==='receipt:'+drop.id&&!receipts[0].note;
+  if(sale&&!canceled){
+    throw Error(sale.sold_date+'에 '+sale.quantity+'개로 기록된 판매가 연결되어 있어요. 보유 상태를 변경하려면 연결된 판매 기록을 먼저 확인해 주세요.');
+  }
+  const updated={...drop};
+  delete updated.settlement_pending;
+  delete updated.settlement_draft;
+  return {...t,drops:t.drops.map(row=>row===drop?updated:row),
+    sales:canceled?t.sales.filter(row=>row!==sale):t.sales,
+    receipts:canceled?t.receipts.filter(row=>row!==receipts[0]):t.receipts};
+}
 export const kstDay=(at=Date.now())=>new Date(at+9*3600000).toISOString().slice(0,10);
 export function bossPeriods(date){
   const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+3)%7);
