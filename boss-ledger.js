@@ -112,6 +112,19 @@ function applyWeeklyPlans(weekly){
     }
   }
 }
+export function orderedBossCharacters(t){
+  const ids=t.meta.find(row=>row.id==='character-order')?.ids??[];
+  const rank=new Map(ids.map((id,index)=>[id,index]));
+  return [...t.characters].sort((a,b)=>(rank.get(a.id)??ids.length)-(rank.get(b.id)??ids.length));
+}
+export function mergeCharacterOrder(t,ids){
+  const visible=new Set(ids);
+  const ordered=orderedBossCharacters(t);
+  if(visible.size!==ids.length||ordered.filter(c=>visible.has(c.id)).length!==ids.length)
+    throw Error('캐릭터 목록이 변경되었습니다. 다시 시도해 주세요.');
+  let index=0;
+  return ordered.map(c=>visible.has(c.id)?ids[index++]:c.id);
+}
 export function bossView(t,{character,date=kstDay(),month=date.slice(0,7),today=kstDay()}={},resources){
   const {catalog,analyze}=resources;
   const receipts=group(t.receipts,'sale_id');
@@ -146,6 +159,6 @@ export function bossView(t,{character,date=kstDay(),month=date.slice(0,7),today=
   const unpaid=runs.filter(r=>r.period===(r.cycle==='monthly'?summary.month+'-01':summary.week))
     .flatMap(r=>r.drops).reduce((n,d)=>n+(d.settlement_pending===true?1:d.settlement_pending===false?0:d.sales.filter(s=>!s.settled).length),0);
   const lastSync=new Map(t.meta.filter(m=>m.id.startsWith('scheduler/')).map(m=>[m.id.slice('scheduler/'.length),m.observed]));
-  const characters=t.characters.map(c=>({...c,schedulerDate:lastSync.get(c.id)}));
+  const characters=orderedBossCharacters(t).map(c=>({...c,schedulerDate:lastSync.get(c.id)}));
   return {characters,runs,events,prices:t.prices,summary,catalog,unpaid};
 }

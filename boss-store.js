@@ -1,5 +1,5 @@
 import {accessBossProfile,events,readTarget} from './account-store.js';
-import {finishedBossPeriod,bossPeriods,bossResources,bossView,initialBoss,kstDay,moveClearDates,tablesForBossEdit} from './boss-ledger.js';
+import {orderedBossCharacters,mergeCharacterOrder,finishedBossPeriod,bossPeriods,bossResources,bossView,initialBoss,kstDay,moveClearDates,tablesForBossEdit} from './boss-ledger.js';
 import {readProfile,generation} from './profile-store.js';
 
 let preparation;
@@ -26,13 +26,16 @@ export async function viewBoss(filters={}){
 export async function writeBoss(command){
   const {catalog}=await ready();
   return accessBossProfile((doc,_,domain)=>{
+    if(command.operation==='saveCharacterOrder')command={...command,ids:mergeCharacterOrder(doc.bosses,command.ids)};
     if(command.operation==='moveClearDates'){
       const today=kstDay(),stamp=new Date().toISOString();
       doc.bosses=moveClearDates(doc.bosses,command,(tables,cmd)=>domain('boss_command',{tables,catalog,command:cmd,today,stamp}).tables);
       return true;
     }
     const result=domain('boss_command',{tables:tablesForBossEdit(doc.bosses,command),catalog,command,today:kstDay(),stamp:new Date().toISOString()});
-    doc.bosses=result.tables;return result.result;
+    doc.bosses=result.tables;
+    if(command.operation==='saveCharacterOrder')doc.bosses.characters=orderedBossCharacters(doc.bosses);
+    return result.result;
   },true);
 }
 function identity(doc,targets,targetId){
