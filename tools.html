@@ -137,7 +137,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 #tools-confirm button[value="cancel"]{background:#526572}
 </style>
 <dialog id="tools-confirm" data-testid="app-confirm" aria-labelledby="tools-confirm-title" aria-describedby="tools-confirm-message"><h2 id="tools-confirm-title">작업 확인</h2><p id="tools-confirm-message"></p><form method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
-<header>Mchrive <small>웹 <span id="web-version">3.1.20</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.21</span></small></header><main id="consent"><section aria-labelledby="consent-title"><h1 id="consent-title">최초 이용 안내</h1><pre class="notice" id="consent-text"></pre><p role="status" id="consent-status">동의 기록 확인 중</p><label id="consent-choice"><input id="consent-check" type="checkbox" disabled> 위 안내를 확인했으며 동의합니다.</label><p></p><button id="consent-accept" disabled>동의하고 시작</button><button id="consent-decline" disabled>동의하지 않음</button></section></main><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -165,12 +165,15 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.20</h2><time datetime="2026-12-09">2026. 12. 09</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.21</h2><time datetime="2026-12-09">2026. 12. 09</time></header>
 <div class="release-body">
+<h3>계정과 캐릭터 표시</h3><p>홈·사냥·스킬·보스·수로·육성의 캐릭터 카드에는 계정에서 등록한 이름만 표시합니다. 메소·조각에서는 등록 이름과 월드로 계정을 구분합니다.</p><p>캐릭터 초상화 요청 시 사이트 주소를 전송하지 않도록 변경했습니다.</p>
+<details><summary>웹 3.1.20</summary>
 <h3>사냥 감지와 일지</h3>
 <ul><li>미니맵 스위치로 감지를 바로 켜고 끌 수 있습니다. 사냥 일지 기록을 끄면 현재 구간을 마치고 설정을 저장합니다.</li><li>감지하던 미니맵이 사라지면 한 번만 알립니다. 복구 후 다시 사라지면 새로 알립니다.</li></ul>
 <h3>계정과 스킬 일지</h3>
 <ul><li>메소·조각과 보스 계정 필터에 등록 이름과 월드를 함께 표시합니다. API 키 등록·수정 화면의 글자와 배경 대비를 개선했습니다.</li><li>과거 스킬 아이콘 조회 결과가 비어 있으면 다시 조회합니다. 아이콘 주소가 바뀌면 새 이미지를 표시합니다.</li></ul>
+</details>
 <details><summary>웹 3.1.19</summary>
 <h3>수로</h3>
 <ul><li>기록 메뉴에서 계정과 길드별 주간 최고 점수, 캐릭터별 점수와 주차별 추이를 확인할 수 있습니다.</li><li>처음 조회할 때 최근 14일 범위의 과거 기록을 확인합니다. 그래프는 저장된 기록이 있는 주차부터 표시합니다.</li></ul>
