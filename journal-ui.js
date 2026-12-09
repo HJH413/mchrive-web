@@ -52,7 +52,7 @@ export async function journalControls(byId){
     byId('hunt-targets').replaceChildren(...choices.map(c=>{
       const label=element('label'),box=element('input');box.type='checkbox';box.value=c.id;
       box.checked=recordingTargets?.includes(c.id)??false;box.disabled=all.checked;
-      box.onchange=()=>configure({targets:[...byId('hunt-targets').querySelectorAll(':checked')].map(b=>b.value)});
+      box.onchange=()=>configure({targets:[...byId('hunt-targets').querySelectorAll(':checked')].map(b=>b.value)}).catch(showError);
       label.append(box,c.label);return label;
     }));
   }
@@ -135,11 +135,11 @@ export async function journalControls(byId){
   function configure(change){
     ++revision;recorder.stop('enabled' in change?'사냥 일지 기록 꺼짐':'기록 대상 변경');
     Object.assign(settings,change);rebuildChoices();
-    save().catch(showError);saveSettings({...settings}).catch(showError);
+    return Promise.all([save(),saveSettings({...settings})]);
   }
   enabled.checked=settings.enabled;enabled.disabled=false;all.checked=settings.targets===null;
-  enabled.onchange=()=>configure({enabled:enabled.checked});
-  all.onchange=()=>configure({targets:all.checked?null:[]});
+  enabled.onchange=()=>configure({enabled:enabled.checked}).catch(showError);
+  all.onchange=()=>configure({targets:all.checked?null:[]}).catch(showError);
   for(const [key,offset] of [['prev',-1],['next',1],['today',0]])byId('hunt-'+key).onclick=()=>{
     day.value=dateAt(offset?midnight(day.value)+offset*daySeconds:Date.now()/1000);render().catch(showError);
   };
@@ -156,6 +156,7 @@ export async function journalControls(byId){
     },
     workerReady(chars){resetGuesses();local=chars??[];sendRoster=true;rebuildChoices();render().catch(showError);},
     takeRoster(){if(sendRoster){sendRoster=false;return roster;}},
+    setEnabled(value){enabled.checked=value;return configure({enabled:value});},
     isRecording(){return enabled.checked && recorder.start!==null && !recorder.interrupted;},
     options(){return enabled.checked?{revision}:null;},
     frame(data){if(enabled.checked && data.journalRevision===revision){

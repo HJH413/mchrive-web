@@ -409,7 +409,7 @@ async function start(resume,withHunting=true){
         }
         sentHuntRevision=huntRevision;
         const observeHunting=hunting&&!bossMode;
-        frameInFlight=true;worker.postMessage({kind:'scan',bossMode,autoDetect:true,bossDevModule:bossHost.mchriveDevBossModule,trackingBoss:!!lastBossName,hunting:observeHunting,huntRevision,streamShards:true,width:w,height:h,buffer,sampleTime,wallTime:Date.now()/1000,characterChoice,roster:journal.takeRoster?.(),journal:observeHunting?journal.options():null,discontinuity,captureInterrupted,assets:byId('asset-enable').checked,buffs:observeHunting?{...buffs.options(),...alerts.options()}:{}},[buffer]);
+        frameInFlight=true;worker.postMessage({kind:'scan',minimapDetection:alerts.config?.().minimapDetection!==false,bossMode,autoDetect:true,bossDevModule:bossHost.mchriveDevBossModule,trackingBoss:!!lastBossName,hunting:observeHunting,huntRevision,streamShards:true,width:w,height:h,buffer,sampleTime,wallTime:Date.now()/1000,characterChoice,roster:journal.takeRoster?.(),journal:observeHunting?journal.options():null,discontinuity,captureInterrupted,assets:byId('asset-enable').checked,buffs:observeHunting?{...buffs.options(),...alerts.options()}:{}},[buffer]);
       }catch(e){stop('프레임 읽기 실패 · '+e.message,'화면 분석 오류');}
     }
     status.textContent='미니맵 확인 중';

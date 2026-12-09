@@ -168,7 +168,7 @@ async function processFrame(data){
     let [offset,top,w,h]=bounds;
     const shapeKey=()=>sourceBounds.join('/')+'/'+huntingFrame.scale;
     const hunting=data.hunting!==false;
-    const locate=hunting || (data.autoDetect && data.bossMode);
+    const locate=data.minimapDetection!==false && (hunting || (data.autoDetect && data.bossMode));
     const huntChanged=data.huntRevision!==lastHuntRevision;
     lastHuntRevision=data.huntRevision;
     if(huntChanged){

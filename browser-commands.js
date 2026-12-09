@@ -90,9 +90,16 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
      const flag=c.name.replace(/_detection$/,'');
      if(['rune','booster','fountain','janus'].includes(flag))return alerts.update(s=>{s.rules[flag].enabled=c.value;});
      if(c.name==='minimap_missing_notification')return alerts.update(s=>{s.minimapMissing=c.value;});
-     if(c.name==='hunting_journal')return check('hunt-enable',c.value);
+     if(c.name==='minimap_detection'){
+       if(!c.value&&el('hunt-enable').checked)throw Error('사냥 일지 기록을 먼저 꺼주세요.');
+       return alerts.update(s=>{s.minimapDetection=c.value;});
+     }
+     if(c.name==='hunting_journal'){
+       if(c.value&&alerts.config().minimapDetection===false)await alerts.update(s=>{s.minimapDetection=true;});
+       return journal.setEnabled(c.value);
+     }
      if(flag==='buff')return check('buff-enable',c.value);
-     open('hunting-screen');return;
+     throw Error('지원하지 않는 감지 설정입니다.');
    }
    const t=alerts.config().timers.find(t=>t.id===c.id);
    if(c.action==='timer'&&['start','restart','pause','reset'].includes(c.operation))return alerts.timer(t,c.operation);

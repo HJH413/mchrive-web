@@ -223,7 +223,7 @@ export async function journalComparison(target,before,after){
   const saved=live?{}:await access(doc=>doc.growth?.comparisonDays?.[target]?.[after]??{});
   const updates={};
   async function cached(field,read){
-    if(Object.hasOwn(saved,field))return saved[field];
+    if(Object.hasOwn(saved,field)&&(!field.startsWith('icons')||Object.keys(saved[field]??{}).length))return saved[field];
     const value=await read();
     if(!live && value!=null)updates[field]=value;
     return value;
@@ -231,7 +231,8 @@ export async function journalComparison(target,before,after){
   const skillIcons=grade=>cached('icons'+grade,async()=>{
     const row=await api(person,'character/skill',{character_skill_grade:grade,...(live?{}:{date:after})},live);
     if(!Array.isArray(row.character_skill))return null;
-    return Object.fromEntries(row.character_skill.filter(s=>s.skill_icon?.startsWith('https://open.api.nexon.com/')).map(s=>[s.skill_name,s.skill_icon]));
+    const icons=Object.fromEntries(row.character_skill.filter(s=>s.skill_icon?.startsWith('https://open.api.nexon.com/')).map(s=>[s.skill_name,s.skill_icon]));
+    return Object.keys(icons).length?icons:null;
   }).catch(()=>null);
   const [basic,skills,icons,vIcons,specialPresets]=await Promise.all([
     cached('basic',()=>datedCharacter(person,'basic',after,live).then(row=>row.character_class_level==null?null:{character_class_level:row.character_class_level}))

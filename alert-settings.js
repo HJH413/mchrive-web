@@ -29,6 +29,7 @@ const integer=(n,a,b)=>Number.isInteger(n) && n>=a && n<=b;
 function requireValue(valid,message){if(!valid)throw Error(message);}
 export function validateConfig(c){
   requireValue(c && bool(c.enabled) && bool(c.auto) && bool(c.muted) && bool(c.popups) && integer(c.master,0,100),'음량 또는 사용 설정을 확인해주세요.');
+  if(c.minimapDetection!==undefined)requireValue(bool(c.minimapDetection),'미니맵 감지 설정을 확인해주세요.');
   if(c.minimapMissing!==undefined)requireValue(bool(c.minimapMissing),'미니맵 알림 설정을 확인해주세요.');
   for(const key of detectorRules){
     const r=c.rules[key];
