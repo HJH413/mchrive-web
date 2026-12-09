@@ -157,11 +157,11 @@ class AssetReader{
     try{
       const out=mem.alloc(20);assetCrops=new Map();
       const complete=wasm.browser_asset_inputs(this.state,this.frame,source,out)===1;
-      const [occupied,inventoryShards,columns]=new Int32Array(wasm.memory.buffer,out,3);
+      const [occupied,inventoryShards,columns,sortedFits]=new Int32Array(wasm.memory.buffer,out,4);
       const hud=complete && !readCharacter?this.nickname.read(ptr,w,h):null;
       if(hud)hud.patch=nicknamePatch(wasm,ptr,w,hud.region);
       const walletShards=source===1?(complete && columns>0?this.total(assetCrops,200,328,true):null):inventoryShards;
-      return {complete,source,occupied,walletShards,columns,hud,crops:assetCrops,character:complete && readCharacter?readCharacter(true):null};
+      return {complete,source,occupied,sortedFits:sortedFits===1,walletShards,columns,hud,crops:assetCrops,character:complete && readCharacter?readCharacter(true):null};
     }finally{assetCrops=null;mem.close();}
   }
   exact(p,money){
@@ -226,16 +226,18 @@ class AssetReader{
     if(snapshot.character)r.sharedIdentity=true;
     if(source===1){
       r.bank=await this.storageBalance(crops.get(0));r.wallet=await this.storageBalance(crops.get(1));
-      const used=await this.amount(crops.get(2),false);
+      const used=snapshot.sortedFits?occupied:await this.amount(crops.get(2),false);
       if(occupied>=0){
         const count=used===null?null:Number(used);
         const amounts=new Map();
         for(const index of crops.keys())if(index>=100&&index<200){
           amounts.set(index-100,this.total(crops,index,index+1,false));
         }
-        const pageSum=[...amounts.values()].reduce((v,n)=>v===null||n===null?null:v+n,0);
-        const complete=snapshot.coverage?.observe(crops,count,occupied,r.identity?.key,amounts);
-        r.bankShards=complete??(amounts.size||count===occupied?pageSum:null);
+        if(count===occupied){
+          r.bankShards=[...amounts.values()].reduce((sum,n)=>sum===null||n===null?null:sum+n,0);
+        }
+        const covered=snapshot.coverage?.observe(crops,count,occupied,r.identity?.key,amounts);
+        r.bankShards=covered??r.bankShards;
       }
       r.walletShards=snapshot.walletShards;
       r.error=r.bank===null || r.wallet===null;
