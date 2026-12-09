@@ -14,15 +14,16 @@ async function privateFile(request,url){
   if(!login)return denied();
   const prefix='/storage/v1/object/authenticated/friends/';
   const relative=url.pathname.slice(root.pathname.length);
-  if(!relative){
+  const match=/^([a-f0-9]{64})\/(.*)$/.exec(relative);
+  const appNavigation=request.mode==='navigate' && match && (!match[2] || match[2]==='index.html');
+  if(!relative || appNavigation){
     const current=await api(prefix+'current.json',{method:'GET',token:login.token});
     if(current.status===401||current.status===403)return denied();
     if(!current.ok)return new Response(null,{status:current.status});
     const {release}=await current.json();
     if(!/^[a-f0-9]{64}$/.test(release))return new Response(null,{status:503});
-    return Response.redirect(new URL(release+'/',root).href);
+    if(!match || match[1]!==release)return Response.redirect(new URL(release+'/'+(match?.[2]??'')+url.search,root).href);
   }
-  const match=/^([a-f0-9]{64})\/(.*)$/.exec(relative);
   if(!match)return new Response(null,{status:404});
   const file=match[2]||'index.html';
   const source=await api(prefix+'releases/'+match[1]+'/'+file,{method:'GET',token:login.token});
