@@ -400,3 +400,39 @@ export async function due(){
   const ids=await access(doc=>doc.rows.filter(r=>r.lastSuccessAt || isMaintenance(r.errorCode)).map(r=>r.id));
   for(const id of ids)await refresh(id,true);
 }
+export async function prepareFirstSetup(alias,key){
+  key=key.trim();
+  const saveInput=rows=>({op:'save',rows,alias,key,id:rows.find(row=>row.key===key&&!row.lastSuccessAt)?.id??null});
+  await access(doc=>domain('save',saveInput(doc.rows)));
+  const payload=await nexonRead('character/list',key);
+  const at=new Date().toISOString();
+  const result=domain('response',{include:true,at,status:200,payload,messages:nexonErrors});
+  if(!result.ok)throw Error(result.message);
+  if(!result.characterCount)throw Error('이 키로 조회할 수 있는 캐릭터가 없습니다.');
+  const accounts=result._accounts.map(([id,items])=>({id,characters:items.map(([provider_id,name,world,job,level])=>({provider_id,name,world,job,level}))}));
+  delete result._accounts;
+  const tag=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(key))),b=>b.toString(16).padStart(2,'0')).join('');
+  const catalog=domain('sync',{old:{},tag,at,accounts});
+  return {accounts:domain('public',catalog).accounts,finish(ids,tier,pendant){
+    return access(doc=>{
+      const changed=domain('save',saveInput(doc.rows)),id=changed.id;
+      const chosen=new Set(ids);
+      if(!chosen.size||!['none','red','black'].includes(tier))throw Error('캐릭터와 MVP 등급을 선택해주세요.');
+      let target='';
+      for(const account of catalog.accounts)for(const world of account.worlds){
+        const selected=world.characters.filter(c=>chosen.has(c.id)).map(c=>c.id);
+        if(!selected.length)continue;
+        selected.forEach(c=>chosen.delete(c));
+        if(selected.includes(pendant))target=[id,account.id,pendant].join(':');
+        catalog.selectedAccountId??=account.id;
+        account.mainWorld??=world.name;
+        doc.ledgers.push({id:crypto.randomUUID(),connection:id,account:account.id,world:world.name,active:true,name:[alias.trim(),account.alias,world.name].join(' · '),selected,balances:{},records:[]});
+      }
+      if(chosen.size||(tier==='red'&&!target))throw Error('선택한 캐릭터를 다시 확인해주세요.');
+      doc.catalogs[id]=catalog;
+      doc.rows=domain('save',{op:'test',rows:changed.rows,id,result}).rows;
+      const growth=doc.growth??={};
+      (growth.mvp??={})[id]={tier,target:tier==='red'?target:''};
+    },true);
+  }};
+}

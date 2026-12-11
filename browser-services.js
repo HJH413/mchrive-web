@@ -153,10 +153,14 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      if(!frame){lastPaint=0;emit();}else if(reading || performance.now()-lastPaint>=250){lastPaint=performance.now();emit();}},
    order(o){localStorage.setItem(profileName(orderKey),JSON.stringify(o));emit();},
    closeGrowth:()=>{el('growth-panel').open=false;},growth:async()=>{el('growth-panel').open=true;const bridge=await growth();return {...bridge,openManagement:()=>parent.document.querySelector('[role="tab"][aria-label="계정"]')?.click()};},
+   prepareFirstSetup:account.prepareFirstSetup,
    changeTargets:async(keys,enabled)=>{
      const a=await account.snapshot();
      for(const l of a.ledgers){
-       const ids=keys.filter(k=>k.startsWith(l.connection+':'+l.account+':')).map(k=>k.split(':').at(-1));if(!ids.length)continue;
+       const catalog=a.rows.find(row=>row.id===l.connection)?.catalog;
+       const world=catalog?.accounts.find(row=>row.id===l.account)?.worlds.find(row=>row.name===l.world);
+       const ids=world?.characters.filter(c=>c.present&&keys.includes([l.connection,l.account,c.id].join(':'))).map(c=>c.id);
+       if(!ids?.length)continue;
        const next=new Set(l.selected);for(const id of ids)enabled?next.add(id):next.delete(id);
        if(ids.some(id=>l.selected.includes(id)!==enabled))await account.selectCharacters(l.id,[...next]);
      }
