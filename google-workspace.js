@@ -39,21 +39,72 @@ async function request(kind,url,options={},interactive=true){
 export function disconnectDrive(){sessions.delete('drive');}
 export async function listDrive(interactive=true){
   const files=[];
-  const params=new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and appProperties has { key='format' and value='mchrive-web' }",fields:'nextPageToken,files(id,name,createdTime,appProperties)',orderBy:'createdTime desc',pageSize:'100'});
+  const params=new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and appProperties has { key='format' and value='mchrive-web' }",fields:'nextPageToken,incompleteSearch,files(id,name,createdTime,appProperties)',orderBy:'createdTime desc',pageSize:'100'});
   do{
     const page=await (await request('drive','https://www.googleapis.com/drive/v3/files?'+params,{},interactive)).json();
+    if(page.incompleteSearch)throw Error('Drive 백업 목록을 모두 가져오지 못했어요.');
     files.push(...page.files);
     if(!page.nextPageToken)break;
     params.set('pageToken',page.nextPageToken);
   }while(true);
   return files;
 }
-export async function uploadDrive(blob,count,automatic=false){
+export async function uploadDrive(blob,count,automatic=false,onProgress){
   const name='Mchrive-'+new Date().toISOString().replaceAll(':','-')+'.mchrive-web';
   const boundary=crypto.randomUUID();
   const metadata={name,parents:['appDataFolder'],appProperties:{format:'mchrive-web',characters:String(count),mode:automatic?'auto':'manual'}};
   const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/octet-stream\r\n\r\n',blob,'\r\n--'+boundary+'--']);
-  await request('drive','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body,signal:AbortSignal.timeout(120000)},!automatic);
+  const token=await authorize('drive',!automatic);
+  // Upload events measure the multipart body. Only a successful response confirms storage.
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.upload.onprogress=e=>onProgress?.(e.loaded,e.lengthComputable?e.total:body.size);
+    xhr.upload.onload=()=>onProgress?.(body.size,body.size);
+    xhr.open('POST','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id');
+    xhr.responseType='json';
+    xhr.setRequestHeader('Content-Type','multipart/related; boundary='+boundary);
+    xhr.setRequestHeader('Authorization','Bearer '+token);
+    xhr.timeout=120000;
+    xhr.onload=()=>{
+      if(xhr.status>=200&&xhr.status<300)return resolve(xhr.response?.id);
+      if(xhr.status===401&&sessions.get('drive')?.token===token)disconnectDrive();
+      reject(Error('Drive 백업 실패 ('+xhr.status+') · 연결과 저장 공간을 확인하세요.'));
+    };
+    xhr.onerror=xhr.onabort=()=>reject(Error('업로드 중 연결이 끊겼어요. 네트워크를 확인하세요.'));
+    xhr.ontimeout=()=>reject(Error('저장 응답이 늦어지고 있어요. 다시 시도하기 전에 백업 목록을 확인하세요.'));
+    onProgress?.(0,body.size);
+    xhr.send(body);
+  });
+}
+// App data files cannot be trashed. Only prune after seeing the new backup
+// in a complete listing from the same session, never on ordinary refresh.
+export async function retainDriveBackups(savedId,session){
+  const checkSession=()=>{
+    if(!session||session!==driveSession())throw Error('Drive 연결이 변경되었습니다.');
+  };
+  checkSession();
+  const files=await listDrive(false);
+  const automatic=files.filter(f=>f.appProperties?.format==='mchrive-web'&&f.appProperties.mode==='auto');
+  if(!savedId||!automatic.some(f=>f.id===savedId)||
+     new Set(files.map(f=>f.id)).size!==files.length||
+     automatic.some(f=>!f.id||!Number.isFinite(Date.parse(f.createdTime)))){
+    throw Error('자동 백업 목록을 확인할 수 없습니다.');
+  }
+  automatic.sort((a,b)=>Date.parse(b.createdTime)-Date.parse(a.createdTime)||a.id.localeCompare(b.id));
+  const recent=automatic.slice(0,10);
+  if(!recent.some(f=>f.id===savedId))throw Error('새 자동 백업의 생성 시각을 확인할 수 없습니다.');
+  const removed=new Set();
+  for(const file of automatic.slice(10).reverse()){
+    checkSession();
+    try{
+      await request('drive','https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id),
+        {method:'DELETE',signal:AbortSignal.timeout(15000)},false);
+    }catch(error){
+      if(error.status!==404)throw error;
+    }
+    removed.add(file.id);
+  }
+  return files.filter(file=>!removed.has(file.id));
 }
 export async function downloadDrive(file){
   const response=await request('drive','https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media');

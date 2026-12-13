@@ -32,32 +32,38 @@ export function backupControls(byId,withBackup){
   const prefs=['buff-detection','pendant-detection'];
   calendarControls(byId);
   let busy=false,mediaUrl;
-  async function operation(fn,exportOnly=false){
-    if(busy)return false;
-    busy=true;save.disabled=restore.disabled=file.disabled=true;
+  async function operation(fn,exportOnly=false,status=note){
+    if(busy||(transferring&&status===note))return false;
+    busy=true;lockControls();
     try{
       await withBackup(exportOnly,async capture=>{
         if((localStorage.getItem(pointer)||'')!==generation)throw Error('프로필이 변경되었습니다. 새로고침해주세요.');
         await fn(capture);
       });
       return true;
-    }catch(e){void logEvent('backup','backup_failed');note.textContent='백업 처리 실패 · '+e.message;return false;}
-    finally{busy=false;save.disabled=file.disabled=false;restore.disabled=!file.files.length;}
+    }catch(e){
+      void logEvent('backup','backup_failed');
+      if(!status)throw e;
+      status.textContent='백업 처리 실패 · '+e.message;
+      if(status!==note)status.setAttribute('data-error','');
+      return false;
+    }
+    finally{busy=false;lockControls();}
   }
   file.onchange=()=>{
-    byId('backup-filename').textContent=file.files[0]?.name??'선택한 파일 없음';
+    byId('backup-filename').title=byId('backup-filename').textContent=file.files[0]?.name??'선택한 파일 없음';
     restore.disabled=!file.files.length;
-    note.textContent=file.files.length&&byId('feed').srcObject?'파일을 선택했습니다. 웹 모니터링을 중지한 뒤 파일 검증 및 복원을 누르세요.':'';
+    note.textContent='';
   };
-  const restoreFile=source=>operation(async()=>{
+  const restoreFile=(source,status=note)=>operation(async()=>{
     void logEvent('backup','restore_validation_started');
-    note.textContent='백업 형식 확인 중';
-    const data=await run({op:'parse',file:source},message=>{note.textContent=message;});
-    note.textContent='검증 완료 · 복원 확인 대기 중';
+    status.textContent='백업 형식 확인 중';
+    const data=await run({op:'parse',file:source},message=>{status.textContent=message;});
+    status.textContent='검증 완료 · 복원 확인 대기 중';
     if(!await confirmAction(source.name+'의 연결 '+data.state.rows.length+'개와 원장 '+data.state.ledgers.length+'개, 보스 전투 '+(data.fights?.length??0)+'건을 복원하고 다시 열까요?')){
-      note.textContent='복원을 취소했습니다.';return;
+      status.textContent='복원을 취소했습니다.';return;
     }
-    note.textContent='검증한 기록을 새 프로필에 저장하는 중';
+    status.textContent='검증한 기록을 새 프로필에 저장하는 중';
     const next=crypto.randomUUID();data.resources.previous=generation;
     data.resources.previousShared=sharedSettings();
     const portraitKeys=[];
@@ -98,11 +104,11 @@ export function backupControls(byId,withBackup){
     }
     if(document.body.classList.contains('setup-restore'))window.parent.dispatchEvent(new CustomEvent('mchrive-step',{detail:'restored'}));
     await logEvent('backup','restore_queued');location.reload();
-  });
+  },false,status);
   restore.onclick=()=>restoreFile(file.files[0]);
   const snapshot=async(liveCapture,cloud,automatic=false)=>{
     if(!automatic){
-      note.textContent='백업 작성 중';
+      if(!cloud)note.textContent='백업 작성 중';
       void logEvent('backup','export_started');
     }
     const capture=liveCapture??await run({op:'readCapture',profile:generation});
@@ -128,7 +134,7 @@ export function backupControls(byId,withBackup){
         extra.diagnostics=[];
       }
       let manifest;
-      const blob=await fullArchive({state,prefs:settings,capture},null,new Blob(),fights,extra,m=>manifest=m);
+      const blob=await fullArchive({state,prefs:settings,capture},null,new Blob(),fights,extra,m=>manifest=m,(done,total)=>showProgress('백업 파일 준비 중',done,total));
       return {blob,count,manifest};
     }
     const resources=await readProfile('restore');
@@ -146,35 +152,91 @@ export function backupControls(byId,withBackup){
   const exportBackup=()=>operation(capture=>snapshot(capture,false),true);
   async function cloudSnapshot(automatic){
     let result;
-    if(!await operation(async live=>{result=await snapshot(live,true,automatic);},true))
-      throw Error(busy?'다른 작업이 끝난 뒤 다시 시도하세요.':note.textContent);
+    showProgress('플레이 기록 모으는 중');
+    if(!await operation(async live=>{result=await snapshot(live,true,automatic);},true,null))
+      throw Error('다른 백업 작업을 처리하고 있습니다.');
     return result;
   }
   save.onclick=()=>exportBackup();
   const connect=byId('drive-connect'),controls=byId('drive-actions'),files=byId('drive-files'),load=byId('drive-restore');
   let backups=[];
-  async function refreshDrive(interactive=true){
-    backups=await listDrive(interactive);
-    files.replaceChildren(...backups.map((entry,i)=>new Option(new Date(entry.createdTime).toLocaleString('ko-KR')+(entry.appProperties?.mode==='auto'?' · 자동 (영상 제외)':'')+' · 캐릭터 '+(entry.appProperties?.characters??0)+'명',i)));
-    load.disabled=!backups.length;files.hidden=!backups.length;controls.hidden=false;connect.hidden=true;
+  async function refreshDrive(interactive=true,listing){
+    backups=listing??await listDrive(interactive);
+    const format=new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'medium',hour12:false});
+    files.replaceChildren(...backups.map((entry,i)=>{
+      const mode=entry.appProperties?.mode==='auto'?'자동':entry.appProperties?.mode==='manual'?'수동':'기존 백업';
+      const count=entry.appProperties?.characters;
+      return new Option([format.format(new Date(entry.createdTime)),mode,count!=null&&'캐릭터 '+count+'명'].filter(Boolean).join(' · '),i);
+    }));
+    files.hidden=!backups.length;controls.hidden=disconnect.hidden=false;connect.hidden=true;
   }
-  const auto=automaticDrive(byId,()=>cloudSnapshot(true),refreshDrive);
+  const driveNote=byId('drive-status'),progress=byId('drive-progress'),meter=byId('drive-meter');
+  const stage=byId('drive-stage'),amount=byId('drive-amount'),disconnect=byId('drive-disconnect');
+  const driveInputs=byId('drive-panel').querySelectorAll('button,input,select');
+  let transferring=false;
+  function lockControls(){
+    const locked=busy||transferring;
+    for(const el of driveInputs)el.disabled=locked;
+    load.disabled=locked||!backups.length;
+    save.disabled=file.disabled=byId('backup-previous').disabled=locked;
+    restore.disabled=locked||!file.files.length;
+  }
+  function showProgress(label,done,total){
+    progress.hidden=false;
+    if(stage.textContent!==label)stage.textContent=label;
+    if(!total){
+      meter.removeAttribute('value');amount.textContent='';return;
+    }
+    const percent=Math.min(100,Math.floor(100*done/total));
+    const unit=total>=1048576?1048576:1024;
+    meter.value=percent;
+    amount.textContent=percent+'% · '+(done/unit).toFixed(1)+' / '+(total/unit).toFixed(1)+(unit===1024?' KB':' MB');
+  }
+  function begin(){
+    if(busy||transferring)return false;
+    transferring=true;lockControls();
+    driveNote.removeAttribute('data-error');driveNote.textContent='';
+    return true;
+  }
+  function end(){
+    transferring=false;progress.hidden=true;lockControls();
+  }
+  function upload(done,total){
+    showProgress(done===total?'Google Drive 저장 확인 중':'Google Drive 업로드 중',done,total);
+  }
+  const auto=automaticDrive(byId,()=>cloudSnapshot(true),refreshDrive,{begin,end,upload,showProgress});
   async function driveAction(fn){
-    const buttons=[connect,...controls.querySelectorAll('button')];
-    buttons.forEach(b=>b.disabled=true);
-    try{await fn();}catch(e){note.textContent=e.message;}
-    finally{buttons.forEach(b=>b.disabled=false);load.disabled=!backups.length;}
+    if(!begin())return;
+    try{await fn();}catch(e){
+      driveNote.setAttribute('data-error','');driveNote.textContent=e.message;
+    }finally{end();}
   }
-  connect.onclick=()=>driveAction(async()=>{await refreshDrive();note.textContent=backups.length?'불러올 백업을 선택하세요.':'이 Google 계정에 저장된 백업이 없습니다.';});
+  connect.onclick=()=>driveAction(async()=>{
+    showProgress('Google Drive 연결 중');
+    await refreshDrive();
+    if(!backups.length)driveNote.textContent='이 Google 계정에 저장된 백업이 없습니다.';
+  });
   byId('drive-save').onclick=()=>!document.body.classList.contains('setup-restore')&&driveAction(async()=>{
     const {blob,count}=await cloudSnapshot(false);
-    await uploadDrive(blob,count);
+    showProgress('업로드 준비 중');
+    await uploadDrive(blob,count,false,upload);
     reportFeature('backup');
-    note.textContent='Google Drive에 새 백업을 저장했어요.';
-    await refreshDrive(false);
+    progress.hidden=true;
+    driveNote.textContent='Google Drive 백업 완료 · '+new Date().toLocaleTimeString('ko-KR');
+    await refreshDrive(false).catch(()=>{driveNote.textContent='백업 완료 · 목록을 갱신하려면 다시 연결하세요.';});
   });
-  load.onclick=()=>driveAction(async()=>{const selected=backups[Number(files.value)];if(selected)await restoreFile(await downloadDrive(selected));});
-  byId('drive-disconnect').onclick=()=>{auto.stop();disconnectDrive();backups=[];files.replaceChildren();controls.hidden=true;connect.hidden=false;note.textContent='이 탭에서 Google Drive 연결을 해제했습니다.';};
+  load.onclick=()=>driveAction(async()=>{
+    const selected=backups[Number(files.value)];
+    if(!selected)return;
+    showProgress('Google Drive에서 백업을 내려받는 중');
+    const source=await downloadDrive(selected);
+    progress.hidden=true;
+    await restoreFile(source,driveNote);
+  });
+  disconnect.onclick=()=>{
+    auto.stop();disconnectDrive();backups=[];files.replaceChildren();controls.hidden=disconnect.hidden=true;
+    connect.hidden=false;driveNote.removeAttribute('data-error');driveNote.textContent='이 탭에서 Google Drive 연결을 해제했습니다.';
+  };
   async function show(){
     if(!generation)return;
     const resources=await readProfile('restore'),state=await readProfile(1);
@@ -218,7 +280,7 @@ export function backupControls(byId,withBackup){
   }
   show().catch(()=>{note.textContent='복원 내역을 읽지 못했습니다.';});
   return async()=>{
-    if(busy)throw Error('다른 백업 작업을 처리하고 있습니다.');
+    if(busy||transferring)throw Error('다른 백업 작업을 처리하고 있습니다.');
     if(!await exportBackup())throw Error(note.textContent);
   };
 }

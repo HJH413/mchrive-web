@@ -90,15 +90,54 @@ body.tool-window .tool-path>:not(.tool-visible){display:none!important}body.tool
 body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 .setup-restore .backup-management,body:not(.setup-restore) .setup-restore-copy{display:none!important}
 .tool-window .backup-panel #backup-heading,.tool-window .backup-panel #backup-export{display:none}
-.backup-panel{font-size:.9rem;overflow-wrap:anywhere}
+.backup-panel{font-size:.875rem;overflow-wrap:anywhere;word-break:keep-all}
+body.tool-window:has(.backup-panel.tool-visible){padding:12px}
+body.tool-window .backup-panel .backup-task{background:#f8fafb}
+.backup-panel p{line-height:1.45;margin:0}
 .backup-panel h3{margin:0 0 4px;font-size:1rem}
-.backup-panel p{margin:0}
-.backup-task,#backup-history{background:#eee;border:1px solid #aabac3;border-radius:6px;padding:clamp(12px,3vw,22px)}
-.backup-task{display:grid;gap:10px}
+.backup-task,#backup-history{background:#eee;border:1px solid #aabac3;border-radius:6px;padding:12px 16px}
+.backup-task{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .backup-panel [hidden]{display:none!important}
-.backup-panel .backup-management p{margin:6px 0}
-.backup-file-row,.backup-actions,.backup-history-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.backup-file-row{padding:8px;background:#f8fafb;border:1px solid #b8c6ce;border-radius:5px}
+
+.backup-task+.backup-task{margin-top:10px}
+.drive-heading,#drive-actions{display:flex;align-items:center;gap:8px}
+.drive-heading{justify-content:space-between;flex-wrap:wrap}
+.drive-heading h3{margin:0}
+.backup-panel #drive-disconnect{background:none;border:0;box-shadow:none;padding:4px;color:#46616f;font-size:.82rem;text-decoration:underline;text-underline-offset:3px}
+#drive-actions{flex-wrap:wrap}
+#drive-files{flex:1 1 15rem;min-width:0;max-width:100%;height:36px;border:1px solid #9bafbb;border-radius:5px;background:white;color:inherit;font:inherit;font-size:.84rem;padding:0 6px}
+#drive-actions button{min-height:36px;white-space:nowrap}
+#drive-files[hidden]+button{display:none}
+#drive-save{flex:0 0 auto}
+#drive-save:has(+[hidden]){flex-grow:1}
+.drive-schedule{border-top:1px solid #c4d0d6;padding-top:9px}
+.drive-schedule label{font-weight:bold}
+#drive-retry{margin-top:6px}
+#drive-panel:has(#drive-connect:not([hidden])){grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
+#drive-connect{grid-column:2;grid-row:1/3;min-height:36px}
+#drive-panel>:is(.drive-schedule,#drive-progress,#drive-status){grid-column:1/-1}
+@media(max-width:550px){
+  #drive-panel:has(#drive-connect:not([hidden])){grid-template-columns:minmax(0,1fr)}
+  #drive-connect{grid-column:auto;grid-row:auto}
+}
+.drive-schedule label{display:flex;align-items:center;gap:7px;cursor:pointer}
+#drive-auto{accent-color:#087f91;margin:0}
+.drive-schedule p{margin-top:5px;font-size:.82rem;color:#49616e}
+#drive-status:empty,#drive-auto-status:empty{display:none}
+#drive-status,#drive-progress{color:#096b72;font-size:.86rem}
+#drive-status[data-error],#drive-auto-status[data-error]{color:#a33515}
+#drive-amount{font-variant-numeric:tabular-nums}
+#drive-meter{display:block;accent-color:#087f91;width:100%;height:12px;margin-top:5px}
+@media(max-width:610px){
+  #drive-save{flex-basis:100%}
+  #drive-files{flex-basis:15rem}
+  #drive-restore{flex:auto}
+}
+.backup-file-row,.backup-history-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.backup-file-row{gap:8px}
+#backup-filename{background:white;border:1px solid #adbfca;padding:8px 10px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.backup-file-row button,.backup-picker{min-height:36px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:480px){#backup-restore{flex-basis:100%}}
 .backup-picker,#backup-filename{min-width:0}
 #backup-filename{flex:1 1 8rem}
 .backup-picker,.backup-panel button{font:inherit;font-weight:bold;padding:7px 12px;border:1px solid #607985;border-radius:4px}
@@ -109,16 +148,37 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 .backup-picker:focus-within,.backup-panel :focus-visible{outline:2px solid #087f91;outline-offset:2px}
 .backup-panel #backup-restore{background:linear-gradient(#bdd33b,#9bb521);border-color:#798e24;color:#243015}
 .backup-panel .backup-hint,#backup-summary,#backup-status{color:#415862;font-size:.83rem}
-.backup-panel .backup-callout{background:#e2eaef;border-left:3px solid #718d9c;padding:8px 10px}
-#backup-stop:not([hidden]){margin:6px 0 8px}
+.backup-panel .backup-callout{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 4px 0;color:#435d6e;font-size:.82rem}
+.backup-callout p:last-child{flex-basis:100%}
+#backup-sharing{color:#824100;font-weight:bold}
+#backup-stop{font-size:.8rem;padding:6px 10px}
 #backup-status:empty{display:none}
 #backup-history{margin-top:12px}
 .backup-history-header{justify-content:space-between}
-.backup-details{border-top:1px solid #b8c6ce;margin-top:12px;padding-top:10px}
+.backup-details{border-top:1px solid #b8c6ce;margin-top:8px;padding-top:8px}
 .backup-details summary{cursor:pointer}
 #backup-voice-list:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 #backup-ledgers{padding-inline-start:20px}
 #backup-ledgers li+li{margin-top:6px}
+#backup-voices,#backup-audio{max-width:100%}
+@media(max-width:550px),(max-height:510px){
+  body.tool-window:has(.backup-panel.tool-visible){padding:8px}
+  .backup-panel :is(.backup-task,#backup-history){padding:9px 10px;gap:6px}
+  .backup-panel :is(.backup-picker,button){padding-inline:9px}
+  .backup-panel h3{margin-bottom:0}
+  .backup-panel .backup-callout{padding:6px 0 0;gap:4px 8px}
+  .backup-panel #backup-history{margin-top:8px}
+  .backup-details,.drive-schedule{padding-top:6px}
+  .backup-details{margin-top:6px}
+}
+@media(max-width:550px){
+  .backup-history-header{display:grid;grid-template-columns:1fr auto;gap:6px}
+  .backup-history-header>div{display:contents}
+  #backup-summary{grid-column:1/-1;grid-row:2}
+  .backup-panel #backup-previous{font-size:.8rem;padding:6px}
+  .backup-panel :is(.backup-hint,#backup-summary){font-size:.78rem}
+  .backup-panel #drive-actions{gap:6px}
+}
 #release-notes{max-width:48rem;margin:auto;border:0;border-radius:0;background:#f7f9fa;padding:clamp(16px,4vw,25px);color:#243b45;font-size:14px;line-height:1.65}
 body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 #release-notes .release-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;padding:0 0 12px;border-bottom:1px solid #c3d6da;background:transparent;color:inherit}
@@ -140,7 +200,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 #tools-confirm button[value="cancel"]{background:#526572}
 </style>
 <dialog id="tools-confirm" data-testid="app-confirm" aria-labelledby="tools-confirm-title" aria-describedby="tools-confirm-message"><h2 id="tools-confirm-title">작업 확인</h2><p id="tools-confirm-message"></p><form method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
-<header>Mchrive <small>웹 <span id="web-version">3.1.24</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.25</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -168,12 +228,16 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.24</h2><time datetime="2026-12-13">2026. 12. 13</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.25</h2><time datetime="2026-12-13">2026. 12. 13</time></header>
 <div class="release-body">
-<h3>첫 화면 개선과 Google Drive 자동 백업</h3>
-<p>첫 화면을 더 빠르게 열 수 있도록 필요한 기능부터 불러옵니다. 처음 방문하면 사이트 소개와 사용자 가이드를 볼 수 있고, 시작하기에서 API 키 등록이나 기록 복원을 선택할 수 있습니다.</p>
-<p>설정에서 Google Drive 자동 백업을 켜면 이 탭에서 첫 백업을 저장하고 이후 30분마다 변경된 기록이 있을 때만 저장합니다. 전투 영상은 수동 백업에만 포함됩니다.</p>
+<h3>백업 진행률과 Google Drive 보관 방식 개선</h3>
+<p>설정 → 백업·복원에서 PC에 파일을 저장하거나 백업 관리를 열어 Google Drive 백업과 기록 복원을 할 수 있습니다. 브라우저 저장 공간과 보스 영상 용량도 확인할 수 있습니다.</p>
+<p>Google Drive 백업 중 파일 준비와 업로드 진행률을 표시합니다. 전송이 100%에 도달하면 저장 완료 메시지를 확인하세요.</p>
+<p>자동 백업에 성공하면 같은 Google 계정에 저장된 자동 백업 중 최근 10개만 남기고 이전 파일은 영구 삭제합니다. 기존 자동 백업에도 적용됩니다. 수동 백업은 유지됩니다.</p>
 </div>
+<details><summary>웹 3.1.24</summary><h3>첫 화면 개선과 Google Drive 자동 백업</h3>
+<p>첫 화면을 더 빠르게 열 수 있도록 필요한 기능부터 불러옵니다. 처음 방문하면 사이트 소개와 사용자 가이드를 볼 수 있고, 시작하기에서 API 키 등록이나 기록 복원을 선택할 수 있습니다.</p>
+<p>설정에서 Google Drive 자동 백업을 켜면 이 탭에서 첫 백업을 저장하고 이후 30분마다 변경된 기록이 있을 때만 저장합니다. 전투 영상은 수동 백업에만 포함됩니다.</p></details>
 <details><summary>웹 3.1.23</summary><h3>Google 연동과 사냥·창고 감지 개선</h3><p>시작 화면에서 Google Drive 백업을 불러오고 설정에서 직접 백업·복원할 수 있습니다. Drive 백업을 복원한 뒤에는 넥슨 API 키를 다시 입력하세요. 웹 백업 파일 검증 중 진행률을 표시합니다.</p><p>확장 UI에서 미니맵을 찾는 방식을 개선했습니다.</p><p>교환 가능한 소지 조각이 0개이면 창고 일부만 보여도 확인한 조각 수량을 반영합니다. 기존 창고 수량이 더 크면 전체를 확인할 때까지 유지합니다.</p></details>
 <details><summary>웹 3.1.22</summary><h3>첫 설정과 계정 관리 개선</h3><p>처음에는 API 키를 확인하고 관리할 캐릭터를 선택하면 홈으로 이동합니다. MVP는 없음으로 시작하며 계정 탭에서 변경할 수 있습니다.</p><p>월드는 캐릭터가 많은 순으로, 인원이 같으면 이름순으로 표시합니다. 캐릭터는 레벨순으로 표시하며, 처음 선택한 월드의 Lv.260 이상 캐릭터는 미리 선택됩니다. 선택은 직접 변경할 수 있습니다.</p><p>사냥·스킬·보스·수로를 각각 독립된 탭으로 표시하고, 월드 연결 해제와 정령의 펜던트 사용 캐릭터 안내를 정리했습니다.</p></details>
 <details><summary>웹 3.1.21</summary><h3>계정과 캐릭터 표시</h3><p>홈·사냥·스킬·보스·수로·육성의 캐릭터 카드에는 계정에서 등록한 이름만 표시합니다. 메소·조각에서는 등록 이름과 월드로 계정을 구분합니다.</p><p>캐릭터 초상화 요청 시 사이트 주소를 전송하지 않도록 변경했습니다.</p>
@@ -425,53 +489,60 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p id="ledger-message" role="status"></p></details></section>
 <div id="alert-stack" aria-label="현재 알림"></div><section class="backup-panel" aria-labelledby="backup-heading">
 <h2 id="backup-heading">백업 및 복원</h2>
-<section class="backup-task"><h3>Google Drive</h3>
-<p class="setup-restore-copy">백업을 저장한 Google 계정으로 연결한 뒤 날짜를 선택하세요.</p><p class="backup-management">기록과 전투 영상을 Google Drive에 백업합니다. 복원 후에는 넥슨 API 키를 다시 입력하세요.</p>
-<button id="drive-connect" type="button">Google Drive 연결</button>
-<div id="drive-actions" hidden><select id="drive-files" aria-label="Google Drive 백업 선택"></select>
-<button id="drive-restore" type="button">선택한 백업 불러오기</button>
-<button class="backup-management" id="drive-save" type="button">현재 기록 백업</button>
-<button class="backup-management" id="drive-disconnect" type="button">이 탭 연결 해제</button></div>
-<div class="backup-management">
-  <label><input type="checkbox" id="drive-auto"> 이 탭에서 30분마다 자동 백업</label>
-  <p>지금 한 번 저장하고 이후에는 변경된 기록만 새 파일로 저장합니다. 전투 영상은 수동 백업에만 포함됩니다.</p>
-  <p id="drive-auto-status" role="status"></p>
-  <button type="button" id="drive-retry" hidden>자동 백업 다시 시도</button>
-</div></section>
+<section class="backup-task" id="drive-panel">
+  <div class="drive-heading">
+    <h3>Google Drive</h3>
+    <button id="drive-disconnect" type="button" hidden>이 탭 연결 해제</button>
+  </div>
+  <p class="setup-restore-copy">백업을 저장한 Google 계정으로 연결한 뒤 날짜를 선택하세요.</p>
+  <p class="backup-management">수동 백업에는 전투 영상이 포함됩니다. Drive에서 복원한 뒤 넥슨 API 키를 다시 입력하세요.</p>
+  <button id="drive-connect" type="button">Google Drive 연결</button>
+  <div id="drive-actions" hidden>
+    <button class="backup-management" id="drive-save" type="button">현재 기록 백업</button>
+    <select id="drive-files" aria-label="Google Drive 백업 선택"></select>
+    <button class="backup-secondary" id="drive-restore" type="button">선택한 백업 불러오기</button>
+  </div>
+  <div id="drive-progress" hidden>
+    <div class="drive-heading"><span id="drive-stage" role="status"></span><span id="drive-amount"></span></div>
+    <progress id="drive-meter" aria-labelledby="drive-stage" max="100"></progress>
+  </div>
+  <p id="drive-status" role="status"></p>
+  <div class="backup-management drive-schedule">
+    <label><input type="checkbox" id="drive-auto"> 이 탭에서 30분마다 자동 백업</label>
+    <p>변경된 기록만 저장합니다(영상 제외). 계정별 자동 백업은 최근 10개만 남기고 이전 파일은 영구 삭제합니다.</p>
+    <p id="drive-auto-status" role="status"></p>
+    <button type="button" id="drive-retry" hidden>자동 백업 다시 시도</button>
+  </div>
+</section>
 <section id="calendar-sync" class="backup-task backup-management" hidden>
   <h3>Google 캘린더</h3>
   <p id="calendar-status" role="status"></p>
   <div><button type="button" id="calendar-retry">다시 동기화</button>
   <button type="button" id="calendar-disconnect">동기화 해제</button></div>
 </section>
-<div class="backup-task">
-  <div>
-    <h3>내 PC의 백업 파일</h3>
-    <p>백업 파일을 선택하면 계정, 플레이 기록, 설정과 보스 전투 영상을 불러올 수 있습니다.</p>
-  </div>
+<div class="backup-task pc-backup">
+  <h3>내 PC에서 복원</h3>
   <div class="backup-file-row">
     <label class="backup-picker">
       <span aria-hidden="true">파일 선택</span>
       <input id="backup-file" aria-label="복원할 백업 파일 선택" type="file" accept=".sqlite3,.mchrive,.mchrive-web">
     </label>
     <span id="backup-filename" aria-live="polite">선택한 파일 없음</span>
-  </div>
-  <p class="backup-hint">지원 형식 · 웹 백업 (.mchrive-web), EXE 백업 (.mchrive), EXE 데이터베이스 (.sqlite3)</p>
-  <div class="backup-callout">
-    <p id="backup-sharing" hidden>복원하려면 사냥 감지와 화면 공유를 중지하세요.</p>
-    <button id="backup-stop" class="backup-secondary" type="button" hidden>화면 공유 중지</button>
-    <p>파일 검증 후 복원을 확정하면 새 프로필이 열립니다. 복원 전 데이터는 보관됩니다.</p>
-  </div>
-  <div class="backup-actions">
     <button id="backup-restore" type="button" disabled>파일 검증 및 복원</button>
     <button id="backup-export" type="button">웹 백업 내보내기</button>
-    <p id="backup-status" role="status"></p>
   </div>
+  <p class="backup-hint">지원 파일 · .mchrive-web, .mchrive, .sqlite3</p>
+  <p id="backup-status" role="status"></p>
+</div>
+<div class="backup-callout">
+  <p id="backup-sharing" hidden>복원 전 화면 공유를 중지하세요.</p>
+  <button id="backup-stop" class="backup-secondary" type="button" hidden>화면 공유 중지</button>
+  <p>새 프로필로 복원하며 기존 기록은 유지합니다.</p>
 </div>
 <div id="backup-history" hidden>
   <div class="backup-history-header">
     <div><h3>현재 복원 프로필</h3><p id="backup-summary"></p></div>
-    <button id="backup-previous" class="backup-secondary" type="button" hidden>복원 전 프로필로 돌아가기</button>
+    <button id="backup-previous" class="backup-secondary" type="button" hidden>이전 프로필로 돌아가기</button>
   </div>
   <div id="backup-voice-list" class="backup-details" hidden>
     <label for="backup-voices">복원된 음성</label>

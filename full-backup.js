@@ -12,7 +12,7 @@ async function hashes(blob,onChunk){
   }
   return result;
 }
-export async function fullArchive(profile,desktop,database,fights,extra,onManifest){
+export async function fullArchive(profile,desktop,database,fights,extra,onManifest,onProgress){
   const blobs=[new Blob([JSON.stringify(profile)]),desktop??new Blob(),database];
   function pack(entry){
     if(!entry?.clip)return entry;
@@ -23,7 +23,12 @@ export async function fullArchive(profile,desktop,database,fights,extra,onManife
   const rows=fights.map(f=>({...pack(f),deaths:(f.deaths??[]).map(pack)}));
   blobs.push(new Blob([JSON.stringify({rows,extra})]));
   const parts=[];
-  for(const b of blobs)parts.push({size:b.size,type:b.type,hashes:await hashes(b)});
+  const total=blobs.reduce((n,b)=>n+b.size,0);
+  let done=0;
+  for(const b of blobs)parts.push({size:b.size,type:b.type,hashes:await hashes(b,size=>{
+    done+=size;
+    onProgress?.(done,total);
+  })});
   const manifest=encoder.encode(JSON.stringify(parts));
   onManifest?.(manifest);
   if(manifest.length>maxManifest)throw Error('백업 파일 목록이 너무 큽니다.');
