@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko"><base href="../guide/">
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="description" content="메카이브의 홈 달력, 사냥일지, 보스 정산, 메소·조각 그래프와 육성 기능을 예시 화면으로 살펴보세요."><link rel="canonical" href="https://mchrive.com/intro/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mchrive · 메이플스토리 플레이 기록</title>
+<title>메카이브 기능 소개 | 메이플스토리 플레이 기록 도우미</title>
 <link rel="icon" href="mchrive.png">
 <style>
 @font-face{font-family:Maple;src:url(../growth/assets/Maplestory%20Light-D1cZXjj6.ttf);font-weight:400;font-display:swap}
@@ -47,6 +47,10 @@ h2{font-size:36px;margin:10px 0 30px}
 .grid a:hover{border-color:#78ebda}
 .grid b{color:#78ebda;font:bold 16px Maple}
 h3{font-size:22px;margin:20px 0 8px}
+.story{text-align:center;padding:0 0 clamp(44px,6vw,80px);word-break:keep-all;text-wrap:balance}
+.story h2{font-size:clamp(22px,3vw,30px);margin:0 0 14px}
+.story strong{color:#78ebda}
+.story p{line-height:1.85}
 footer{border-top:1px solid #294451;color:#aac1cc;padding:28px 0 44px;font-size:14px}
 @media(max-width:700px){
 nav a:first-child{display:none}header{height:66px}.logo{font-size:21px;gap:6px}.logo img{width:30px}nav{gap:13px;font-size:13px}nav a:last-child{padding:8px}
@@ -59,7 +63,7 @@ nav a:first-child{display:none}header{height:66px}.logo{font-size:21px;gap:6px}.
 <header><a href="../intro/" class="logo"><img src="mchrive.png" alt="">Mchrive.</a><nav><a href="../intro/#preview">기능 소개</a><a href="../guide/">사용자 가이드</a><a data-start href="../?start=1">시작하기 ↗</a></nav></header>
 <main>
 <div class="hero">
-<small>메이플스토리 플레이 기록 도우미</small>
+<small>메카이브 · 메이플스토리 플레이 기록 도우미</small>
 <h1>플레이는 즐겁게, <em>기록은 자동으로.</em></h1>
 <p>게임 창을 공유하면 메카이브가 사냥 시간과 메소·조각 변화를 기록해요.<br>캐릭터별 성장과 이번 주 보스 일정도 한눈에 확인하세요.</p>
 <div class="actions"><a data-start href="../?start=1">메카이브 시작하기 ↗</a><a href="../guide/">웹 가이드 읽기 →</a></div>
@@ -75,6 +79,10 @@ nav a:first-child{display:none}header{height:66px}.logo{font-size:21px;gap:6px}.
 <a href="../guide/#share"><b>02</b><h3>게임 창 공유하기 →</h3><p>Chrome에서 메이플스토리 창을 선택하고 기록 상태를 확인하세요.</p></a>
 <a href="../guide/#restore"><b>03</b><h3>기존 기록 불러오기 →</h3><p>다른 PC에서 쓰던 백업 파일이나 Google Drive 기록을 복원하세요.</p></a>
 </div></section>
+<section class="story" aria-labelledby="story-title">
+<h2 id="story-title">메카이브라는 이름에 담긴 뜻</h2>
+<p>메카이브(Mchrive)는 메이플스토리(MapleStory)의 <strong>M</strong>과 기록 보관소를 뜻하는 <strong>Archive</strong>에서 이름을 따왔어요.<br>매일의 사냥부터 첫 보스 격파까지, 여러분의 메이플스토리 기록을 한곳에 모아요.</p>
+</section>
 </main>
 <footer><span>Mchrive · 3.1.24 · 화면은 예시 데이터입니다.</span></footer>
 <script>
