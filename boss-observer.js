@@ -95,6 +95,7 @@ function statistics(p,w,[leftEdge,top,width,height]){
 }
 
 const references=[...phasePortraits,['더스크',1,portraits['더스크']]];
+const limboPortraits=phasePortraits.filter(([boss])=>boss==='림보');
 function colorCells(p,w,x,y){
   const cells=[];
   for(let j=0;j<24;j+=4)for(let i=0;i<24;i+=4){
@@ -149,10 +150,15 @@ export function observeBoss(p,w,h,[left,top,width,height],trackingBoss=true){
   let name=null,phase=null,best=20;
   if(width>=800 && height>=110){
     const cells=colorCells(p,w,x,top+5);
-    for(const [boss,stage,ref] of references){
-      const error=distance(cells,ref);
-      if(error<best){best=error;name=boss;phase=stage;}
+    function matchPortraits(samples,portraits){
+      for(const [boss,stage,ref] of portraits){
+        const error=distance(samples,ref);
+        if(error<best){best=error;name=boss;phase=stage;}
+      }
     }
+    matchPortraits(cells,references);
+    // Limbo's portrait can sit two pixels higher while the HP bar stays fixed.
+    if(!name)matchPortraits(colorCells(p,w,x,top+3),limboPortraits);
   }
   // The light bottom rim of the HP bar excludes flat cutscene backgrounds.
   const rim=(top+18)*w+x+54,inside=(top+17)*w+x+54;
