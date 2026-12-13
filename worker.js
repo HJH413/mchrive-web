@@ -1,4 +1,4 @@
-importScripts('consent.js','runtime-policy.js','vision.js','hunting-frame.js','monitoring-worker.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
+importScripts('runtime-policy.js','vision.js','hunting-frame.js','monitoring-worker.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
 let timedIcons,huntingFrame,assetFrame;
 let bossObserver,bossModuleUrl,nextBossSample=0;
 let runeCandidate=null;
@@ -90,7 +90,7 @@ async function assetMonitor(){
   const reader=await new AssetReader(module).init();
   return new AssetMonitor(reader,characterHud.identities);
 }
-let lastSaveKey,assetChoices,authorized,queue=Promise.resolve();
+let lastSaveKey,assetChoices,queue=Promise.resolve();
 async function withCaptureDb(fn){
   const {withDatabase}=await import('./web-database.js');
   return withDatabase(profile,async current=>{
@@ -100,7 +100,6 @@ async function withCaptureDb(fn){
 }
 self.onmessage=({data})=>{
   queue=queue.then(async()=>{
-    authorized??=Consent.require().catch(e=>{authorized=null;throw e;});await authorized;
     if(data.kind==='open'){profile=data.profile??'';lastSaveKey=null;}
     else if(data.kind!=='backupSnapshot'){
       await RuntimePolicy.ready();RuntimePolicy.requireScreen();vision??=detector();await vision;

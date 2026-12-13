@@ -24,7 +24,6 @@ const channel=new BroadcastChannel('mchrive-account-changes');
 export const events=new EventTarget();
 channel.onmessage=()=>events.dispatchEvent(new Event('change'));
 async function access(fn,write=false){
-  await Consent.require();
   await (ready??=open().catch(e=>{ready=null;throw e;}));
   return navigator.locks.request('mchrive-account-document/'+generation,{mode:write?'exclusive':'shared'},async()=>{
     const doc=await readProfile(1);
@@ -42,7 +41,7 @@ async function access(fn,write=false){
 export function accessAccountProfile(fn,write=false){return access(doc=>fn(doc,targets(doc),domain),write);}
 export {accessAccountProfile as accessBossProfile};
 export async function growthDomain(op,data){
-  await Consent.require();await (ready??=open().catch(e=>{ready=null;throw e;}));return domain(op,data);
+  await (ready??=open().catch(e=>{ready=null;throw e;}));return domain(op,data);
 }
 function rowOf(doc,id){
   const row=doc.rows.find(r=>r.id===id);

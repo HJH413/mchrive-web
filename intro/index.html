@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko"><base href="../guide/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mchrive · 메이플스토리 플레이 기록</title>
+<link rel="icon" href="mchrive.png">
+<style>
+@font-face{font-family:Maple;src:url(light.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Maple;src:url(bold.ttf);font-weight:bold;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#091925;color:#f5fcff;font:16px/1.65 Maple,"Malgun Gothic",sans-serif;word-break:keep-all}
+a{color:inherit;text-decoration:none}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between}
+header,footer,section{width:min(1150px,91%);margin:auto}
+header{height:80px;border-bottom:1px solid #ffffff20}
+.logo{display:flex;align-items:center;gap:10px;color:#f1ff20;font:bold 25px Maple;letter-spacing:-1px}
+.logo img{width:39px}
+nav{display:flex;gap:32px;font:bold 15px Maple;align-items:center}
+nav a:hover,.row a:hover,footer a:hover{color:#79efe1}
+nav a:last-child{padding:10px 17px;border:1px solid #67969f;border-radius:9px}
+.sky{position:absolute;inset:0 0 auto;height:790px;z-index:-1;background:linear-gradient(#091925,#103450 42%,#197283 74%,#091925)}
+canvas{width:100%;height:100%;image-rendering:pixelated}
+.hero{text-align:center;padding:72px 14px 55px}
+small{font:bold 15px Maple;color:#78ebda}
+h1,h2,h3{font-family:Maple;line-height:1.24;letter-spacing:-.045em}
+h1{font-size:clamp(40px,5vw,72px);margin:18px 0 15px}
+em{font-style:normal;color:#e5fa46}
+p{color:#c2d8e4;margin:0}
+.hero p{font-size:18px}
+.actions{display:flex;justify-content:center;gap:12px;margin-top:30px}
+.actions a{padding:17px 24px;border-radius:10px;font:bold 17px Maple;background:#18374b;border:1px solid #658696}
+.actions a:first-child{color:#122932;background:#e5fa46;border-color:#f0ff74;box-shadow:0 4px #859f18}
+.actions a:hover{filter:brightness(1.13);transform:translateY(-2px)}
+#preview{max-width:975px;scroll-margin:20px}
+.tabs{display:flex;justify-content:center;gap:6px;margin-bottom:14px}
+button{font:bold 16px Maple;cursor:pointer;color:#dfedf4;border:none;background:#10293bef;border-radius:30px;padding:11px 22px}
+button[aria-pressed=true]{background:#78ebda;color:#123442}
+button:hover{box-shadow:inset 0 0 0 1px #78ebda}
+.frame{display:block;padding:8px;border-radius:19px;background:#96e1e736;border:1px solid #aefcfb70;box-shadow:0 22px 70px #0005}
+.frame img{display:block;width:100%;aspect-ratio:1340/880;border-radius:12px}
+.row{gap:16px;margin:22px 0}
+.row a{color:#86eadc;flex:none;font-weight:bold}
+#learn{padding:94px 0 80px}
+h2{font-size:36px;margin:10px 0 30px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid a{padding:26px;background:#102838;border:1px solid #254657;border-radius:16px}
+.grid a:hover{border-color:#78ebda}
+.grid b{color:#78ebda;font:bold 16px Maple}
+h3{font-size:22px;margin:20px 0 8px}
+footer{border-top:1px solid #294451;color:#aac1cc;padding:28px 0 44px;font-size:14px}
+@media(max-width:700px){
+nav a:first-child{display:none}header{height:66px}.logo{font-size:21px;gap:6px}.logo img{width:30px}nav{gap:13px;font-size:13px}nav a:last-child{padding:8px}
+.hero{padding:62px 16px 50px}.hero p{font-size:15px;max-width:320px;margin:auto}em{display:block}
+.actions a{font-size:14px;padding:14px 15px}button{font-size:14px;padding:10px 12px}
+.sky{height:605px}.frame{padding:4px}.row,footer{font-size:14px;align-items:start;flex-direction:column;gap:10px}
+.grid{grid-template-columns:1fr}#learn{padding:50px 0}h2{font-size:28px}}
+</style>
+<div class="sky" aria-hidden="true"><canvas></canvas></div>
+<header><a href="../intro/" class="logo"><img src="mchrive.png" alt="">Mchrive.</a><nav><a href="../intro/#preview">기능 소개</a><a href="../guide/">사용자 가이드</a><a data-start href="../?start=1">시작하기 ↗</a></nav></header>
+<main>
+<div class="hero">
+<small>메이플스토리 플레이 기록 도우미</small>
+<h1>플레이는 즐겁게, <em>기록은 자동으로.</em></h1>
+<p>게임 창을 공유하면 메카이브가 사냥 시간과 메소·조각 변화를 기록해요.<br>캐릭터별 성장과 이번 주 보스 일정도 한눈에 확인하세요.</p>
+<div class="actions"><a data-start href="../?start=1">메카이브 시작하기 ↗</a><a href="../guide/">웹 가이드 읽기 →</a></div>
+</div>
+<section id="preview" aria-label="기능 미리보기">
+<div class="tabs"></div>
+<a class="frame"><img src="home.png" alt="홈"></a>
+<div class="row" aria-live="polite"><p></p><a></a></div>
+</section>
+<section id="learn"><small>사용자 가이드</small><h2>어디부터 시작할까요?</h2>
+<div class="grid">
+<a href="../guide/#key"><b>01</b><h3>처음 설정하기 →</h3><p>넥슨 API 키를 등록하고 기록할 월드와 캐릭터를 선택하세요.</p></a>
+<a href="../guide/#share"><b>02</b><h3>게임 창 공유하기 →</h3><p>Chrome에서 메이플스토리 창을 선택하고 기록 상태를 확인하세요.</p></a>
+<a href="../guide/#restore"><b>03</b><h3>기존 기록 불러오기 →</h3><p>다른 PC에서 쓰던 백업 파일이나 Google Drive 기록을 복원하세요.</p></a>
+</div></section>
+</main>
+<footer><span>Mchrive · 3.1.23 · 화면은 예시 데이터입니다.</span></footer>
+<script>
+const $=s=>document.querySelector(s)
+if(window.parent!==window&&new URLSearchParams(location.search).get('embedded')==='1'){
+ document.addEventListener('click',event=>{
+  const link=event.target.closest('a')
+  if(!link)return
+  event.preventDefault()
+  if(link.hasAttribute('data-start'))parent.postMessage('mchrive-start',location.origin)
+  else if(link.hash==='#preview')$('#preview').scrollIntoView()
+  else if(link.classList.contains('logo'))window.scrollTo(0,0)
+
+  else window.parent.location.href=link.href
+ })
+}
+const views=[
+['home','홈','달력에서 날짜를 골라 그날의 사냥 시간과 보스 일정을 확인하세요.'],
+['hunt','사냥일지','최근 7일의 사냥 시간과 캐릭터별 타임라인을 비교하세요.'],
+['boss','보스','이번 주 보스 진행 상황과 저장한 전투 기록을 확인하세요.'],
+['assets','메소·조각','창고와 캐릭터의 보유량을 합산하고 날짜별 변화를 살펴보세요.'],
+['growth','육성','캐릭터별 경험치와 심볼 성장 기록을 살펴보세요.']]
+for(const [id,title,text] of views){
+ const btn=document.createElement('button')
+ btn.textContent=title
+ $('.tabs').append(btn)
+ btn.onclick=()=>{
+  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn))
+  $('.frame img').src=id+'.png'
+  $('.frame img').alt=title+' 예시 화면'
+  $('.row p').textContent=text
+  $('.row a').textContent=title+' 사용법 →'
+  $('.frame').href=$('.row a').href='../guide/#'+id
+ }
+}
+$('button').click()
+</script><script src="landscape.js"></script></html>

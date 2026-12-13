@@ -55,7 +55,10 @@ class AssetIdentities{
   same(a,b){return (a.name && a.name===b.name) || (a.key && a.key===b.key) || this.similar(a.visual,b.visual)>=.985;}
   record(c,r){
     const values=c[r.source]??{};
-    for(const k of ['bank','wallet','bankShards','walletShards','points'])if(r[k]!==null)values[k]=r[k];
+    for(const k of ['bank','wallet','bankShards','walletShards','points']){
+      if(k==='bankShards' && r.partialBankShards && values[k]>r[k])continue;
+      if(r[k]!=null)values[k]=r[k];
+    }
     c[r.source]=values;
   }
   matchHud(evidence){

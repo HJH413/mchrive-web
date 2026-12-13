@@ -2,7 +2,6 @@ import {captureSnapshot} from './capture-snapshot.js';
 import {unpackFull} from './full-backup.js';
 import {withDatabase,sqliteRuntime} from './web-database.js';
 import {ensureRecords,recordOperation} from './record-tables.js';
-import './consent.js';
 import {validAppointment} from './appointments.js';
 import {menuPreferences,defaultOrder,screenZoom} from './menu-format.js';
 import {checkedMemo} from './home-data.js';
@@ -340,7 +339,7 @@ async function parse(file){
     return desktopArchive(file);
   }
   if(!file.name.toLowerCase().endsWith('.mchrive-web'))throw Error('백업 파일 확장자를 확인해주세요.');
-  const full=await unpackFull(file);
+  const full=await unpackFull(file,percent=>postMessage({progress:'파일 무결성 검사 '+percent+'%'}));
   let profile=full?.profile,original=full?.desktop;
   if(!full){
     if(file.size>limit)throw Error('기존 백업은 256 MiB까지 지원합니다.');
@@ -348,6 +347,7 @@ async function parse(file){
     profile={...JSON.parse(await parts.state.text()),capture:JSON.parse(await parts.capture.text())};
     original=parts.desktop;
   }
+  postMessage({progress:'계정과 원장 검증 중'});
   const {state,prefs,capture}=profile;
   await native();validateState(state,prefs);validateCapture(capture);
   if(original?.size>limit)throw Error('EXE 백업 크기 오류');
@@ -360,7 +360,7 @@ async function parse(file){
   if(state.bosses===undefined && desktop)state.bosses=desktop.state.bosses;
   if(state.journal===undefined && desktop)state.journal=desktop.state.journal;
   const resources=desktop?.resources??{settings:{},sounds:[]};
-  return {state,prefs,capture,resources,sourceDb:full?.database??desktop?.sourceDb,fights:full?.fights,extra:full?.extra,keepNative:false};
+  return {state,prefs,capture,resources,sourceDb:full?.database?.size?full.database:desktop?.sourceDb,fights:full?.fights,extra:full?.extra,keepNative:false};
 }
 async function captureData(profile,data,records,sourceDb){
   return withDatabase(profile,db=>{
@@ -385,7 +385,6 @@ async function captureData(profile,data,records,sourceDb){
 }
 self.onmessage=async({data})=>{
   try{
-    await globalThis.Consent.require();
     let result;
     if(data.op==='exportDesktop')result=await exportDesktop(data.file,data.connections);
     else if(data.op==='growth'){const {growth,growthUi}=(await desktopArchive(data.file)).state;result={growth,growthUi};}

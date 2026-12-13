@@ -10,11 +10,18 @@ class HuntingFrame {
     const [x,y,w,h]=bounds,key=bounds.join('/');
     if(interrupted||this.key!==key||now>=this.nextCheck){
       const pw=Math.min(w,144),ph=Math.min(h,144);
-      const ptr=this.probe.prepare(pixels,width,[x,y+h-ph,pw,ph]);
-      let measured=this.wasm.browser_hud_scale(ptr,pw,ph,w,h,false);
-      if(!measured){
-        const zoom=this.probe.prepare(pixels,width,[x,y,pw,ph]);
-        measured=this.wasm.browser_hud_scale(zoom,pw,ph,w,h,true);
+      // A docked panel can move both HUD anchors without changing their scale.
+      // Probe the expected 16:9 boundary, but keep the full frame for moved maps.
+      const inset=w-Math.round(h*16/9);
+      const origins=inset>12 && inset+pw<=w?[0,inset]:[0];
+      let measured=0;
+      for(const zoom of [false,true]){
+        for(const left of origins){
+          const ptr=this.probe.prepare(pixels,width,[x+left,zoom?y:y+h-ph,pw,ph]);
+          measured=this.wasm.browser_hud_scale(ptr,pw,ph,w-left,h,zoom);
+          if(measured)break;
+        }
+        if(measured)break;
       }
       // A covered level label gives no evidence that the user changed scale.
       this.scale=measured||(this.key===key&&!interrupted?this.scale:1);

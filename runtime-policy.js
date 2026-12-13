@@ -1,4 +1,4 @@
-// The window polls after consent. Capture workers only read verified decisions.
+// The window polls at startup. Capture workers only read verified decisions.
 const RuntimePolicy=(()=>{
   const url='https://raw.githubusercontent.com/HJH413/Mchrive-Releases/main/runtime-policy.json';
   const grace=3600000,cacheFile='runtime-policy-cache.json';
@@ -88,7 +88,6 @@ const RuntimePolicy=(()=>{
     return JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));
   }
   async function poll(){
-    await Consent.require();
     await ready();
     const envelope=await fetchEnvelope(),p=await verify(envelope);
     await navigator.locks.request('mchrive-runtime-policy-cache',async()=>{
@@ -113,7 +112,7 @@ const RuntimePolicy=(()=>{
     return pending;
   }
   async function activate(listener){
-    await Consent.require();await ready();
+    await ready();
     changed=listener;
     if(!timer){timer=setInterval(tick,1000);tick();}
   }

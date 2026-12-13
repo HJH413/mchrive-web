@@ -336,7 +336,6 @@ async function start(resume,withHunting=true){
   if(resume){stream=resume;pausedStream=null;}
   syncBackupCapture();
   try{
-    await Consent.require();
     if(id!==epoch)return;
     await new Promise((resolve,reject)=>{
       navigator.locks.request('mchrive-profile-use',{mode:'shared',ifAvailable:true},lock=>{
@@ -464,7 +463,7 @@ function showAssets(r){
   const value=v=>v==null?'미확인':BigInt(v).toLocaleString('ko-KR');
   const label=byId('asset-reading');
   if(!r){label.textContent=byId('asset-enable').checked?'창고·인벤토리 대기':'꺼짐';return;}
-  const fields=r.source==='storage'?['창고 메소 '+value(r.bank),'창고 조각 '+value(r.bankShards)]:[];
+  const fields=r.source==='storage'?['창고 메소 '+value(r.bank),'창고 조각 '+value(r.bankShards)+(r.partialBankShards?'개 이상':'')]:[];
   fields.push('소지 메소 '+value(r.wallet),'소지 조각 '+value(r.walletShards));
   if(r.source==='inventory')fields.push('메이플포인트 '+value(r.points));
   label.textContent=fields.join(' / ')+' · '+r.status;

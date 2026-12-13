@@ -22,8 +22,9 @@ function clearMaintenance(scope){
   maintenanceScopes.delete(scope);showMaintenance();
 }
 async function nexonRead(path,key,signal,scope=path.split('?')[0],exactExperience=false){
-  await Consent.require();RuntimePolicy.requireApi();
+  RuntimePolicy.requireApi();
   dispatchEvent(new CustomEvent('mchrive-log',{detail:['api','request_started']}));
+  if(!key)throw Error("계정 탭에서 넥슨 API 키를 다시 등록해주세요.");
   const timeout=AbortSignal.timeout(12000);
   const response=await fetch('https://open.api.nexon.com/maplestory/v1/'+path,{
     headers:{'x-nxopen-api-key':key,Accept:'application/json'},credentials:'omit',cache:'no-store',redirect:'error',

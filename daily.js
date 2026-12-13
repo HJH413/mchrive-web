@@ -1,6 +1,6 @@
 import {recordPublicVisit} from './visit.js';
 async function count(){
-  if(document.visibilityState==='visible'&&(await globalThis.Consent.snapshot()).accepted)await recordPublicVisit();
+  if(document.visibilityState==='visible')await recordPublicVisit();
 }
 const check=()=>count().catch(()=>{});
 check();

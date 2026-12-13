@@ -233,11 +233,15 @@ class AssetReader{
         for(const index of crops.keys())if(index>=100&&index<200){
           amounts.set(index-100,this.total(crops,index,index+1,false));
         }
-        if(count===occupied){
-          r.bankShards=[...amounts.values()].reduce((sum,n)=>sum===null||n===null?null:sum+n,0);
-        }
+        const visible=[...amounts.values()].reduce((sum,n)=>sum===null||n===null?null:sum+n,0);
         const covered=snapshot.coverage?.observe(crops,count,occupied,r.identity?.key,amounts);
-        r.bankShards=covered??r.bankShards;
+        if(covered!=null || count===occupied){
+          r.bankShards=covered??visible;
+        }else if(snapshot.walletShards===0 && visible>0 && (count===null || count>occupied)){
+          // A visible deposit is a lower bound until all storage rows have been read.
+          r.bankShards=visible;
+          r.partialBankShards=true;
+        }
       }
       r.walletShards=snapshot.walletShards;
       r.error=r.bank===null || r.wallet===null;

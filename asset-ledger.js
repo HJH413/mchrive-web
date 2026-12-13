@@ -133,6 +133,9 @@ export function recordReading(doc,r){
     }
   }
   if(!l)return dirty;
+  if(r.partialBankShards && (r.walletShards!==0 || !(r.bankShards>0) || BigInt(r.bankShards)<BigInt(l.storageShards??0))){
+    r={...r,bankShards:null};
+  }
   if(r.source==='inventory'&&r.points!=null){
     const scope=l.connection?'api:'+l.connection+':'+l.account:l.pointsScope??'group:'+l.id;
     const rows=doc.assetPoints??=[];

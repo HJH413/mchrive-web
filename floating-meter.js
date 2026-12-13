@@ -12,16 +12,19 @@ export function floatingMeter(doc,owner){
     if(!ended){
       if(!frame?.nickname)missing.push('닉네임');
       if(!frame?.boss)missing.push('보스');
-      if(!frame?.stats)missing.push('전투분석기');
-      else if(!frame.stats.time||!frame.stats.damage)missing.push('전투 수치');
+      if(frame?.stats && (!frame.stats.time||!frame.stats.damage))missing.push('전투 수치');
     }
     const warning=find('.meter-warning');
-    warning.hidden=!missing.length;
-    warning.textContent=missing.length?'확인 필요 · '+missing.join(' / '):'';
+    const needsWindow=!ended && !!frame && !frame.stats;
+    const hints=[];
+    if(needsWindow)hints.push('전투분석창을 열어주세요.');
+    if(missing.length)hints.push('확인 필요 · '+missing.join(' / '));
+    warning.hidden=!hints.length;
+    warning.textContent=hints.join(' ');
     const available=row && (ended || (frame?.stats?.state==='running' && frame.stats.time && frame.stats.damage && (!frame.boss||row.boss===frame.boss) && row.status!=='전투 종료' && row.measurement==='running'));
     for(const el of panel.children)if(el!==warning)el.hidden=!available;
     const wait=find('.meter-wait');
-    wait.hidden=!!available||!!missing.length;
+    wait.hidden=!!available||!warning.hidden;
     wait.textContent=frame?.stats?.state==='stopped'?'전투분석기 측정 대기':'첫 전투 수치 확인 중';
     if(!available)return;
     const {points,total,seconds}=damageMeter(rows);

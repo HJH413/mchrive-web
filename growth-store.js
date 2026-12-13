@@ -34,7 +34,6 @@ export async function api(person,endpoint,params={},refresh=false){
       return data;
     }).catch(error=>{growthReads.delete(key);throw error;});
   }else{
-    await Consent.require();
     RuntimePolicy.requireApi();
   }
   return entry.value;

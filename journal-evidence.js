@@ -1,11 +1,10 @@
-importScripts('consent.js','vision.js','asset-reader.js','asset-identity.js','character-hud.js');
+importScripts('vision.js','asset-reader.js','asset-identity.js','character-hud.js');
 
 // Compare only stored nickname crops. This worker never opens a capture device or profile.
 let initialized;
 self.onmessage=async({data})=>{
   if(data.references){
     initialized=(async()=>{
-      await Consent.require();
       const wasm=await loadVision(),cv=await self.cv;
       const refs=await Promise.all(data.references.map(async c=>({id:c.id,visuals:[...c.visuals,
         ...(await Promise.all(c.images.map(image=>journalVisual(wasm,image)))).filter(Boolean)]})));

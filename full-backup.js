@@ -3,11 +3,12 @@ const header='MCHRIVE-WEB/2\n';
 const encoder=new TextEncoder();
 const chunkSize=4*1024*1024;
 const maxManifest=32*1024*1024;
-async function hashes(blob){
+async function hashes(blob,onChunk){
   const result=[];
   for(let at=0;at<blob.size;at+=chunkSize){
     const hash=await crypto.subtle.digest('SHA-256',await blob.slice(at,at+chunkSize).arrayBuffer());
     result.push(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join(''));
+    onChunk?.(Math.min(chunkSize,blob.size-at));
   }
   return result;
 }
@@ -29,7 +30,7 @@ export async function fullArchive(profile,desktop,database,fights,extra){
   new DataView(length).setUint32(0,manifest.length,true);
   return new Blob([header,length,manifest,...blobs],{type:'application/octet-stream'});
 }
-export async function unpackFull(file){
+export async function unpackFull(file,onPercent){
   if(await file.slice(0,header.length).text()!==header)return null;
   const offset=header.length+4;
   const length=new DataView(await file.slice(header.length,offset).arrayBuffer()).getUint32(0,true);
@@ -37,10 +38,18 @@ export async function unpackFull(file){
   let pos=offset+length;
   const parts=JSON.parse(await file.slice(offset,pos).text()),blobs=[];
   if(!Array.isArray(parts)||parts.length<4)throw Error('백업 구성 오류');
+  const total=file.size-pos;
+  let checked=0,lastPercent=-1;
+  function advance(bytes){
+    checked+=bytes;
+    const percent=Math.floor(100*checked/total);
+    if(percent!==lastPercent)onPercent?.(percent);
+    lastPercent=percent;
+  }
   for(const part of parts){
     if(!Number.isSafeInteger(part.size)||part.size<0||part.size>file.size-pos||typeof part.type!=='string')throw Error('백업 크기 오류');
     const blob=file.slice(pos,pos+part.size,part.type);
-    if(JSON.stringify(await hashes(blob))!==JSON.stringify(part.hashes))throw Error('백업 해시 불일치');
+    if(JSON.stringify(await hashes(blob,advance))!==JSON.stringify(part.hashes))throw Error('백업 해시 불일치');
     blobs.push(blob);pos+=part.size;
   }
   if(pos!==file.size)throw Error('백업 크기 오류');

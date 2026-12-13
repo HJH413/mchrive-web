@@ -1,3 +1,4 @@
+import {listDrive,uploadDrive,downloadDrive,disconnectDrive} from './google-workspace.js';
 import {confirmAction} from './confirm-action.js';
 import {logEvent} from './diagnostics.js';
 import {readBrowserSettings,storeBrowserSettings} from './browser-settings.js';
@@ -12,10 +13,12 @@ import {fullArchive} from './full-backup.js';
 import {profileExtras,sharedSettings,applySharedSettings} from './profile-store.js';
 
 
-function run(message){
+function run(message,onProgress){
   const worker=new Worker('./backup-worker.js',{type:'module'});
   return new Promise((resolve,reject)=>{
-    worker.onmessage=({data})=>{worker.terminate();if(data.error)reject(Error(data.error));else resolve(data.result);};
+    worker.onmessage=({data})=>{
+      if(data.progress){onProgress?.(data.progress);return;}
+      worker.terminate();if(data.error)reject(Error(data.error));else resolve(data.result);};
     worker.onerror=()=>{worker.terminate();reject(Error('백업 작업자를 실행하지 못했습니다.'));};
     worker.postMessage(message);
   });
@@ -29,7 +32,6 @@ export function backupControls(byId,withBackup){
     if(busy)return false;
     busy=true;save.disabled=restore.disabled=file.disabled=true;
     try{
-      await Consent.require();
       await withBackup(exportOnly,async capture=>{
         if((localStorage.getItem(pointer)||'')!==generation)throw Error('프로필이 변경되었습니다. 새로고침해주세요.');
         await fn(capture);
@@ -43,13 +45,15 @@ export function backupControls(byId,withBackup){
     restore.disabled=!file.files.length;
     note.textContent=file.files.length&&byId('feed').srcObject?'파일을 선택했습니다. 웹 모니터링을 중지한 뒤 파일 검증 및 복원을 누르세요.':'';
   };
-  restore.onclick=()=>operation(async()=>{
+  const restoreFile=source=>operation(async()=>{
     void logEvent('backup','restore_validation_started');
-    const source=file.files[0];note.textContent='파일과 원장 검증 중';
-    const data=await run({op:'parse',file:source});
+    note.textContent='백업 형식 확인 중';
+    const data=await run({op:'parse',file:source},message=>{note.textContent=message;});
+    note.textContent='검증 완료 · 복원 확인 대기 중';
     if(!await confirmAction(source.name+'의 연결 '+data.state.rows.length+'개와 원장 '+data.state.ledgers.length+'개, 보스 전투 '+(data.fights?.length??0)+'건을 복원하고 다시 열까요?')){
       note.textContent='복원을 취소했습니다.';return;
     }
+    note.textContent='검증한 기록을 새 프로필에 저장하는 중';
     const next=crypto.randomUUID();data.resources.previous=generation;
     data.resources.previousShared=sharedSettings();
     const portraitKeys=[];
@@ -90,7 +94,8 @@ export function backupControls(byId,withBackup){
     }
     await logEvent('backup','restore_queued');location.reload();
   });
-  const exportBackup=()=>operation(async liveCapture=>{
+  restore.onclick=()=>restoreFile(file.files[0]);
+  const exportBackup=(cloud=false)=>operation(async liveCapture=>{
     note.textContent='백업 작성 중';
     void logEvent('backup','export_started');
     const capture=liveCapture??await run({op:'readCapture',profile:generation});
@@ -103,6 +108,14 @@ export function backupControls(byId,withBackup){
     state.notifications=await notificationBackup();
     for(const k of prefs){const value=localStorage.getItem(profileName(k));if(value!==null)settings[k]=value;}
     const resources=await readProfile('restore');
+    if(cloud){
+      const count=state.ledgers.filter(l=>l.active).reduce((n,l)=>n+(l.selected?.length??0),0);
+      state.rows=state.rows.map(({id,alias})=>({id,alias,needsKey:true}));
+      const blob=await fullArchive({state,prefs:settings,capture},null,new Blob(),await backupFights(),await profileExtras());
+      await uploadDrive(blob,count);
+      note.textContent='Google Drive에 새 백업을 저장했어요.';
+      return;
+    }
     const connections=state.rows.map(r=>r.id);
     let desktop=resources?.original;
     if(desktop&&!resources.originalConnections?.every(id=>connections.includes(id)))
@@ -114,7 +127,24 @@ export function backupControls(byId,withBackup){
     link.href=url;link.download='Mchrive-web-'+new Date().toISOString().replaceAll(':','-')+'.mchrive-web';
     link.click();void logEvent('backup','export_completed');setTimeout(()=>URL.revokeObjectURL(url),60000);note.textContent='웹 백업을 내보냈습니다.';
   },true);
-  save.onclick=exportBackup;
+  save.onclick=()=>exportBackup();
+  const connect=byId('drive-connect'),controls=byId('drive-actions'),files=byId('drive-files'),load=byId('drive-restore');
+  let backups=[];
+  async function refreshDrive(){
+    backups=await listDrive();
+    files.replaceChildren(...backups.map((entry,i)=>new Option(new Date(entry.createdTime).toLocaleString('ko-KR')+' · 캐릭터 '+(entry.appProperties?.characters??0)+'명',i)));
+    load.disabled=!backups.length;files.hidden=!backups.length;controls.hidden=false;connect.hidden=true;
+  }
+  async function driveAction(fn){
+    const buttons=[connect,...controls.querySelectorAll('button')];
+    buttons.forEach(b=>b.disabled=true);
+    try{await fn();}catch(e){note.textContent=e.message;}
+    finally{buttons.forEach(b=>b.disabled=false);load.disabled=!backups.length;}
+  }
+  connect.onclick=()=>driveAction(async()=>{await refreshDrive();note.textContent=backups.length?'불러올 백업을 선택하세요.':'이 Google 계정에 저장된 백업이 없습니다.';});
+  byId('drive-save').onclick=()=>!document.body.classList.contains('setup-restore')&&driveAction(async()=>{if(await exportBackup(true))await refreshDrive();});
+  load.onclick=()=>driveAction(async()=>{const selected=backups[Number(files.value)];if(selected)await restoreFile(await downloadDrive(selected));});
+  byId('drive-disconnect').onclick=()=>{disconnectDrive();backups=[];files.replaceChildren();controls.hidden=true;connect.hidden=false;note.textContent='이 탭에서 Google Drive 연결을 해제했습니다.';};
   async function show(){
     if(!generation)return;
     const resources=await readProfile('restore'),state=await readProfile(1);

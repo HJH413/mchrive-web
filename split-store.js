@@ -13,7 +13,6 @@ async function transaction(mode,fn){
   });}finally{db.close();}
 }
 async function initialize(){
-  await Consent.require();
   if(await readProfile(splitIndex)!==undefined)return;
   const original=generation&&(await readProfile('restore'))?.original;
   let seed={rows:[],files:{}};

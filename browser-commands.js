@@ -1,3 +1,4 @@
+import {registerCalendar} from './google-workspace.js';
 import * as account from './account-store.js';
 import {refreshBoss,writeBoss} from './boss-store.js';
 import {removeSplit,saveSplit,splitImage} from './split-store.js';
@@ -136,6 +137,7 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
    switch(c.action){
      case 'nexonApi':await api(c);break;
      case 'asset':await asset(c);break;
+     case 'googleCalendar':return registerCalendar(c.event);
      case 'accountMvp':await account.accessAccountProfile(d=>{const g=d.growth??={};(g.mvp??={})[c.connection]={tier:c.tier,target:c.target??g.mvp[c.connection]?.target??''};},true);break;
      case 'openSundayNotice':case 'openGameNotice':case 'appointment':case 'homeMemo':if(!await home.send(c))throw Error(el('home-status').textContent||'요청을 처리하지 못했습니다.');break;
      case 'symbolPlanner':if(c.operation==='refreshEvents'){el('operations-refresh').click();}else await (await services.growth()).send(c);break;

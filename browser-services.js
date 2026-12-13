@@ -22,7 +22,7 @@ const sum=values=>values.some(v=>v!=null)?String(values.reduce((a,v)=>a+BigInt(v
 const region=v=>v?{x:v[0],y:v[1],width:v[2],height:v[3]}:null;
 const voiceEvents=Object.entries(sounds).map(([event,label])=>({event,label,number:numbers[event],available:true}));
 const builtInSounds=voiceEvents.map(v=>({id:'voice:'+v.number,name:v.label,builtin:true,missing:false}));
-const panels={'general-settings':'웹 환경 설정','backup-heading':'백업 복원','perf-values':'성능 상세',
+const panels={'general-settings':'웹 환경 설정','backup-heading':'백업 및 복원','setup-restore':'기존 기록 불러오기','perf-values':'성능 상세',
  'release-notes':'웹 버전·패치노트','dev-panel':'개발자 테스트','diagnostic-screen':'감지 테스트 화면','diagnostic-logs':'오류 로그','ops-panel':'공지·이벤트 편집',
  'hunting-screen':'공유 화면 및 감지','ledger-panel':'자산 기록','journal-heading':'사냥 일지','accounts':'계정 관리','boss-panel':'보스 기록','split-panel':'분배금','app-notices':'앱 공지사항','alert-rule':'알림 설정'};
 export function browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isBossRecording,isHunting,setBossMode,isBossMode,encounterCharacter,developer,dismissAsset,selectDetectedCharacter}){
@@ -92,7 +92,9 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      return '파운틴 최근 판독 · '+fountain+'     메소 회수 · '+(!config.enabled?'미사용':mode[alerts.clock(meso).status]);
    },
    selectPanel(id){
-     const node=el(id);if(!node)throw Error('해당 화면을 열 수 없습니다.');
+     const restoreOnly=id==='setup-restore';
+     document.body.classList.toggle('setup-restore',restoreOnly);
+     const node=el(restoreOnly?'backup-heading':id);if(!node)throw Error('해당 화면을 열 수 없습니다.');
      document.body.classList.add('tool-window');document.querySelectorAll('.tool-visible,.tool-path').forEach(n=>n.classList.remove('tool-visible','tool-path'));
      const box=node.matches('section,details')?node:node.closest('details')??node.closest('section')??node;
      for(let e=box;e&&e!==document.body;e=e.parentElement){e.classList.add('tool-visible');if(e!==box)e.classList.add('tool-path');if(e.tagName==='DETAILS')e.open=true;}
@@ -251,7 +253,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      ['판독 중','두 번째 판독 대기','오래된 판독'].includes(r.status)?'settling':'ready';
    const format=v=>v==null?'미확인':BigInt(v).toLocaleString('ko-KR');
    const values=r?.source==='storage'?['창고 메소 '+format(r.bank),'소지 메소 '+format(r.wallet)]:r?['소지 메소 '+format(r.wallet)]:[];
-   if(r?.source==='storage')values.unshift('창고 조각 '+format(r.bankShards));
+   if(r?.source==='storage')values.unshift('창고 조각 '+format(r.bankShards)+(r.partialBankShards?'개 이상':''));
    if(r)values.unshift('소지 조각 '+format(bag));
    return {...base.assets,...liveBalances,status,message:shardIssue??(r?.error?'가려진 잔액을 확인할 수 없어 이전 기록을 유지합니다.':r?.status??base.assets.message),
      reading:values.length?values.join(' · '):null,
@@ -266,8 +268,8 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const c=alerts.config(),rule=c.rules,opts=readBrowserSettings(),stream=el('feed').srcObject,live=!!stream;
    const journalStatus=!live?'화면 공유 대기':isBossMode()&&isBossRecording()?'현재 보스일지 기록 중':
      !isBossMode()&&journal.isRecording?.()?'현재 사냥일지 기록 중':'일지 기록 대기';
-   alerts.setJournalStatus?.(journalStatus,live,isBossMode());
-   const flags={minimap_detection:c.minimapDetection!==false,location_detection:c.minimapDetection!==false,experience_detection:true,minimap_missing_notification:c.minimapMissing!==false,
+   alerts.setJournalStatus?.(journalStatus,live,isBossMode(),live && isHunting() && !!frame && !frame.region && c.minimapDetection!==false);
+   const flags={minimap_detection:c.minimapDetection!==false,location_detection:c.minimapDetection!==false,experience_detection:true,minimap_missing_notification:c.minimapMissing===true,
      hunting_journal:el('hunt-enable').checked,buff_detection:el('buff-enable').checked,...Object.fromEntries(['rune','booster','fountain','janus','hunting_stop'].map(k=>[k+'_detection',rule[k]?.enabled!==false]))};
    const timer=t=>({...t,...alerts.clock(t)}),mode=RuntimePolicy.mode(),menu=savedMenu();
    const activeIcon=(i,key)=>{
