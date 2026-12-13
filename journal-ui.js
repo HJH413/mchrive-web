@@ -1,3 +1,4 @@
+import {reportFeature} from './feature-event.js';
 import {journalKernels,HuntRecorder,readJournal,dateAt,midnight,daySeconds,resolveRecordingTargets} from './hunting-journal.js';
 import {journalDatabase,journalRows,applyChanges,assignCharacter,saveSettings} from './journal-store.js';
 import {readProfile} from './profile-store.js';
@@ -117,6 +118,7 @@ export async function journalControls(byId){
       while(recorder.operations.length){
         const batch=recorder.operations.slice();
         await applyChanges(batch);recorder.operations.splice(0,batch.length);
+        for(const op of batch)if(op.op==='insert')reportFeature('hunt');
       }
     })();
     try{await writing;void render().catch(showError);}

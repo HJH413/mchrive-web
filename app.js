@@ -1,3 +1,4 @@
+import {reportFeature} from './feature-event.js';
 import {captureModeEvidence} from './capture-mode.js';
 import {rollingClip} from './boss-clip.js';
 import {saveFight,confirmFightExit,attachEndClip,replayDatabase} from './boss-replays.js';
@@ -67,6 +68,7 @@ function archiveEncounter(exitConfirmed=false,watchExit=false){
   deathHighlights=[];
   awaitingExit=watchExit?{at:fight.at,database,saved,phase:row.phase}:null;
   const write=saved.then(async()=>{
+    reportFeature('fight');
     notifyReplay();
     const clip=await video;
     if(clip){await attachEndClip(fight.at,clip,database);notifyReplay();}
@@ -363,6 +365,7 @@ async function start(resume,withHunting=true){
     track.onended=()=>{if(source===stream || source===pausedStream)stop();};
     video.srcObject=source;await video.play();
     if(id!==epoch)return;
+    if(!resume)reportFeature('share');
     preview.hidden=false;buffs.setRunning(hunting);
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
     let sent=0,sentHuntRevision=0,sampledFrame=-1,lastSample=-Infinity,missing=false,lastIconFrame=null;

@@ -1,5 +1,6 @@
 import {identity} from './growth-store.js';
 import {lookupCharacterBasicByName} from './character-lookup.js';
+import {trackAppointment} from './calendar-sync.js';
 import {appointmentAccountNames,appointmentGuestConflict,appointmentNameKey,appointmentPartyProfiles,changeAppointment,fillAppointmentPartyProfiles,hasMissingAppointmentPartyProfile} from './appointments.js';
 import {accessAccountProfile as access,events,portraitUrl,recoverPortrait,refreshBossPortrait} from './account-store.js';
 import {bindBossTarget,viewBoss,writeBoss} from './boss-store.js';
@@ -122,7 +123,8 @@ export function homeControls(byId,openPlan,openDay){
     },
     async send(cmd){
       if(cmd.action==='appointment'){
-        await access(doc=>(window.mchriveDevChangeAppointment??changeAppointment)(doc,cmd),true);
+        const committed=await access(doc=>trackAppointment(doc,cmd,window.mchriveDevChangeAppointment??changeAppointment),true);
+        committed?.();
         await refresh();return true;
       }
       try{

@@ -1,3 +1,4 @@
+import {reportFeature} from './feature-event.js';
 import {lookupCharacterBasicByName} from './character-lookup.js';
 import {loadLedger,upgradeLedger,recordReading,report,editMeasurement,addGroup,settings,exportCsv} from './asset-ledger.js';
 import {readProfile,generation} from './profile-store.js';
@@ -323,7 +324,9 @@ export async function readEquipment(id,signal,refresh=false){
 export async function observe(reading){
   if(!reading?.source || reading.error || reading.status==='판독 중')return;
   await loadLedger();
-  return access(doc=>recordReading(doc,reading)?true:unchanged,true);
+  const changed=await access(doc=>recordReading(doc,reading)?true:unchanged,true);
+  if(changed&&typeof window!=='undefined')reportFeature('asset');
+  return changed;
 }
 export async function confirmAssetReading(reading,confirmed){
   await loadLedger();

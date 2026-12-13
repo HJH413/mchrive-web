@@ -95,6 +95,8 @@ body.tool-window .backup-panel{padding:0;border:0;background:transparent}
 .backup-panel p{margin:0}
 .backup-task,#backup-history{background:#eee;border:1px solid #aabac3;border-radius:6px;padding:clamp(12px,3vw,22px)}
 .backup-task{display:grid;gap:10px}
+.backup-panel [hidden]{display:none!important}
+.backup-panel .backup-management p{margin:6px 0}
 .backup-file-row,.backup-actions,.backup-history-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .backup-file-row{padding:8px;background:#f8fafb;border:1px solid #b8c6ce;border-radius:5px}
 .backup-picker,#backup-filename{min-width:0}
@@ -138,7 +140,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 #tools-confirm button[value="cancel"]{background:#526572}
 </style>
 <dialog id="tools-confirm" data-testid="app-confirm" aria-labelledby="tools-confirm-title" aria-describedby="tools-confirm-message"><h2 id="tools-confirm-title">작업 확인</h2><p id="tools-confirm-message"></p><form method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
-<header>Mchrive <small>웹 <span id="web-version">3.1.23</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.24</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -166,10 +168,14 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.23</h2><time datetime="2026-12-12">2026. 12. 12</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.24</h2><time datetime="2026-12-13">2026. 12. 13</time></header>
 <div class="release-body">
-<h3>Google 연동과 사냥·창고 감지 개선</h3><p>시작 화면에서 Google Drive 백업을 불러오고 설정에서 직접 백업·복원할 수 있습니다. Drive 백업을 복원한 뒤에는 넥슨 API 키를 다시 입력하세요. 웹 백업 파일 검증 중 진행률을 표시합니다.</p><p>보스 일정을 Google 캘린더에 추가할 수 있습니다.</p><p>확장 UI에서 미니맵을 찾는 방식을 개선했습니다. 공개판 알림창은 미니맵이 3초 이상 보이지 않으면 안내를 표시합니다. 비공개판에서는 사냥 알림만 일시정지할 수 있습니다.</p><p>교환 가능한 소지 조각이 0개이면 창고 일부만 보여도 확인한 조각 수량을 반영합니다. 기존 창고 수량이 더 크면 전체를 확인할 때까지 유지합니다.</p>
+<h3>첫 화면 개선과 Google 자동 백업·일정 동기화</h3>
+<p>첫 화면을 더 빠르게 열 수 있도록 필요한 기능부터 불러옵니다. 처음 방문하면 사이트 소개와 사용자 가이드를 볼 수 있고, 시작하기에서 API 키 등록이나 기록 복원을 선택할 수 있습니다.</p>
+<p>설정에서 Google Drive 자동 백업을 켜면 이 탭에서 첫 백업을 저장하고 이후 30분마다 변경된 기록이 있을 때만 저장합니다. 전투 영상은 수동 백업에만 포함됩니다.</p>
+<p>홈에서 Google 캘린더에 등록한 보스 일정을 수정하거나 삭제하면 해당 회차에 반영됩니다. 연결이 끊겼다면 설정에서 같은 Google 계정으로 다시 동기화하세요.</p>
 </div>
+<details><summary>웹 3.1.23</summary><h3>Google 연동과 사냥·창고 감지 개선</h3><p>시작 화면에서 Google Drive 백업을 불러오고 설정에서 직접 백업·복원할 수 있습니다. Drive 백업을 복원한 뒤에는 넥슨 API 키를 다시 입력하세요. 웹 백업 파일 검증 중 진행률을 표시합니다.</p><p>보스 일정을 Google 캘린더에 추가할 수 있습니다.</p><p>확장 UI에서 미니맵을 찾는 방식을 개선했습니다. 공개판 알림창은 미니맵이 3초 이상 보이지 않으면 안내를 표시합니다. 비공개판에서는 사냥 알림만 일시정지할 수 있습니다.</p><p>교환 가능한 소지 조각이 0개이면 창고 일부만 보여도 확인한 조각 수량을 반영합니다. 기존 창고 수량이 더 크면 전체를 확인할 때까지 유지합니다.</p></details>
 <details><summary>웹 3.1.22</summary><h3>첫 설정과 계정 관리 개선</h3><p>처음에는 API 키를 확인하고 관리할 캐릭터를 선택하면 홈으로 이동합니다. MVP는 없음으로 시작하며 계정 탭에서 변경할 수 있습니다.</p><p>월드는 캐릭터가 많은 순으로, 인원이 같으면 이름순으로 표시합니다. 캐릭터는 레벨순으로 표시하며, 처음 선택한 월드의 Lv.260 이상 캐릭터는 미리 선택됩니다. 선택은 직접 변경할 수 있습니다.</p><p>사냥·스킬·보스·수로를 각각 독립된 탭으로 표시하고, 월드 연결 해제와 정령의 펜던트 사용 캐릭터 안내를 정리했습니다.</p></details>
 <details><summary>웹 3.1.21</summary><h3>계정과 캐릭터 표시</h3><p>홈·사냥·스킬·보스·수로·육성의 캐릭터 카드에는 계정에서 등록한 이름만 표시합니다. 메소·조각에서는 등록 이름과 월드로 계정을 구분합니다.</p><p>캐릭터 초상화 요청 시 사이트 주소를 전송하지 않도록 변경했습니다.</p>
 <details><summary>웹 3.1.20</summary>
@@ -445,7 +451,19 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <div id="drive-actions" hidden><select id="drive-files" aria-label="Google Drive 백업 선택"></select>
 <button id="drive-restore" type="button">선택한 백업 불러오기</button>
 <button class="backup-management" id="drive-save" type="button">현재 기록 백업</button>
-<button class="backup-management" id="drive-disconnect" type="button">이 탭 연결 해제</button></div></section>
+<button class="backup-management" id="drive-disconnect" type="button">이 탭 연결 해제</button></div>
+<div class="backup-management">
+  <label><input type="checkbox" id="drive-auto"> 이 탭에서 30분마다 자동 백업</label>
+  <p>지금 한 번 저장하고 이후에는 변경된 기록만 새 파일로 저장합니다. 전투 영상은 수동 백업에만 포함됩니다.</p>
+  <p id="drive-auto-status" role="status"></p>
+  <button type="button" id="drive-retry" hidden>자동 백업 다시 시도</button>
+</div></section>
+<section id="calendar-sync" class="backup-task backup-management" hidden>
+  <h3>Google 캘린더</h3>
+  <p id="calendar-status" role="status"></p>
+  <div><button type="button" id="calendar-retry">다시 동기화</button>
+  <button type="button" id="calendar-disconnect">동기화 해제</button></div>
+</section>
 <div class="backup-task">
   <div>
     <h3>내 PC의 백업 파일</h3>

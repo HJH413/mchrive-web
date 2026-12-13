@@ -1,0 +1,1 @@
+import{f as e,u as t}from"./button-B5VOJOLO.js";var n=e(t(),1);function r(e){let t,r=!1,i=new Set,a=()=>(r||=(t=e(),!0),t),o=e=>(i.add(e),()=>{i.delete(e)}),s=e=>{let n=a(),r=typeof e==`function`?e(n):e;Object.is(n,r)||(t=r,i.forEach(e=>e()))};return{use:()=>[(0,n.useSyncExternalStore)(o,a),s],set:s,reset:()=>s(e())}}export{r as t};

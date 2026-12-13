@@ -139,10 +139,11 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
        const ids=await account.accessAccountProfile((_,targets)=>targets.map(t=>t.id));
        for(const id of ids)await account.refreshBossPortrait(id,false).catch(()=>{});
      };
-     void syncPortraits().catch(()=>{});
+
      setInterval(()=>void syncPortraits().catch(()=>{}),60*60*1000);
      setInterval(()=>{if(alerts.config().timers.some(t=>alerts.clock(t).status==='running'))emit();},500);
      await refresh();
+     void syncPortraits().catch(()=>{});
    },
    dismiss:id=>{for(const [card,k] of cards)if(k===id)card.querySelector('button')?.click();},
    storageShards(reading){liveReading=reading;liveBalances=previewShards();emit();},

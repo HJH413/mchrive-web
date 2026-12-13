@@ -1,4 +1,7 @@
+import {reportFeature} from './feature-event.js';
+import {automaticDrive} from './drive-auto.js';
 import {listDrive,uploadDrive,downloadDrive,disconnectDrive} from './google-workspace.js';
+import {calendarControls} from './calendar-sync.js';
 import {confirmAction} from './confirm-action.js';
 import {logEvent} from './diagnostics.js';
 import {readBrowserSettings,storeBrowserSettings} from './browser-settings.js';
@@ -27,6 +30,7 @@ export function backupControls(byId,withBackup){
   const file=byId('backup-file'),restore=byId('backup-restore'),save=byId('backup-export'),note=byId('backup-status');
   const ledger=byId('backup-ledgers'),voices=byId('backup-voices'),player=byId('backup-audio');
   const prefs=['buff-detection','pendant-detection'];
+  calendarControls(byId);
   let busy=false,mediaUrl;
   async function operation(fn,exportOnly=false){
     if(busy)return false;
@@ -92,12 +96,15 @@ export function backupControls(byId,withBackup){
       await root.removeEntry(profileName('.mchrive-browser',next),{recursive:true}).catch(()=>{});
       throw e;
     }
+    if(document.body.classList.contains('setup-restore'))window.parent.dispatchEvent(new CustomEvent('mchrive-step',{detail:'restored'}));
     await logEvent('backup','restore_queued');location.reload();
   });
   restore.onclick=()=>restoreFile(file.files[0]);
-  const exportBackup=(cloud=false)=>operation(async liveCapture=>{
-    note.textContent='백업 작성 중';
-    void logEvent('backup','export_started');
+  const snapshot=async(liveCapture,cloud,automatic=false)=>{
+    if(!automatic){
+      note.textContent='백업 작성 중';
+      void logEvent('backup','export_started');
+    }
     const capture=liveCapture??await run({op:'readCapture',profile:generation});
     const state=await readProfile(1)??{rows:[],catalogs:{},ledgers:[],focus:null},settings={};
     state.browser=readBrowserSettings();state.menu=savedMenu();
@@ -107,15 +114,24 @@ export function backupControls(byId,withBackup){
     if(state.growth||Object.keys(growthUi).length)state.growthUi=growthUi;
     state.notifications=await notificationBackup();
     for(const k of prefs){const value=localStorage.getItem(profileName(k));if(value!==null)settings[k]=value;}
-    const resources=await readProfile('restore');
     if(cloud){
+      if(automatic&&!state.rows.length&&!state.ledgers.length)throw Error('백업할 계정이 없어요.');
       const count=state.ledgers.filter(l=>l.active).reduce((n,l)=>n+(l.selected?.length??0),0);
       state.rows=state.rows.map(({id,alias})=>({id,alias,needsKey:true}));
-      const blob=await fullArchive({state,prefs:settings,capture},null,new Blob(),await backupFights(),await profileExtras());
-      await uploadDrive(blob,count);
-      note.textContent='Google Drive에 새 백업을 저장했어요.';
-      return;
+      const fights=await backupFights(),extra=await profileExtras();
+      if(automatic){
+        // Keep combat results but omit large video blobs and volatile diagnostic rows.
+        for(const fight of fights){
+          delete fight.clip;
+          for(const death of fight.deaths??[])delete death.clip;
+        }
+        extra.diagnostics=[];
+      }
+      let manifest;
+      const blob=await fullArchive({state,prefs:settings,capture},null,new Blob(),fights,extra,m=>manifest=m);
+      return {blob,count,manifest};
     }
+    const resources=await readProfile('restore');
     const connections=state.rows.map(r=>r.id);
     let desktop=resources?.original;
     if(desktop&&!resources.originalConnections?.every(id=>connections.includes(id)))
@@ -125,16 +141,24 @@ export function backupControls(byId,withBackup){
     const blob=await fullArchive(profile,desktop,database,await backupFights(),await profileExtras());
     const url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download='Mchrive-web-'+new Date().toISOString().replaceAll(':','-')+'.mchrive-web';
-    link.click();void logEvent('backup','export_completed');setTimeout(()=>URL.revokeObjectURL(url),60000);note.textContent='웹 백업을 내보냈습니다.';
-  },true);
+    link.click();reportFeature('backup');void logEvent('backup','export_completed');setTimeout(()=>URL.revokeObjectURL(url),60000);note.textContent='웹 백업을 내보냈습니다.';
+  };
+  const exportBackup=()=>operation(capture=>snapshot(capture,false),true);
+  async function cloudSnapshot(automatic){
+    let result;
+    if(!await operation(async live=>{result=await snapshot(live,true,automatic);},true))
+      throw Error(busy?'다른 작업이 끝난 뒤 다시 시도하세요.':note.textContent);
+    return result;
+  }
   save.onclick=()=>exportBackup();
   const connect=byId('drive-connect'),controls=byId('drive-actions'),files=byId('drive-files'),load=byId('drive-restore');
   let backups=[];
-  async function refreshDrive(){
-    backups=await listDrive();
-    files.replaceChildren(...backups.map((entry,i)=>new Option(new Date(entry.createdTime).toLocaleString('ko-KR')+' · 캐릭터 '+(entry.appProperties?.characters??0)+'명',i)));
+  async function refreshDrive(interactive=true){
+    backups=await listDrive(interactive);
+    files.replaceChildren(...backups.map((entry,i)=>new Option(new Date(entry.createdTime).toLocaleString('ko-KR')+(entry.appProperties?.mode==='auto'?' · 자동 (영상 제외)':'')+' · 캐릭터 '+(entry.appProperties?.characters??0)+'명',i)));
     load.disabled=!backups.length;files.hidden=!backups.length;controls.hidden=false;connect.hidden=true;
   }
+  const auto=automaticDrive(byId,()=>cloudSnapshot(true),refreshDrive);
   async function driveAction(fn){
     const buttons=[connect,...controls.querySelectorAll('button')];
     buttons.forEach(b=>b.disabled=true);
@@ -142,9 +166,15 @@ export function backupControls(byId,withBackup){
     finally{buttons.forEach(b=>b.disabled=false);load.disabled=!backups.length;}
   }
   connect.onclick=()=>driveAction(async()=>{await refreshDrive();note.textContent=backups.length?'불러올 백업을 선택하세요.':'이 Google 계정에 저장된 백업이 없습니다.';});
-  byId('drive-save').onclick=()=>!document.body.classList.contains('setup-restore')&&driveAction(async()=>{if(await exportBackup(true))await refreshDrive();});
+  byId('drive-save').onclick=()=>!document.body.classList.contains('setup-restore')&&driveAction(async()=>{
+    const {blob,count}=await cloudSnapshot(false);
+    await uploadDrive(blob,count);
+    reportFeature('backup');
+    note.textContent='Google Drive에 새 백업을 저장했어요.';
+    await refreshDrive(false);
+  });
   load.onclick=()=>driveAction(async()=>{const selected=backups[Number(files.value)];if(selected)await restoreFile(await downloadDrive(selected));});
-  byId('drive-disconnect').onclick=()=>{disconnectDrive();backups=[];files.replaceChildren();controls.hidden=true;connect.hidden=false;note.textContent='이 탭에서 Google Drive 연결을 해제했습니다.';};
+  byId('drive-disconnect').onclick=()=>{auto.stop();disconnectDrive();backups=[];files.replaceChildren();controls.hidden=true;connect.hidden=false;note.textContent='이 탭에서 Google Drive 연결을 해제했습니다.';};
   async function show(){
     if(!generation)return;
     const resources=await readProfile('restore'),state=await readProfile(1);
