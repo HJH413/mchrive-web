@@ -1,0 +1,54 @@
+/* Shared by React portals and the standalone tools dialog. */
+.action-confirm:is([data-slot],dialog[open]) {
+  --action:#086e78;--tint:#dcf5f2;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:22px;
+  width:min(432px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 28px);
+  overflow:auto;overscroll-behavior:contain;word-break:keep-all;overflow-wrap:anywhere;
+  background:#fbfdfe;color:#233e4b;border:1px solid #b7cbd3;border-radius:14px;
+  box-shadow:0 16px 52px #071c3040,0 3px 12px #071c301a;text-align:left;
+}
+dialog.action-confirm::backdrop {background:#0b1f2b80}
+.action-confirm:is([data-slot],dialog[open])[data-danger=true] {--action:#ab3438;--tint:#fce8e6}
+.action-confirm [data-slot=dialog-header],.action-confirm [data-slot=alert-dialog-header] {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0;border:none;background:none;text-align:left;justify-items:stretch;
+}
+.action-confirm :is(h2,[data-slot=dialog-title],[data-slot=alert-dialog-title]) {
+  display:flex;gap:10px;align-items:center;color:#163845;text-shadow:none;font-size:18px;font-weight:700;line-height:1.4;margin:0;
+}
+.action-confirm h2::before {
+  content:"?" / "";display:grid;place-items:center;flex:none;width:30px;height:30px;
+  color:var(--action);background:var(--tint);border-radius:50%;font:bold 20px Arial,sans-serif;
+}
+.action-confirm[data-danger=true] h2::before {content:"!" / ""}
+.action-confirm[data-info=true] h2::before {content:"i" / ""}
+.action-confirm :is(.action-message,[data-slot=alert-dialog-description]) {
+  margin:0;color:#415c69;font-size:14px;line-height:1.65;
+}
+.action-confirm .action-message p {margin:0;white-space:pre-line;line-height:inherit}
+.action-confirm .action-confirm-record:not([hidden]) {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:12px 14px;background:#edf4f6;border-radius:8px;font-size:13px;
+}
+.action-confirm .action-confirm-record:not([hidden])+p:not(:empty) {margin-top:12px}
+.action-confirm-record strong {color:#173e4b;font-size:15px;line-height:1.45}
+.action-confirm-record:has(dd) strong {font-size:13px;overflow-wrap:anywhere;text-wrap:balance}
+.action-confirm-record dl:not(:empty) {display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #cbdde2;padding-top:10px;margin:6px 0 0;text-align:center}
+.action-confirm-record dl:empty {display:none}
+.action-confirm-record dl div+div {border-left:1px solid #cbdde2}
+.action-confirm-record dt {font-size:12px;color:#48606d}
+.action-confirm-record dd {margin:0;color:#09626d;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.action-confirm :is(.action-buttons,[data-slot=alert-dialog-footer]) {
+  display:flex;flex-flow:row wrap;justify-content:flex-end;gap:8px;margin:2px 0 0;
+}
+.action-confirm :is(.action-buttons,[data-slot=alert-dialog-footer]) button {
+  height:38px;min-width:84px;padding:0 18px;border-radius:7px;border:1px solid #b2c5ce;
+  font-size:14px;font-weight:700;background:#fff;color:#375361;box-shadow:none;text-shadow:none;
+}
+.action-confirm :is(.action-buttons,[data-slot=alert-dialog-footer]) button:last-child {
+  color:white;background:var(--action);border-color:var(--action);
+}
+.action-confirm button:hover {filter:brightness(.93)}
+.action-confirm button:focus-visible {outline:2px solid #168897;outline-offset:2px}
+@media(max-width:420px){
+  .action-confirm:is([data-slot],dialog[open]) {padding:16px;gap:12px}
+  .action-confirm :is(.action-buttons,[data-slot=alert-dialog-footer]) button {flex:1;padding:0 10px}
+}

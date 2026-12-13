@@ -75,7 +75,7 @@ export function splitControls(byId){
       }
       if(r.note)details.append(make('p',r.note));
       if(r.has_image)details.append(button('이미지 열기',async()=>{const blob=await splitImage(r.id);closeImage();preview=URL.createObjectURL(blob);el('image').src=preview;el('preview').hidden=false;}));
-      details.append(button('삭제',async()=>{if(!await confirmAction('이 분배 이력과 첨부 이미지를 삭제할까요?'))return;await removeSplit(r.id);closeImage();await history();channel.postMessage(null);}));
+      details.append(button('삭제',async()=>{if(!await confirmAction('첨부 이미지도 함께 삭제됩니다.',{title:'이 분배 이력을 삭제할까요?',confirmLabel:'이력 삭제',danger:true}))return;await removeSplit(r.id);closeImage();await history();channel.postMessage(null);}));
       box.append(details);
     }
   }

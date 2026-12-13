@@ -1,4 +1,6 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="google-client-id" content="559424955827-pu7rli2at6fuvlchsoddsesjoi2isrt0.apps.googleusercontent.com"><title>메카이브 · 플레이 기록</title>
+<link rel="stylesheet" href="./confirmation.css">
+<link rel="stylesheet" href="./backup.css">
 <link rel="icon" type="image/png" href="./mchrive.png">
 <style>*{box-sizing:border-box}body{margin:0;background:#e8edf0;color:#203545;font:16px system-ui,sans-serif}header{background:#263640;color:white;padding:20px max(5%,calc((100% - 880px)/2));font-weight:bold}small{color:#a8c5cf}main{max-width:880px;margin:36px auto;padding:0 18px}section{border:1px solid #b1c1ca;background:#fafbfc;border-radius:8px;padding:22px}button{border:0;background:#087f91;color:white;font:inherit;font-weight:600;border-radius:6px;padding:9px 18px;cursor:pointer}button:disabled{opacity:.55}dt{color:#536975}dd{margin:4px 0 16px}p{line-height:1.6}figure{margin:16px 0 0}.feed{position:relative}.feed video{display:block;width:100%;height:auto;background:#19232b}.feed canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}figcaption{padding:6px 0;color:#435663;font-size:.9rem}pre.notice{white-space:pre-wrap;font:inherit;line-height:1.65;overflow-wrap:anywhere}#consent-decline{background:#526572;margin-left:8px}#accounts{margin-bottom:18px}#accounts form,#account-actions{margin:12px 0}#accounts label{display:inline-block;margin:4px 8px 4px 0}#accounts select,#accounts input{max-width:100%;padding:5px}#api-maintenance{padding:12px;background:#fff2c4}#world-characters{margin:12px 0}.hunt-panel{margin:16px 0}.hunt-panel select,.hunt-panel input{max-width:100%}.hunt-panel details{margin-top:12px}
 #hunt-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.hunt-day{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;padding:5px 1px;font-size:.8rem;background:#e6eff1;color:#274453}.hunt-day[aria-pressed=true]{outline:2px solid #087f91}.hunt-day i{display:block;width:48%;background:#087f91;margin:4px auto}
@@ -87,99 +89,6 @@ body.tool-window .tool-path>:not(.tool-visible){display:none!important}body.tool
 #report-preview{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafb;border:1px solid #bac5cb;border-radius:4px;padding:12px;margin:0;font-size:.8rem}
 .report-body .report-contact{margin:14px 0 0}
 .report-contact a{color:#145b70}
-body.tool-window .backup-panel{padding:0;border:0;background:transparent}
-.setup-restore .backup-management,body:not(.setup-restore) .setup-restore-copy{display:none!important}
-.tool-window .backup-panel #backup-heading,.tool-window .backup-panel #backup-export{display:none}
-.backup-panel{font-size:.875rem;overflow-wrap:anywhere;word-break:keep-all}
-body.tool-window:has(.backup-panel.tool-visible){padding:12px}
-body.tool-window .backup-panel .backup-task{background:#f8fafb}
-.backup-panel p{line-height:1.45;margin:0}
-.backup-panel h3{margin:0 0 4px;font-size:1rem}
-.backup-task,#backup-history{background:#eee;border:1px solid #aabac3;border-radius:6px;padding:12px 16px}
-.backup-task{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.backup-panel [hidden]{display:none!important}
-
-.backup-task+.backup-task{margin-top:10px}
-.drive-heading,#drive-actions{display:flex;align-items:center;gap:8px}
-.drive-heading{justify-content:space-between;flex-wrap:wrap}
-.drive-heading h3{margin:0}
-.backup-panel #drive-disconnect{background:none;border:0;box-shadow:none;padding:4px;color:#46616f;font-size:.82rem;text-decoration:underline;text-underline-offset:3px}
-#drive-actions{flex-wrap:wrap}
-#drive-files{flex:1 1 15rem;min-width:0;max-width:100%;height:36px;border:1px solid #9bafbb;border-radius:5px;background:white;color:inherit;font:inherit;font-size:.84rem;padding:0 6px}
-#drive-actions button{min-height:36px;white-space:nowrap}
-#drive-files[hidden]+button{display:none}
-#drive-save{flex:0 0 auto}
-#drive-save:has(+[hidden]){flex-grow:1}
-.drive-schedule{border-top:1px solid #c4d0d6;padding-top:9px}
-.drive-schedule label{font-weight:bold}
-#drive-retry{margin-top:6px}
-#drive-panel:has(#drive-connect:not([hidden])){grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
-#drive-connect{grid-column:2;grid-row:1/3;min-height:36px}
-#drive-panel>:is(.drive-schedule,#drive-progress,#drive-status){grid-column:1/-1}
-@media(max-width:550px){
-  #drive-panel:has(#drive-connect:not([hidden])){grid-template-columns:minmax(0,1fr)}
-  #drive-connect{grid-column:auto;grid-row:auto}
-}
-.drive-schedule label{display:flex;align-items:center;gap:7px;cursor:pointer}
-#drive-auto{accent-color:#087f91;margin:0}
-.drive-schedule p{margin-top:5px;font-size:.82rem;color:#49616e}
-#drive-status:empty,#drive-auto-status:empty{display:none}
-#drive-status,#drive-progress{color:#096b72;font-size:.86rem}
-#drive-status[data-error],#drive-auto-status[data-error]{color:#a33515}
-#drive-amount{font-variant-numeric:tabular-nums}
-#drive-meter{display:block;accent-color:#087f91;width:100%;height:12px;margin-top:5px}
-@media(max-width:610px){
-  #drive-save{flex-basis:100%}
-  #drive-files{flex-basis:15rem}
-  #drive-restore{flex:auto}
-}
-.backup-file-row,.backup-history-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.backup-file-row{gap:8px}
-#backup-filename{background:white;border:1px solid #adbfca;padding:8px 10px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.backup-file-row button,.backup-picker{min-height:36px;display:inline-flex;align-items:center;justify-content:center}
-@media(max-width:480px){#backup-restore{flex-basis:100%}}
-.backup-picker,#backup-filename{min-width:0}
-#backup-filename{flex:1 1 8rem}
-.backup-picker,.backup-panel button{font:inherit;font-weight:bold;padding:7px 12px;border:1px solid #607985;border-radius:4px}
-.backup-panel button:disabled,.backup-picker:has(input:disabled){opacity:.5;cursor:default}
-.backup-picker,.backup-panel .backup-secondary{background:linear-gradient(#748894,#435762);color:#fff}
-.backup-picker{position:relative;cursor:pointer}
-.backup-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:inherit}
-.backup-picker:focus-within,.backup-panel :focus-visible{outline:2px solid #087f91;outline-offset:2px}
-.backup-panel #backup-restore{background:linear-gradient(#bdd33b,#9bb521);border-color:#798e24;color:#243015}
-.backup-panel .backup-hint,#backup-summary,#backup-status{color:#415862;font-size:.83rem}
-.backup-panel .backup-callout{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 4px 0;color:#435d6e;font-size:.82rem}
-.backup-callout p:last-child{flex-basis:100%}
-#backup-sharing{color:#824100;font-weight:bold}
-#backup-stop{font-size:.8rem;padding:6px 10px}
-#backup-status:empty{display:none}
-#backup-history{margin-top:12px}
-.backup-history-header{justify-content:space-between}
-.backup-details{border-top:1px solid #b8c6ce;margin-top:8px;padding-top:8px}
-.backup-details summary{cursor:pointer}
-#backup-voice-list:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-#backup-ledgers{padding-inline-start:20px}
-#backup-ledgers li+li{margin-top:6px}
-#backup-voices,#backup-audio{max-width:100%}
-@media(max-width:550px),(max-height:510px){
-  body.tool-window:has(.backup-panel.tool-visible){padding:8px}
-  .backup-panel :is(.backup-task,#backup-history){padding:9px 10px;gap:6px}
-  .backup-panel :is(.backup-picker,button){padding-inline:9px}
-  .backup-panel h3{margin-bottom:0}
-  .backup-panel .backup-callout{padding:6px 0 0;gap:4px 8px}
-  .backup-panel #backup-history{margin-top:8px}
-  .backup-details,.drive-schedule{padding-top:6px}
-  .backup-details{margin-top:6px}
-}
-@media(max-width:550px){
-  .backup-history-header{display:grid;grid-template-columns:1fr auto;gap:6px}
-  .backup-history-header>div{display:contents}
-  #backup-summary{grid-column:1/-1;grid-row:2}
-  .backup-panel #backup-previous{font-size:.8rem;padding:6px}
-  .backup-panel :is(.backup-hint,#backup-summary){font-size:.78rem}
-  .backup-panel #drive-actions{gap:6px}
-}
-#release-notes{max-width:48rem;margin:auto;border:0;border-radius:0;background:#f7f9fa;padding:clamp(16px,4vw,25px);color:#243b45;font-size:14px;line-height:1.65}
 body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 #release-notes .release-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;padding:0 0 12px;border-bottom:1px solid #c3d6da;background:transparent;color:inherit}
 #release-notes h2{margin:0;font-size:1.3rem;line-height:1.35}
@@ -192,14 +101,11 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 #release-notes details{border-top:1px solid #c6d3d6;padding:8px 0}
 #release-notes summary{cursor:pointer;font-weight:600}
 #release-notes p{margin:8px 0}
-#tools-confirm{width:min(28rem,calc(100% - 2rem));padding:1.5rem;border:1px solid #b1c1ca;border-radius:8px;background:#fafbfc;color:#203545;box-shadow:0 8px 26px #11182033}
-#tools-confirm::backdrop{background:#11182080}
-#tools-confirm h2{margin:0;font-size:1.1rem}
-#tools-confirm p{margin:12px 0 18px;white-space:pre-line;overflow-wrap:anywhere}
-#tools-confirm form{display:flex;justify-content:flex-end;gap:.5rem}
-#tools-confirm button[value="cancel"]{background:#526572}
 </style>
-<dialog id="tools-confirm" data-testid="app-confirm" aria-labelledby="tools-confirm-title" aria-describedby="tools-confirm-message"><h2 id="tools-confirm-title">작업 확인</h2><p id="tools-confirm-message"></p><form method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
+<dialog class="action-confirm" id="tools-confirm" data-testid="app-confirm" aria-labelledby="tools-confirm-title" aria-describedby="tools-confirm-message"><h2 id="tools-confirm-title">작업 확인</h2><div class="action-message" id="tools-confirm-message">
+  <div class="action-confirm-record" hidden><span></span><strong></strong><dl></dl></div>
+  <p></p>
+</div><form class="action-buttons" method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
 <header>Mchrive <small>웹 <span id="web-version">3.1.25</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
@@ -491,11 +397,11 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <h2 id="backup-heading">백업 및 복원</h2>
 <section class="backup-task" id="drive-panel">
   <div class="drive-heading">
-    <h3>Google Drive</h3>
+    <h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-1-9.9A7 7 0 0 1 18 10a4 4 0 1 1 0 8Z"/></svg>Google Drive</h3>
     <button id="drive-disconnect" type="button" hidden>이 탭 연결 해제</button>
   </div>
   <p class="setup-restore-copy">백업을 저장한 Google 계정으로 연결한 뒤 날짜를 선택하세요.</p>
-  <p class="backup-management">수동 백업에는 전투 영상이 포함됩니다. Drive에서 복원한 뒤 넥슨 API 키를 다시 입력하세요.</p>
+  <p class="backup-management">수동 백업에는 보스 영상이 포함됩니다. 복원 후 넥슨 API 키를 다시 입력하세요.</p>
   <button id="drive-connect" type="button">Google Drive 연결</button>
   <div id="drive-actions" hidden>
     <button class="backup-management" id="drive-save" type="button">현재 기록 백업</button>
@@ -509,7 +415,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
   <p id="drive-status" role="status"></p>
   <div class="backup-management drive-schedule">
     <label><input type="checkbox" id="drive-auto"> 이 탭에서 30분마다 자동 백업</label>
-    <p>변경된 기록만 저장합니다(영상 제외). 계정별 자동 백업은 최근 10개만 남기고 이전 파일은 영구 삭제합니다.</p>
+    <p>영상은 제외하고 변경된 기록만 저장합니다. 계정별로 최근 자동 백업 10개를 남기고 이전 자동 백업은 영구 삭제합니다.</p>
     <p id="drive-auto-status" role="status"></p>
     <button type="button" id="drive-retry" hidden>자동 백업 다시 시도</button>
   </div>
@@ -521,7 +427,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
   <button type="button" id="calendar-disconnect">동기화 해제</button></div>
 </section>
 <div class="backup-task pc-backup">
-  <h3>내 PC에서 복원</h3>
+  <h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>내 PC에서 복원</h3>
   <div class="backup-file-row">
     <label class="backup-picker">
       <span aria-hidden="true">파일 선택</span>
@@ -537,11 +443,11 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <div class="backup-callout">
   <p id="backup-sharing" hidden>복원 전 화면 공유를 중지하세요.</p>
   <button id="backup-stop" class="backup-secondary" type="button" hidden>화면 공유 중지</button>
-  <p>새 프로필로 복원하며 기존 기록은 유지합니다.</p>
+  <p>새 프로필로 복원됩니다. 기존 기록은 그대로 남습니다.</p>
 </div>
 <div id="backup-history" hidden>
   <div class="backup-history-header">
-    <div><h3>현재 복원 프로필</h3><p id="backup-summary"></p></div>
+    <div><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 2.2 8M12 7v5l3 2"/></svg>현재 복원 프로필</h3><p id="backup-summary"></p></div>
     <button id="backup-previous" class="backup-secondary" type="button" hidden>이전 프로필로 돌아가기</button>
   </div>
   <div id="backup-voice-list" class="backup-details" hidden>

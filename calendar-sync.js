@@ -1,3 +1,4 @@
+import {confirmAction} from './confirm-action.js';
 import {googleCalendarEnabled} from './calendar-feature.js';
 import {occurs} from './appointments.js';
 import {generation,pointer,profileName} from './profile-key.js';
@@ -86,8 +87,8 @@ export function calendarControls(byId){
     catch(e){note.textContent=e.message;}
     finally{retry.disabled=false;}
   };
-  byId('calendar-disconnect').onclick=()=>{
-    if(confirm('모든 회차의 동기화와 대기 중인 변경을 취소할까요? Google 캘린더에 이미 등록된 일정은 유지됩니다.')){
+  byId('calendar-disconnect').onclick=async()=>{
+    if(await confirmAction('대기 중인 변경은 취소되며 Google 캘린더에 이미 등록된 일정은 유지됩니다.',{title:'모든 회차의 동기화를 중지할까요?',confirmLabel:'동기화 중지'})){
       disconnectCalendar();save([]);
     }
   };

@@ -84,14 +84,14 @@ export function accountControls(byId,buffs){
   byId('account-sync').onclick=()=>perform(()=>accounts.refresh(connection));
   byId('account-delete').onclick=async()=>{
     const id=connection;
-    if(!id || !await confirmAction('이 연결의 키와 월드별 자산·이력을 삭제할까요?'))return;
+    if(!id || !await confirmAction('저장한 키와 월드별 자산·이력이 삭제됩니다.',{title:'계정 연결을 삭제할까요?',confirmLabel:'연결 삭제',danger:true}))return;
     await perform(async()=>{
       await accounts.remove(id);clearMaintenance(id);
       if(connection===id){connection=account=worldName='';syncAlias();}
     });
   };
   byId('world-register').onclick=()=>perform(()=>accounts.register(connection,account,worldName,selected()));
-  byId('world-unlink').onclick=async()=>{const {ledger}=selection();if(ledger && await confirmAction('이 월드의 연동을 해제할까요? 기록은 보관합니다.'))
+  byId('world-unlink').onclick=async()=>{const {ledger}=selection();if(ledger && await confirmAction('기록은 그대로 보관합니다.',{title:'이 월드의 연동을 해제할까요?',confirmLabel:'연동 해제'}))
     perform(()=>accounts.unlink(ledger.id));};
   async function readBasic(){
     const id=basicId;if(!id || basicPending)return;

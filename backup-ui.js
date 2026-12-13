@@ -60,7 +60,10 @@ export function backupControls(byId,withBackup){
     status.textContent='백업 형식 확인 중';
     const data=await run({op:'parse',file:source},message=>{status.textContent=message;});
     status.textContent='검증 완료 · 복원 확인 대기 중';
-    if(!await confirmAction(source.name+'의 연결 '+data.state.rows.length+'개와 원장 '+data.state.ledgers.length+'개, 보스 전투 '+(data.fights?.length??0)+'건을 복원하고 다시 열까요?')){
+    if(!await confirmAction('새 프로필로 복원합니다. 기존 기록은 그대로 남습니다.',{
+      title:'이 백업을 복원할까요?',label:'백업 파일',value:source.name,confirmLabel:'복원하기',
+      stats:[['계정 연결',data.state.rows.length+'개'],['원장',data.state.ledgers.length+'개'],['보스 전투',(data.fights?.length??0)+'건']]
+    })){
       status.textContent='복원을 취소했습니다.';return;
     }
     status.textContent='검증한 기록을 새 프로필에 저장하는 중';
@@ -108,7 +111,6 @@ export function backupControls(byId,withBackup){
   restore.onclick=()=>restoreFile(file.files[0]);
   const snapshot=async(liveCapture,cloud,automatic=false)=>{
     if(!automatic){
-      if(!cloud)note.textContent='백업 작성 중';
       void logEvent('backup','export_started');
     }
     const capture=liveCapture??await run({op:'readCapture',profile:generation});
@@ -147,9 +149,9 @@ export function backupControls(byId,withBackup){
     const blob=await fullArchive(profile,desktop,database,await backupFights(),await profileExtras());
     const url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download='Mchrive-web-'+new Date().toISOString().replaceAll(':','-')+'.mchrive-web';
-    link.click();reportFeature('backup');void logEvent('backup','export_completed');setTimeout(()=>URL.revokeObjectURL(url),60000);note.textContent='웹 백업을 내보냈습니다.';
+    link.click();reportFeature('backup');void logEvent('backup','export_completed');setTimeout(()=>URL.revokeObjectURL(url),60000);
   };
-  const exportBackup=()=>operation(capture=>snapshot(capture,false),true);
+  const exportBackup=()=>operation(capture=>snapshot(capture,false),true,null);
   async function cloudSnapshot(automatic){
     let result;
     showProgress('플레이 기록 모으는 중');
@@ -157,7 +159,14 @@ export function backupControls(byId,withBackup){
       throw Error('다른 백업 작업을 처리하고 있습니다.');
     return result;
   }
-  save.onclick=()=>exportBackup();
+  // The settings tab owns its download feedback. Only standalone tools display it here.
+  save.onclick=async()=>{
+    note.textContent='백업 작성 중';
+    try{
+      await exportBackup();
+      note.textContent='웹 백업을 내보냈습니다.';
+    }catch(e){note.textContent='백업 처리 실패 · '+e.message;}
+  };
   const connect=byId('drive-connect'),controls=byId('drive-actions'),files=byId('drive-files'),load=byId('drive-restore');
   let backups=[];
   async function refreshDrive(interactive=true,listing){
@@ -246,7 +255,7 @@ export function backupControls(byId,withBackup){
       Object.keys(resources.settings).length+'개 · 음성 파일 '+resources.sounds.length+'개';
     byId('backup-previous').hidden=typeof resources.previous!=='string';
     byId('backup-previous').onclick=()=>operation(async()=>{
-      if(!await confirmAction('복원 직전 프로필로 돌아갈까요?'))return;
+      if(!await confirmAction('복원 직전에 사용하던 프로필로 앱을 다시 엽니다.',{title:'이전 프로필로 돌아갈까요?',confirmLabel:'돌아가기'}))return;
       applySharedSettings(resources.previousShared);
       if(resources.previous)localStorage.setItem(pointer,resources.previous);else localStorage.removeItem(pointer);
       location.reload();
@@ -281,6 +290,6 @@ export function backupControls(byId,withBackup){
   show().catch(()=>{note.textContent='복원 내역을 읽지 못했습니다.';});
   return async()=>{
     if(busy||transferring)throw Error('다른 백업 작업을 처리하고 있습니다.');
-    if(!await exportBackup())throw Error(note.textContent);
+    await exportBackup();
   };
 }
