@@ -1,3 +1,4 @@
+import {googleCalendarEnabled} from './calendar-feature.js';
 const scope={drive:'https://www.googleapis.com/auth/drive.appdata',calendar:'https://www.googleapis.com/auth/calendar.events.owned'};
 const sessions=new Map();
 let library;
@@ -6,6 +7,7 @@ export function connected(kind){return sessions.get(kind)?.until>Date.now();}
 export function disconnectCalendar(){sessions.delete('calendar');}
 export async function connectCalendar(){await authorize('calendar');}
 async function authorize(kind,interactive=true){
+  if(kind==='calendar'&&!googleCalendarEnabled)throw Error('Google 캘린더 연결이 비활성화되어 있습니다.');
   const cached=sessions.get(kind);
   if(cached?.until>Date.now())return cached.token;
   if(!interactive)throw Error('Google 연결이 만료됐어요. 다시 연결하세요.');

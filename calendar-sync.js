@@ -1,3 +1,4 @@
+import {googleCalendarEnabled} from './calendar-feature.js';
 import {occurs} from './appointments.js';
 import {generation,pointer,profileName} from './profile-key.js';
 import {connected,connectCalendar,disconnectCalendar,registerCalendar,syncOccurrence} from './google-workspace.js';
@@ -25,6 +26,7 @@ export async function linkOccurrence(event){
 // A following edit may move earlier occurrences onto a different local series.
 // Keep the original Google ID and marker even when the local ID changes.
 export function trackAppointment(doc,cmd,change){
+  if(!googleCalendarEnabled){change(doc,cmd);return;}
   const original=doc.appointments?.find(e=>e.id===cmd.id);
   change(doc,cmd);
   if(!original)return;
@@ -49,7 +51,7 @@ export function trackAppointment(doc,cmd,change){
 }
 
 export async function flushCalendar(){
-  if(!connected('calendar'))return;
+  if(!googleCalendarEnabled||!connected('calendar'))return;
   await navigator.locks.request(key,async()=>{
     for(const entry of links().filter(row=>row.pending)){
       if((localStorage.getItem(pointer)||'')!==generation||!connected('calendar'))break;
@@ -61,6 +63,7 @@ export async function flushCalendar(){
   });
 }
 export function calendarControls(byId){
+  if(!googleCalendarEnabled)return;
   const panel=byId('calendar-sync'),note=byId('calendar-status'),retry=byId('calendar-retry');
   let notice;
   function render(){
