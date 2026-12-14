@@ -137,6 +137,16 @@ function readPercent(p,w,x,y){
   const value=parseFloat(text);
   return value<=100?value:null;
 }
+// Clock face and the first letter of 남은시간, paired with the seconds suffix.
+// The timer can outlive the portrait during a phase change.
+const clockLabel=[4243512,4243582,29409518,29409775,5816719,5226751,4194558,124,8323088,4390912,4390912,8323072];
+function bossClock(p,w,cx,top){
+  for(let dy=-2;dy<=2;dy++)for(let dx=-1;dx<=1;dx++){
+    if(matchesLetters(p,w,cx-99+dx,top+70+dy,25,clockLabel) &&
+      [86,73].some(offset=>matchesLetters(p,w,cx+offset+dx,top+87+dy,12,lucidSeconds)))return true;
+  }
+  return false;
+}
 function reviveDialog(p,w,cx,cy){
   // Cyan dialog on either side of the stone, anchored to the client center.
   for(const dx of [-200,195]){
@@ -172,7 +182,8 @@ export function observeBoss(p,w,h,[left,top,width,height],trackingBoss=true){
     for(let y=top+height*.2|0;y<top+height*.8;y+=40)for(let col=left+width*.2|0;col<left+width*.8;col+=40){
       const n=(y*w+col)*4;count++;if(Math.max(p[n],p[n+1],p[n+2])<24)dark++;
     }
-    return {name:null,death,practice,stats,black:count>0&&dark/count>.95};
+    const clock=width>=210 && height>=102 && bossClock(p,w,cx,top);
+    return {name:null,death,practice,clock,stats,black:count>0&&dark/count>.95};
   }
   let fill=0;
   for(let i=0;i<758;i++){

@@ -269,7 +269,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const c=alerts.config(),rule=c.rules,opts=readBrowserSettings(),stream=el('feed').srcObject,live=!!stream;
    const journalStatus=!live?'화면 공유 대기':isBossMode()&&isBossRecording()?'현재 보스일지 기록 중':
      !isBossMode()&&journal.isRecording?.()?'현재 사냥일지 기록 중':'일지 기록 대기';
-   alerts.setJournalStatus?.(journalStatus,live,isBossMode(),live && isHunting() && !!frame && !frame.region && c.minimapDetection!==false);
+   alerts.setJournalStatus?.(journalStatus,live,isBossMode(),live && isHunting() && !!frame && !frame.region && !frame.bossHud && !frame.cashShop && c.minimapDetection!==false);
    const flags={minimap_detection:c.minimapDetection!==false,location_detection:c.minimapDetection!==false,experience_detection:true,minimap_missing_notification:c.minimapMissing===true,
      hunting_journal:el('hunt-enable').checked,buff_detection:el('buff-enable').checked,...Object.fromEntries(['rune','booster','fountain','janus','hunting_stop'].map(k=>[k+'_detection',rule[k]?.enabled!==false]))};
    const timer=t=>({...t,...alerts.clock(t)}),mode=RuntimePolicy.mode(),menu=savedMenu();

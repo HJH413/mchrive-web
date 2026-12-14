@@ -93,6 +93,7 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
      if(c.name==='minimap_missing_notification')return alerts.update(s=>{s.minimapMissing=c.value;});
      if(c.name==='minimap_detection'){
        if(!c.value&&el('hunt-enable').checked)throw Error('사냥 일지 기록을 먼저 꺼주세요.');
+       if(!c.value&&alerts.config().enabled&&alerts.config().auto)throw Error('메소 회수의 사냥터 자동 시작을 먼저 꺼주세요.');
        return alerts.update(s=>{s.minimapDetection=c.value;});
      }
      if(c.name==='hunting_journal'){

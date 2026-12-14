@@ -313,7 +313,7 @@ function toggleHunting(){
 }
 function setHunting(enabled){
   hunting=enabled;huntRevision++;buffs.setRunning(hunting);
-  if(!hunting) {alerts.stop(true);void journal.stop('사냥 모니터링 중지');}
+  if(!hunting) {alerts.stop(true,true);void journal.stop('사냥 모니터링 중지');}
 
   window.browserServices?.frame(null);
 }

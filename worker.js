@@ -1,6 +1,6 @@
 importScripts('runtime-policy.js','vision.js','hunting-frame.js','monitoring-worker.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
 let timedIcons,huntingFrame,assetFrame;
-let bossObserver,bossModuleUrl,nextBossSample=0;
+let bossObserver,bossModuleUrl,nextBossSample=0,bossHudUntil=-Infinity;
 let runeCandidate=null;
 let huntStartReader;
 let connection,profile='',module,clientFrame,resultPtr,observations,experienceTracker;
@@ -151,6 +151,7 @@ async function processFrame(data){
     const interrupted=data.captureInterrupted??data.discontinuity;
     let sourceBounds=clientBounds(original,data.width,data.height);
     let bossReading;
+    if(data.discontinuity || interrupted)bossHudUntil=-Infinity;
     if((data.bossMode || data.autoDetect) && (now>=nextBossSample || interrupted)){
       const moduleUrl=data.bossDevModule??'./boss-observer.js';
       if(moduleUrl!==bossModuleUrl){
@@ -160,6 +161,7 @@ async function processFrame(data){
         bossModuleUrl=moduleUrl;
       }
       bossReading=bossObserver(original,data.width,data.height,sourceBounds,data.trackingBoss);
+      if(bossReading.name||bossReading.clock||bossReading.practice||bossReading.death)bossHudUntil=now+2;
       nextBossSample=now+.4;
     }
     let {pixels,width,height,bounds}=huntingFrame.prepare(original,data.width,data.height,sourceBounds,now,interrupted);
@@ -233,9 +235,13 @@ async function processFrame(data){
         ?new BigUint64Array(module.memory.buffer,resultPtr,1)[0].toString():null;
     }
     const checkStop=hunting&&data.buffs?.stopEnabled===true;
-    if(checkStop)huntStartReader??=await import("./hunt-start.js");
-    const cashShop=checkStop&&huntStartReader.cashShopFooter(original,data.width,data.height);
-    const experience=checkStop&&data.buffs?.needExperience!==false&&location===2&&!cashShop?
+    const bossHud=now<bossHudUntil;
+    const checkMissing=locate&&hunting&&data.buffs?.warnMissingMap&&!region&&location!==3&&!bossHud;
+    const checkShop=checkStop || checkMissing || (hunting && data.buffs?.autoMeso===true);
+    if(checkShop)huntStartReader??=await import("./hunt-start.js");
+    const cashShop=checkShop&&huntStartReader.cashShopFooter(original,data.width,data.height);
+    const checkStart=checkStop&&data.buffs?.needExperience!==false&&location===2;
+    const experience=(checkStart||checkMissing)&&!cashShop?
       huntStartReader.readExperience(original,data.width,data.height):null;
     let journal,asset=null,pending,pendantCharacter;
     const roster=data.roster??data.journal?.roster;
@@ -309,5 +315,5 @@ async function processFrame(data){
       pendant.hud={...hud,region:sourceRect(hud.region),previewSize:hud.preview?hud.region.slice(2):null};
     }
     const sourceIcons=icons?.map(state=>state?{...state,region:sourceRect(state.region)}:state)??null;
-    self.postMessage({kind:'frame',cashShop,experience,bossReading,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons?.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
+    self.postMessage({kind:'frame',cashShop,experience,bossReading,bossHud,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons?.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
 }

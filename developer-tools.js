@@ -43,6 +43,16 @@ export function developerControls(el,alerts){
   panel.ontoggle=()=>{clearInterval(timer);if(panel.open){roster();timer=setInterval(query,300000);}
     else{request?.abort();request=null;data=null;draw();}};
   accountEvents.addEventListener('change',roster);
+  const history=document.createElement('pre');
+  el('dev-fire').after(history);
+  const recent=[];
+  alerts.watchMeso?.((reason,at)=>{
+    const config=alerts.config(),timer=config.timers.find(t=>t.id===config.meso);
+    const time=new Date(performance.timeOrigin+at*1000).toLocaleTimeString('ko-KR',{hour12:false});
+    recent.unshift(time+' · '+reason+' · '+Math.ceil(alerts.clock(timer).remaining)+'초 남음');
+    recent.length=Math.min(recent.length,8);
+    history.textContent='메소 회수 최근 상태\n'+recent.join('\n');
+  });
   const event=el('dev-alert');for(const [id,label] of Object.entries(events))event.add(new Option(label,id));
   function timers(){const selected=event.value;
     for(const o of [...event.options])if(o.value.startsWith('timer:'))o.remove();
