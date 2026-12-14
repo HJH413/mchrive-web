@@ -1,6 +1,12 @@
 import {damageMeter,formatDamage,chartSeries,fightClock} from './damage-meter.js';
 
 export function floatingMeter(doc,owner){
+  // The floating document cannot reload protected font URLs from the app.
+  for(const face of owner.document.fonts){
+    if(face.family.replace(/["']/g,'')!=='MapleStory')continue;
+    doc.fonts.add(face);
+    doc.body.style.fontFamily='MapleStory, MchriveAlert, system-ui, sans-serif';
+  }
   const panel=doc.createElement('div');
   panel.className='float-meter';
   panel.innerHTML='<div class="meter-warning" role="status"></div><div class="meter-wait"></div><div class="meter-battle"><strong></strong><time></time></div><div class="meter-trace"><div><small>최근 DPS</small><b></b></div><svg viewBox="0 0 700 115" preserveAspectRatio="none" role="img" aria-label="초당 데미지 추이"><path fill="#c5e4e2"></path><path fill="none" stroke="#127e85" stroke-width="2" vector-effect="non-scaling-stroke"></path></svg></div><div class="meter-axis"></div><div class="meter-summary"></div>';

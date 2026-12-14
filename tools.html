@@ -70,7 +70,7 @@ background:conic-gradient(currentColor var(--alert-remaining),#ffffff38 0);trans
 #general-settings label{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 #capture-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px}#capture-controls p{margin:8px 0}
 @media(max-width:480px){#main-menu{position:static}}
-@font-face{font-family:MapleStory;src:url(./fonts/Maplestory%20Light.ttf)}body.tool-window{padding:14px;background:#e8ebed;color:#34434d;font-family:MapleStory,"Malgun Gothic",sans-serif}
+@font-face{font-family:ToolMapleStory;src:url(./fonts/Maplestory%20Light.ttf)}body.tool-window{padding:14px;background:#e8ebed;color:#34434d;font-family:ToolMapleStory,"Malgun Gothic",sans-serif}
 body.tool-window>:not(.tool-visible):not(#tools-confirm[open]),body.tool-window #monitoring>:not(.tool-visible){display:none}
 body.tool-window .tool-path>:not(.tool-visible){display:none!important}body.tool-window #monitoring{margin:0;max-width:none;padding:0}body.tool-window section{background:#eeeeee}
 .diagnostic-report{background:#eee}
@@ -106,7 +106,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
   <div class="action-confirm-record" hidden><span></span><strong></strong><dl></dl></div>
   <p></p>
 </div><form class="action-buttons" method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
-<header>Mchrive <small>웹 <span id="web-version">3.1.25</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.26</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -134,13 +134,19 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.25</h2><time datetime="2026-12-13">2026. 12. 13</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.26</h2><time datetime="2026-12-15">2026. 12. 15</time></header>
 <div class="release-body">
+<h3>수로 주차와 점수 조회 개선</h3>
+<p>보스와 같은 목요일부터 수요일까지를 한 주로 집계합니다. 주차 아래에 날짜 범위를 표시하고, 기존 월요일 기준 기록은 이전 기록에서 따로 볼 수 있습니다.</p>
+<p>수로 화면을 열면 한국 시간 기준으로 그날 아직 조회하지 않은 캐릭터의 점수를 자동으로 확인합니다. 새로고침을 누르면 다시 조회할 수 있습니다.</p>
+<p>그래프에 마우스를 올리면 해당 주차의 최고 점수와 기록한 캐릭터 이름을 함께 볼 수 있습니다.</p>
+</div>
+<details><summary>웹 3.1.25</summary>
 <h3>백업 진행률과 Google Drive 보관 방식 개선</h3>
 <p>설정 → 백업·복원에서 PC에 파일을 저장하거나 백업 관리를 열어 Google Drive 백업과 기록 복원을 할 수 있습니다. 브라우저 저장 공간과 보스 영상 용량도 확인할 수 있습니다.</p>
 <p>Google Drive 백업 중 파일 준비와 업로드 진행률을 표시합니다. 전송이 100%에 도달하면 저장 완료 메시지를 확인하세요.</p>
 <p>자동 백업에 성공하면 같은 Google 계정에 저장된 자동 백업 중 최근 10개만 남기고 이전 파일은 영구 삭제합니다. 기존 자동 백업에도 적용됩니다. 수동 백업은 유지됩니다.</p>
-</div>
+</details>
 <details><summary>웹 3.1.24</summary><h3>첫 화면 개선과 Google Drive 자동 백업</h3>
 <p>첫 화면을 더 빠르게 열 수 있도록 필요한 기능부터 불러옵니다. 처음 방문하면 사이트 소개와 사용자 가이드를 볼 수 있고, 시작하기에서 API 키 등록이나 기록 복원을 선택할 수 있습니다.</p>
 <p>설정에서 Google Drive 자동 백업을 켜면 이 탭에서 첫 백업을 저장하고 이후 30분마다 변경된 기록이 있을 때만 저장합니다. 전투 영상은 수동 백업에만 포함됩니다.</p></details>
