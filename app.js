@@ -23,6 +23,10 @@ import {observe,confirmAssetReading} from './account-store.js';
 import {buffControls} from './buff-controls.js';
 const byId=id=>document.getElementById(id);
 diagnosticControls(byId);
+function startupStage(step){
+  if(window.frameElement?.id==='browser-services')window.frameElement.dispatchEvent(new CustomEvent('startup-stage',{detail:step}));
+}
+startupStage(2);
 const returnHome=await menuControls(byId);
 const alerts=await alertControls(byId).catch(e=>{
   byId('alerts-status').textContent='알림 설정을 열 수 없습니다. '+e.message;
@@ -35,6 +39,7 @@ const openPlan=bossControls(byId);
 assetControls(byId);
 const buffs=buffControls(byId);
 const accounts=accountControls(byId,buffs);
+startupStage(3);
 const journal=await journalControls(byId).catch(e=>{
   byId('hunt-enable').disabled=true;
   byId('hunt-status').textContent='사냥 일지를 열 수 없습니다. '+e.message;
@@ -568,6 +573,7 @@ function captureGameFrame(){
 }
 
 if(window.frameElement?.id==='browser-services'){
+  startupStage(4);
   const {browserServices}=await import('./browser-services.js');
   window.browserServices=browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isBossRecording:()=>!!lastBossName,isHunting:()=>hunting,setBossMode,isBossMode:()=>bossMode,encounterCharacter,developer,selectDetectedCharacter,dismissAsset(id){
     if(!worker)throw Error('자산 감지가 종료되었습니다.');

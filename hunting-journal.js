@@ -12,9 +12,17 @@ export function resolveRecordingTargets(targets,roster){
   }
   return [...new Set(targets.map(id=>current.has(id)?id:aliases.get(id)??id))];
 }
+// Share compilation within this page, but keep each consumer's WASM memory separate.
+const modules=new Map();
+export async function huntingKernel(name){
+  if(!modules.has(name)){
+    modules.set(name,WebAssembly.compileStreaming(fetch('./hunting-'+name+'.wasm'))
+      .catch(error=>{modules.delete(name);throw error;}));
+  }
+  return (await WebAssembly.instantiate(await modules.get(name))).exports;
+}
 export async function journalKernels(){
-  const load=async name=>(await WebAssembly.instantiateStreaming(fetch('./hunting-'+name+'.wasm'))).instance.exports;
-  const [clock,reader]=await Promise.all([load('clock'),load('journal')]);
+  const [clock,reader]=await Promise.all([huntingKernel('clock'),huntingKernel('journal')]);
   return {clock,reader};
 }
 
