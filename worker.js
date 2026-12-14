@@ -2,7 +2,7 @@ importScripts('runtime-policy.js','vision.js','hunting-frame.js','monitoring-wor
 let timedIcons,huntingFrame,assetFrame;
 let bossObserver,bossModuleUrl,nextBossSample=0,bossHudUntil=-Infinity;
 let runeCandidate=null;
-let huntStartReader;
+let huntStartReader,presetReady;
 let connection,profile='',module,clientFrame,resultPtr,observations,experienceTracker;
 // The detector retains its repository between samples; the SQLite handle belongs to one operation.
 const db=Object.fromEntries(['exec','selectObject','selectValue','selectValues','transaction'].map(op=>[op,(...args)=>connection[op](...args)]));
@@ -237,7 +237,8 @@ async function processFrame(data){
     const checkStop=hunting&&data.buffs?.stopEnabled===true;
     const bossHud=now<bossHudUntil;
     const checkMissing=locate&&hunting&&data.buffs?.warnMissingMap&&!region&&location!==3&&!bossHud;
-    const checkShop=checkStop || checkMissing || (hunting && data.buffs?.autoMeso===true);
+    const watchPreset=hunting && data.buffs?.checkPreset===true;
+    const checkShop=checkStop || checkMissing || watchPreset || (hunting && data.buffs?.autoMeso===true);
     if(checkShop)huntStartReader??=await import("./hunt-start.js");
     const cashShop=checkShop&&huntStartReader.cashShopFooter(original,data.width,data.height);
     const checkStart=checkStop&&data.buffs?.needExperience!==false&&location===2;
@@ -256,7 +257,12 @@ async function processFrame(data){
     const assetCapturedAt=seen.replace('Z','000+00:00');
     let sharedCharacter,storageQuantity=null;
     const readCharacter=(asset=false)=>sharedCharacter??=characterHud.read(framePtr,w,h,asset,data.characterChoice);
-    const needIdentity=bossReading?.name||data.journal||data.buffs?.pendantEnabled||data.buffs?.checkPreset||data.assets;
+    if(watchPreset)presetReady??=huntStartReader.presetEntryDelay();
+    const stableField=presetReady?.(now,watchPreset && location===2 && !!region && !bossHud && !cashShop,
+      huntChanged || geometryChanged || interrupted || data.discontinuity);
+    const checkPreset=stableField &&
+      (data.buffs.binding || (roster??characterHud?.roster)?.some(c=>c.pendantTarget));
+    const needIdentity=bossReading?.name||data.journal||data.buffs?.pendantEnabled||checkPreset||data.assets;
     if(saveRegion||roster||(needIdentity&&!characterHud)||scanAssets){
       await withCaptureDb(async()=>{
         if(roster||needIdentity)characterHud??=new CharacterHud(module,db,await self.cv);
@@ -277,8 +283,6 @@ async function processFrame(data){
       if(!scanAssets)asset=assets.current;
       pending=assetChoices;
     }else if(assets&&(assets.next||assets.source)){assets.clear();assetChoices=undefined;}
-    const checkPreset=location===2 && data.buffs?.checkPreset &&
-      (data.buffs.binding || characterHud.roster.some(c=>c.pendantTarget));
     if(needIdentity)readCharacter();
     const observation=await sharedCharacter,character=observation?.result;
     const owner=character?.identity
