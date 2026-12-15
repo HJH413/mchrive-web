@@ -2,7 +2,7 @@ import {linkOccurrence} from './calendar-sync.js';
 import * as account from './account-store.js';
 import {refreshBoss,writeBoss} from './boss-store.js';
 import {removeSplit,saveSplit,splitImage} from './split-store.js';
-import {assignCharacter} from './journal-store.js';
+import {assignCharacter,manualHunt} from './journal-store.js';
 import {newTimer,numbers,stopDefaults} from './alert-settings.js';
 import {downloadBlob} from './diagnostics.js';
 const dataUrl=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
@@ -154,6 +154,9 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
      case 'simulateRuntimePolicy':RuntimePolicy.simulate(c.mode);emit();return;
      case 'exportProfile':return exportBackup();
      case 'acknowledgeNotices':await account.accessAccountProfile(d=>{d.noticeReads=[...new Set([...(d.noticeReads??[]),...c.ids])];},true);break;
+     case 'manualHunt':
+       await manualHunt((await account.huntingRoster()).find(r=>r.id===c.characterId),c.start,c.end,c.remove);
+       break;
      case 'assignHuntingCharacter':await assignCharacter(c.records,(await account.huntingRoster()).find(r=>r.id===c.characterId));break;
      case 'setHuntingCharacters':journal.targets(c.characterIds);break;
      case 'statusVisibility':await account.accessAccountProfile(d=>{(d.assetOptions??={}).status_visible=c.values;},true);break;

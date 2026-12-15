@@ -108,6 +108,21 @@ export function recordOperation(db,op,args){
       const [first,stop]=args??[],sql=first==null?' ORDER BY h.id':' WHERE h.end>? AND h.start<? ORDER BY h.end,h.id';
       return db.selectObjects(huntSelect+sql,first==null?[]:[first-60,stop+60]).map(r=>({...r,blocked:!!r.blocked}));
     }
+    case 'manualHunt':return db.transaction(()=>{
+      const {cid,start,end,remove}=args;
+      if(!cid || ![start,end].every(Number.isSafeInteger) || end<=start || end>Date.now()/1000 ||
+          Math.floor((start+32400)/86400)!==Math.floor((end-1+32400)/86400))throw Error('사냥 시간을 확인해주세요.');
+      if(remove){
+        const id=db.selectValue("SELECT id FROM hunting_sessions WHERE character_id=? AND start=? AND end=? AND end_reason='수동 기록'",[cid,start,end]);
+        if(!id)throw Error('삭제할 수동 기록을 찾을 수 없습니다.');
+        db.exec({sql:'DELETE FROM web_hunt_keys WHERE id=?',bind:[id]});
+        db.exec({sql:'DELETE FROM hunting_sessions WHERE id=?',bind:[id]});
+        return;
+      }
+      if(db.selectValue('SELECT 1 FROM hunting_sessions WHERE character_id=? AND start<? AND end>? AND end>start LIMIT 1',[cid,end,start]))
+        throw Error('이미 기록된 사냥 시간과 겹칩니다.');
+      insertHunt(db,{cid,start,end,name:args.name,key:'manual/'+crypto.randomUUID(),blocked:true,reason:'수동 기록'});
+    });
     case 'changeHunts':return db.transaction(()=>{
       for(const op of args){
         if(op.op==='insert'){insertHunt(db,op.row);continue;}

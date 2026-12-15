@@ -280,7 +280,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
        sampledSeconds:icon?.sampledSeconds??null,warningVerified:!!icon?.warning,repeatsRemaining:0};
    };
    const booster=frame?.icons?.[0],link=rule.booster.rune_link&&flags.booster_detection&&flags.rune_detection;
-   change({targets,order:menu.order,analysisSample:browserSettings.sample,autoFps:opts.fps===null,state:{...base,
+   change({targets,order:menu.webOrder,analysisSample:browserSettings.sample,autoFps:opts.fps===null,state:{...base,
      assets:assetState(),
      nexonApi:{...base.nexonApi,gameNotices:summary.gameNotices,sundayEvents:summary.sundayEvents,bossDetails:summary.bossDetails,ledger:{...base.nexonApi.ledger,targetMap:summary.ledger?.targetMap??{}}},
      equipmentRevision,flags,running:live,huntingRunning:live&&isHunting(),busy:el('toggle').disabled&&mode==='normal',connection:live?'connected':'waiting',resolution:el('size').textContent,detectionPreview:null,

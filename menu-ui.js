@@ -5,7 +5,7 @@ export function savedMenu(){
   return menuPreferences({[orderKey]:localStorage.getItem(profileName(orderKey)),[zoomKey]:localStorage.getItem(profileName(zoomKey))});
 }
 export function stageMenu(id,value){
-  localStorage.setItem(profileName(orderKey,id),JSON.stringify(value.order));
+  localStorage.setItem(profileName(orderKey,id),JSON.stringify(value.webOrder??value.order));
   localStorage.setItem(profileName(zoomKey,id),String(value.zoom));
 }
 export async function menuControls(byId){

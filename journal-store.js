@@ -50,6 +50,12 @@ export async function applyChanges(operations){
   if(!operations.length)return;
   await journalDatabase();await sql('changeHunts',operations);notify();
 }
+export async function manualHunt(character,start,end,remove){
+  if(!character?.id)throw Error('캐릭터 정보를 확인해주세요.');
+  await journalDatabase();
+  await sql('manualHunt',{cid:character.id,name:character.name,start,end,remove});
+  notify();
+}
 export async function assignCharacter(records,character){
   if(!character?.id||!records.length)throw Error('보정할 구간과 캐릭터를 선택해주세요.');
   await journalDatabase();await sql('assign',{records,character});notify();

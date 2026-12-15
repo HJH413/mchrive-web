@@ -141,6 +141,9 @@ export function readJournal(reader,records,date,character=null,dates=null){
     const next=sorted[i+1];let end=row.end;
     if(next && row.cid && row.outing && end>row.start && !row.blocked && row.reason==null &&
       next.cid===row.cid && next.outing===row.outing && next.end>next.start && next.start>end && next.start-end<=60)end=next.start;
+    // A zero-duration boundary keeps the reader's two-minute merge from absorbing a manual interval.
+    if(!dates && row.reason==='수동 기록' && end>first && row.start<stop)
+      rows.push([0,'','',row.start,row.start,true,'수동 기록']);
     if(end>first && row.start<stop)rows.push([row.id,row.cid,row.name,row.start,end,row.blocked,row.reason]);
   }
   const bytes=new TextEncoder().encode(JSON.stringify({rows,midnight:first,character,dates})),ptr=reader.input(bytes.length);

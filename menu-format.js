@@ -24,5 +24,14 @@ export function screenZoom(raw){
   return Number.isInteger(n)&&n>=70&&n<=150&&n%5===0?n:100;
 }
 export function menuPreferences(values={}){
-  return {order:menuOrder(values[orderKey]),zoom:screenZoom(values[zoomKey])};
+  const order=menuOrder(values[orderKey]);
+  let saved;
+  try { saved=JSON.parse(values[orderKey]); } catch {}
+  // Older settings moved the four journal tabs as one group.
+  const defaults=order.filter(id=>id!=='bosses').flatMap(id=>id==='journal'
+    ? ['huntingJournal','skillJournal','bosses','culvert'] : [id]);
+  const movable=Array.isArray(saved)&&saved.includes('skillJournal')
+    ? [...new Set([...saved.filter(id=>defaults.includes(id)),...defaults])] : defaults;
+  const webOrder=['home',...movable.filter(id=>id!=='home')];
+  return {order,webOrder,zoom:screenZoom(values[zoomKey])};
 }
