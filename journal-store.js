@@ -44,16 +44,16 @@ export async function journalBackup(){
 export async function journalRows(first,stop){await journalDatabase();return sql('readHunts',[first,stop]);}
 export async function saveSettings(settings){
   const db=await journalDatabase(),tx=db.transaction('state','readwrite'),done=finished(tx);
-  tx.objectStore('state').put(settings,'hunt-settings');await done;
+  tx.objectStore('state').put(settings,'hunt-settings');await done;notify();
 }
 export async function applyChanges(operations){
   if(!operations.length)return;
   await journalDatabase();await sql('changeHunts',operations);notify();
 }
-export async function manualHunt(character,start,end,remove){
+export async function manualHunt(character,start,end,remove,gaps){
   if(!character?.id)throw Error('캐릭터 정보를 확인해주세요.');
   await journalDatabase();
-  await sql('manualHunt',{cid:character.id,name:character.name,start,end,remove});
+  await sql('manualHunt',{cid:character.id,name:character.name,start,end,remove,gaps});
   notify();
 }
 export async function assignCharacter(records,character){

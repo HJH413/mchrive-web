@@ -151,7 +151,7 @@ export async function journalControls(byId){
   await refreshRoster();events.addEventListener('change',()=>refreshRoster().catch(showError));
   return {
     characterChoices(){return choices.map(({id,label})=>({id,label}));},
-    targets(ids){configure({targets:ids});},
+    targets(ids){return configure({targets:ids});},
     async openDay(date,id){
       day.value=date;await render();filter.value=id??'';await render();
       byId('journal-heading').scrollIntoView();day.focus({preventScroll:true});

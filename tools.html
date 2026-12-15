@@ -106,7 +106,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
   <div class="action-confirm-record" hidden><span></span><strong></strong><dl></dl></div>
   <p></p>
 </div><form class="action-buttons" method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
-<header>Mchrive <small>웹 <span id="web-version">3.1.26</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.27</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -134,13 +134,20 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.26</h2><time datetime="2026-12-15">2026. 12. 15</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.27</h2><time datetime="2026-12-15">2026. 12. 15</time></header>
 <div class="release-body">
+<h3>사냥 시간 보정과 탭 순서 변경</h3>
+<p>사냥 타임라인에서 빠진 시간을 드래그해 저장하세요. 기존 기록은 유지하고 빈 구간만 채웁니다. 주황색 사선으로 표시된 수동 기록은 클릭해서 삭제하고 되돌릴 수 있습니다.</p>
+<p>사냥 화면 상단의 자동 기록 대상에서 캐릭터 카드를 선택하고 적용하세요. 기록이 없는 날에는 캐릭터를 선택하면 빈 타임라인이 나타납니다.</p>
+<p>홈을 제외한 상단 탭을 끌어 순서를 바꿀 수 있습니다. 탭을 우클릭하면 기본 순서로 복원할 수 있습니다.</p>
+<p>시작 화면에서 현재 작업과 단계별 진행률을 확인할 수 있습니다.</p>
+</div>
+<details><summary>웹 3.1.26</summary>
 <h3>수로 주차와 점수 조회 개선</h3>
 <p>보스와 같은 목요일부터 수요일까지를 한 주로 집계합니다. 주차 아래에 날짜 범위를 표시하고, 기존 월요일 기준 기록은 이전 기록에서 따로 볼 수 있습니다.</p>
 <p>수로 화면을 열면 한국 시간 기준으로 그날 아직 조회하지 않은 캐릭터의 점수를 자동으로 확인합니다. 새로고침을 누르면 다시 조회할 수 있습니다.</p>
 <p>그래프에 마우스를 올리면 해당 주차의 최고 점수와 기록한 캐릭터 이름을 함께 볼 수 있습니다.</p>
-</div>
+</details>
 <details><summary>웹 3.1.25</summary>
 <h3>백업 진행률과 Google Drive 보관 방식 개선</h3>
 <p>설정 → 백업·복원에서 PC에 파일을 저장하거나 백업 관리를 열어 Google Drive 백업과 기록 복원을 할 수 있습니다. 브라우저 저장 공간과 보스 영상 용량도 확인할 수 있습니다.</p>

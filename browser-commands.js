@@ -155,10 +155,10 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
      case 'exportProfile':return exportBackup();
      case 'acknowledgeNotices':await account.accessAccountProfile(d=>{d.noticeReads=[...new Set([...(d.noticeReads??[]),...c.ids])];},true);break;
      case 'manualHunt':
-       await manualHunt((await account.huntingRoster()).find(r=>r.id===c.characterId),c.start,c.end,c.remove);
+       await manualHunt((await account.huntingRoster()).find(r=>r.id===c.characterId),c.start,c.end,c.remove,c.gaps);
        break;
      case 'assignHuntingCharacter':await assignCharacter(c.records,(await account.huntingRoster()).find(r=>r.id===c.characterId));break;
-     case 'setHuntingCharacters':journal.targets(c.characterIds);break;
+     case 'setHuntingCharacters':await journal.targets(c.characterIds);break;
      case 'statusVisibility':await account.accessAccountProfile(d=>{(d.assetOptions??={}).status_visible=c.values;},true);break;
      case 'preview':case 'previewTimer':case 'previewVoice':alerts.play(c.feature??Object.keys(numbers).find(k=>numbers[k]===c.number)??'custom',{sound:c.sound,volume:c.value});return;
      case 'stopPreview':alerts.silence();return;

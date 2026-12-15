@@ -119,9 +119,18 @@ export function recordOperation(db,op,args){
         db.exec({sql:'DELETE FROM hunting_sessions WHERE id=?',bind:[id]});
         return;
       }
-      if(db.selectValue('SELECT 1 FROM hunting_sessions WHERE character_id=? AND start<? AND end>? AND end>start LIMIT 1',[cid,end,start]))
-        throw Error('이미 기록된 사냥 시간과 겹칩니다.');
-      insertHunt(db,{cid,start,end,name:args.name,key:'manual/'+crypto.randomUUID(),blocked:true,reason:'수동 기록'});
+      // Recheck the proposed gaps inside the write transaction in case recording continued.
+      const gaps=args.gaps??[[start,end]];
+      if(!Array.isArray(gaps)||!gaps.length)throw Error('추가할 빈 시간이 없습니다.');
+      let cursor=start;
+      for(const [left,right] of gaps){
+        if(!Number.isSafeInteger(left)||!Number.isSafeInteger(right)||left<cursor||right<=left||right>end)
+          throw Error('사냥 시간을 확인해주세요.');
+        if(db.selectValue('SELECT 1 FROM hunting_sessions WHERE character_id=? AND start<? AND end>? AND end>start LIMIT 1',[cid,right,left]))
+          throw Error('사냥 기록이 변경되었습니다. 범위를 다시 선택해주세요.');
+        insertHunt(db,{cid,start:left,end:right,name:args.name,key:'manual/'+crypto.randomUUID(),blocked:true,reason:'수동 기록'});
+        cursor=right;
+      }
     });
     case 'changeHunts':return db.transaction(()=>{
       for(const op of args){
