@@ -29,7 +29,10 @@ export function menuPreferences(values={}){
   try { saved=JSON.parse(values[orderKey]); } catch {}
   // Older settings moved the four journal tabs as one group.
   const defaults=order.filter(id=>id!=='bosses').flatMap(id=>id==='journal'
-    ? ['huntingJournal','skillJournal','bosses','culvert'] : [id]);
+    ? ['huntingJournal','skillJournal','bosses','culvert'] : id==='growth'?['growth','equipment']:[id]);
+  if(Array.isArray(saved)&&saved.includes('growth')&&!saved.includes('equipment')){
+    saved.splice(saved.indexOf('growth')+1,0,'equipment');
+  }
   const movable=Array.isArray(saved)&&saved.includes('skillJournal')
     ? [...new Set([...saved.filter(id=>defaults.includes(id)),...defaults])] : defaults;
   const webOrder=['home',...movable.filter(id=>id!=='home')];

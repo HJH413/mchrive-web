@@ -8,6 +8,7 @@ import {kstDay,bossPeriods} from './boss-ledger.js';
 import {dateAt,journalKernels,midnight,readJournal,daySeconds} from './hunting-journal.js';
 import {journalEvents,journalRows} from './journal-store.js';
 import {generation,readProfile} from './profile-store.js';
+import {equipmentCalendar} from './equipment-history.js';
 import {checkedMemo,dailyActivity} from './home-data.js';
 
 async function restoreMemos(){
@@ -43,7 +44,7 @@ async function snapshot(){
       return {...t,connectionId:t.connection,mapleAccountId:ledger.account,mapleAccountName:account.alias,account:doc.rows.find(r=>r.id===t.connection)?.alias??t.account,canSync:!!doc.rows.find(r=>r.id===t.connection)?.lastTestOk,key:[t.connection,ledger.account,t.id].join(':'),provider:provider.providerId,
         image:portraitUrl(ledger.basic?.[t.id]?.image),previousImage:portraitUrl(ledger.basic?.[t.id]?.previousImage),localId:(local.find(c=>c.api_character_id===t.id)??local.find(c=>!c.api_character_id))?.id??'api:'+t.id};
     });
-    return {...dailyActivity(doc.ledgers,targets),roster,meta:doc.bosses.meta,appointments:doc.appointments??[],memos:doc.homeMemos??{},
+    return {...dailyActivity(doc.ledgers,targets),equipmentChanges:equipmentCalendar(doc.equipmentHistory,roster),roster,meta:doc.bosses.meta,appointments:doc.appointments??[],memos:doc.homeMemos??{},
       accounts:doc.ledgers.filter(l=>l.active!==false).map(l=>{
         const account=doc.catalogs[l.connection]?.accounts.find(a=>a.id===l.account&&a.present);
         const linked=account?.worlds.some(w=>w.present&&w.name===l.world);
@@ -80,7 +81,7 @@ export function homeControls(byId,openPlan,openDay){
     const ids=new Set((c?[c]:roster).map(t=>ledger.targetMap[t.key]).filter(Boolean));
     const activity=c?Object.fromEntries(Object.entries(accountActivity).filter(([,v])=>v[c.ledger]).map(([day,v])=>[day,v[c.ledger]])):data.activity;
     const {today,memos,bossLevels,bossDetails}=data;
-    return {current:c,roster,props:{today,appointments:data.appointments,memos,bossLevels,bossDetails,accountActivity,activity,accounts:c?accounts.filter(a=>a.id===c.ledger):accounts,
+    return {current:c,roster,props:{today,equipmentChanges:data.equipmentChanges,appointments:data.appointments,memos,bossLevels,bossDetails,accountActivity,activity,accounts:c?accounts.filter(a=>a.id===c.ledger):accounts,
       ledger:{...ledger,events:ledger.events.filter(e=>ids.has(e.character_id)),targetMap:ledger.targetMap,prices:ledger.prices,runs:ledger.runs.filter(r=>ids.has(r.character_id))},huntingRevision:revision}};
   }
   function emit(){if(data&&listeners.size){const value=view();for(const fn of listeners)fn(value);}}

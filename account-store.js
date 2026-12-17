@@ -1,3 +1,5 @@
+import {setSnapshot,attachSets} from './equipment-sets.js';
+import {recordEquipment,commonEquipment} from './equipment-history.js';
 import {reportFeature} from './feature-event.js';
 import {lookupCharacterBasicByName} from './character-lookup.js';
 import {loadLedger,upgradeLedger,recordReading,report,editMeasurement,addGroup,settings,exportCsv} from './asset-ledger.js';
@@ -294,13 +296,49 @@ export async function recoverPortrait(id){
   }
   }finally{state.busy=false;}
 }
-// The developer panel and pendant monitor use the same equipment snapshot.
+function equipmentTarget(doc,id){
+  const t=targets(doc).find(c=>c.id===id);
+  if(!t)return null;
+  const l=doc.ledgers.find(l=>l.id===t.ledger);
+  const {world}=worldOf(doc,l.connection,l.account,l.world);
+  return {key:[l.connection,l.account,id].join(':'),provider:world.characters.find(c=>c.id===id).providerId};
+}
+function readSets(id,date){
+  return readTarget(id,'character/set-effect',AbortSignal.timeout(5000),date).then(setSnapshot).catch(()=>undefined);
+}
+export async function refreshEquipmentExtras(target,checkedAt){
+  const id=target.split(':').at(-1);
+  const [payload,sets]=await Promise.all([
+    readTarget(id,'character/android-equipment',AbortSignal.timeout(5000)).catch(()=>null),
+    readSets(id)
+  ]);
+  await access(doc=>{
+    const book=doc.equipmentHistory?.[target];
+    if(!book||book.checkedAt!==checkedAt||equipmentTarget(doc,id)?.key!==target)return unchanged;
+    const saved=attachSets(book,checkedAt,sets);
+    if(!payload||!('android_name' in payload))return saved?true:unchanged;
+    book.android=commonEquipment('안드로이드',payload.android_name,payload.android_icon);
+    book.androidAt=Date.now();
+  },true);
+}
+// Dated lookups must never enter the live gear cache or update the journal.
+export async function equipmentOnDay(target,date){
+  const id=target.split(':').at(-1);
+  const [payload,sets]=await Promise.all([readTarget(id,'character/item-equipment',undefined,date),readSets(id,date)]);
+  const active=Number(payload?.preset_no);
+  const temp={};
+  if(!recordEquipment(temp,target,payload,[1,2,3].includes(active)?active:null,Date.parse(date+'T00:00:00+09:00')))return null;
+  const book=temp.equipmentHistory[target];
+  attachSets(book,book.checkedAt,sets);
+  return book;
+}
+// Share the same successful observation with hunting, liberation and equipment history.
 const equipmentReads=new Map();
 export async function readEquipment(id,signal,refresh=false){
-  const target=await access(doc=>targets(doc).find(c=>c.id===id));
+  const target=await access(doc=>equipmentTarget(doc,id));
   if(!target)throw Error('등록된 월드의 조회 대상을 선택하세요.');
   signal?.throwIfAborted();
-  const scope=JSON.stringify([generation,target.connection,target.ledger,id]);
+  const scope=JSON.stringify([generation,target.key,target.provider]);
   const now=Date.now();
   for(const [key,e] of equipmentReads)if(!e.pending&&e.until<=now)equipmentReads.delete(key);
   let entry=equipmentReads.get(scope);
@@ -311,7 +349,14 @@ export async function readEquipment(id,signal,refresh=false){
       const checkedAt=new Date();entry.until=checkedAt.getTime()+300000;
       const equipped=payload.item_equipment??(analysis.active===null?null:payload['item_equipment_preset_'+analysis.active]);
       const weapon=Array.isArray(equipped)?equipped.find(item=>item?.item_equipment_slot==='무기')?.item_name:null;
-      return {...analysis,checkedAt:checkedAt.toISOString(),weapon:typeof weapon==='string'?weapon.trim()||null:null};
+      // History failures must not interrupt the pendant monitor or weapon lookup.
+      const recorded=await access(doc=>{
+        const current=equipmentTarget(doc,id);
+        if(current?.key!==target.key||current.provider!==target.provider)return unchanged;
+        return recordEquipment(doc,target.key,payload,analysis.active,checkedAt.getTime())?true:unchanged;
+      },true).catch(()=>false);
+      if(!recorded)entry.until=0;
+      return {...analysis,recorded,checkedAt:checkedAt.toISOString(),weapon:typeof weapon==='string'?weapon.trim()||null:null};
     }).catch(error=>{
       if(equipmentReads.get(scope)===entry)equipmentReads.delete(scope);
       throw error;

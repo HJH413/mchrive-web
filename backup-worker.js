@@ -5,6 +5,7 @@ import {ensureRecords,recordOperation} from './record-tables.js';
 import {validAppointment} from './appointments.js';
 import {menuPreferences,defaultOrder,screenZoom} from './menu-format.js';
 import {checkedMemo} from './home-data.js';
+import {validEquipmentBook} from './equipment-history.js';
 import {isGrowthPreference,validLiberation} from './growth-format.js';
 import {validateBackup as validateNotifications} from './alert-settings.js';
 import initSqlite from './sqlite/index.mjs';
@@ -266,6 +267,8 @@ function validateState(state,prefs){
       }
     }
   }
+  if(state?.equipmentHistory!==undefined&&(!plain(state.equipmentHistory)||
+    Object.entries(state.equipmentHistory).some(([key,book])=>key.split(':').length!==3||!validEquipmentBook(book))))throw Error('장비 이력 오류');
   if(state?.growthUi!==undefined&&(!plain(state.growthUi)||Object.entries(state.growthUi).some(([k,v])=>!isGrowthPreference(k)||typeof v!=='string')))throw Error('육성 설정 오류');
   if(state?.growth!==undefined){
     const g=state.growth;

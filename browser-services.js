@@ -1,3 +1,4 @@
+import {equipmentSync} from './equipment-sync.js';
 import {importCulvertHistory,historyEvents,readCulvert,refreshCulvert} from './culvert.js';
 import * as account from './account-store.js';
 import {liveShardOwner,loadLedger,report} from './asset-ledger.js';
@@ -28,6 +29,26 @@ const panels={'general-settings':'웹 환경 설정','backup-heading':'백업 �
 export function browserServices({exportBackup,home,growth,alerts,journal,buffs,browserSettings,captureGameFrame,selectScreen,toggleHunting,switchHunting,isBossRecording,isHunting,setBossMode,isBossMode,encounterCharacter,developer,dismissAsset,selectDetectedCharacter}){
  let change,notify,open,fail,base,targets=[],frame=null,lastPaint=0,seq=0,dayRevision=0,summary={},capture={},cardId=0;
  const gear=new Map();let equipmentRevision=0;
+ const history=equipmentSync({
+   saved:target=>account.accessAccountProfile(doc=>doc.equipmentHistory?.[target]??null),
+   lock:(target,fn)=>navigator.locks.request(profileName('mchrive-gear')+'/'+target,fn),
+   async update(target){
+     const result=await account.readEquipment(target.split(':').at(-1),undefined,true);
+     if(!result.recorded)throw Error('장비 정보를 확인하거나 저장할 수 없습니다.');
+     await account.refreshEquipmentExtras(target,Date.parse(result.checkedAt)).catch(()=>{});
+   }
+ });
+ const dated=new Map();
+ function readDay(key,load){
+   if(dated.has(key))return dated.get(key);
+   if(dated.size>=32)dated.delete(dated.keys().next().value);
+   const task=load().then(value=>{
+     if(!value)dated.delete(key);
+     return value;
+   },error=>{dated.delete(key);throw error;});
+   dated.set(key,task);
+   return task;
+ }
  let query='',page=1,preview=null,detail=null;
  let candidate=null,accepted=null,heldIcons=null;
  let shardProfile,liveReading,liveBalances;
@@ -174,6 +195,22 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      const r=readJournal(k.reader,rows,date,cid,month?Array.from({length:count},(_,i)=>dateAt(start+i*daySeconds)):null);
      return {...r,recordingCharacters:resolveRecordingTargets(settings?.targets,roster),characters:roster.map(c=>({id:c.id,name:c.name,targetKey:c.targetKey}))};
    },
+   subscribeEquipment:history.subscribe,
+   async equipmentPortrait(target,date){
+     if(!targets.includes(target)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>=kstDay()||date<'2024-01-18')return;
+     return readDay('portrait/'+target+'/'+date,async()=>{
+       const row=await account.readTarget(target.split(':').at(-1),'character/basic',AbortSignal.timeout(5000),date);
+       return account.portraitUrl(row?.character_image)||undefined;
+     });
+   },
+   async equipmentHistory(target,refresh=false,date){
+     if(!targets.includes(target))throw Error('조회 캐릭터를 다시 선택해 주세요.');
+     if(date){
+       if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>=kstDay()||date<'2024-01-18')throw Error('프리셋 조회 날짜를 확인해 주세요.');
+       return {book:await readDay('gear/'+target+'/'+date,()=>account.equipmentOnDay(target,date))};
+     }
+     return history.read(target,refresh);
+   },
    async queryEquipment(key){
      try{gear.set(key,await account.readEquipment(key.split(':').at(-1)));}
      catch(e){gear.set(key,{error:e.message});}
@@ -208,7 +245,11 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const options=doc.options,items=Object.entries(b.catalog.rewards.items).map(([id,item])=>({id,...item}));
    const week=bossPeriods(today).week;
    const selectedTargets=a.targets.map(t=>[t.connection,doc.ledgers.find(l=>l.id===t.ledger)?.account,t.id].join(':'));
-   if(selectedTargets.join()!==targets.join())targets=selectedTargets;
+   if(selectedTargets.join()!==targets.join()){
+     targets=selectedTargets;
+     history.setTargets(targets);
+     dated.clear();
+   }
    base={statusVisible:doc.options.status_visible??{},accountMvp:doc.mvp,appointments:doc.appointments,homeMemos:doc.memos,splitHistory:{...split,query,items,preview},partyCapture:capture,
      appNotices:(doc.operations?.notices??[]).filter(n=>n.start<=today).map(n=>({...n,read:doc.reads.includes(n.id)})),
      nexonApi:{connections:a.rows,warning:'',locked:false,testing:false,ledger:{...b,targetMap:summary.ledger?.targetMap??{},items,today,week,dataFile:'',schemaVersion:1}},
@@ -283,7 +324,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    change({targets,order:menu.webOrder,analysisSample:browserSettings.sample,autoFps:opts.fps===null,state:{...base,
      assets:assetState(),
      nexonApi:{...base.nexonApi,gameNotices:summary.gameNotices,sundayEvents:summary.sundayEvents,bossDetails:summary.bossDetails,ledger:{...base.nexonApi.ledger,targetMap:summary.ledger?.targetMap??{}}},
-     equipmentRevision,flags,running:live,huntingRunning:live&&isHunting(),busy:el('toggle').disabled&&mode==='normal',connection:live?'connected':'waiting',resolution:el('size').textContent,detectionPreview:null,
+     equipmentChanges:summary.equipmentChanges,equipmentRevision,flags,running:live,huntingRunning:live&&isHunting(),busy:el('toggle').disabled&&mode==='normal',connection:live?'connected':'waiting',resolution:el('size').textContent,detectionPreview:null,
      huntingRevision:dayRevision,detectedCharacter:encounterCharacter()??displayedName,
      observationEquipment:displayedEquipment,
      unknownHud:frame?.unknownHud?{...frame.unknownHud,choices:journal.characterChoices()}:null,
