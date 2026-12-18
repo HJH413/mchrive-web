@@ -38,6 +38,7 @@ export class AlertEngine{
   constructor(clock,config,sink){
     this.clock=clock;this.config=config;this.sink=sink;this.jobs=new Map();
     this.seen=new Map();this.buffCycles=new Map();this.buffWarnings=new Set();this.observedBuffSlots=new Map();this.pendantMissing=false;this.serial=0;
+    this.resetHuntStart();
     this.runeSeen=-Infinity;this.pendingRune=null;this.field=false;this.presetMismatch=null;
     sink.onStarted=(key,at)=>{
       const job=this.jobs.get(key);
@@ -165,9 +166,28 @@ export class AlertEngine{
   }
   resetHuntStart(){
     this.huntStarted=false;this.expBaseline=null;this.expCandidate=null;
+    this.resetExpShapes();
   }
-  observeExperience(raw){
-    if(this.huntStarted||raw==null)return;
+  resetExpShapes(){
+    this.lastExpShape=null;
+    this.expShapes=new Map();
+  }
+  observeExperience({experience:raw,signature,idle,discontinuity},now){
+    if(this.huntStarted)return;
+    // With unreadable HUD text, use the journal's digit masks. Require three
+    // distinct, twice-seen readings so flicker between two shapes cannot arm it.
+    if(discontinuity)this.resetExpShapes();
+    if(raw==null){
+      if(signature==null || !idle){this.lastExpShape=null;return;}
+      if(signature===this.lastExpShape && idle===2){
+        for(const [shape,at] of this.expShapes)if(now<at||now-at>10)this.expShapes.delete(shape);
+        this.expShapes.set(signature,now);
+        if(this.expShapes.size>=3)this.huntStarted=true;
+      }
+      this.lastExpShape=signature;
+      return;
+    }
+    if(this.lastExpShape!=null || this.expShapes.size)this.resetExpShapes();
     const value=BigInt(raw);
     if(this.expCandidate!=null&&value>=this.expCandidate){
       if(this.expBaseline!=null&&this.expCandidate>this.expBaseline)this.huntStarted=true;
@@ -178,6 +198,11 @@ export class AlertEngine{
   observeHuntingStop(location,idle,now){
     const rule=this.config.rules.hunting_stop??stopDefaults;
     const key='hunting_stop',stopped=this.huntStarted&&rule.enabled!==false&&location===2&&idle===3;
+    if(this.sink.paused?.(key)){
+      if(this.stopped)this.cancel(key,true);
+      this.stopped=false;this.stopUnknownSince=null;
+      return;
+    }
     if(stopped){
       this.stopUnknownSince=null;
       if(!this.stopped){
@@ -233,6 +258,7 @@ export class AlertEngine{
     if(f.cashShop)this.pauseMeso(sampleTime,'캐시샵',true);
     else if(f.discontinuity && f.location!==2)this.pauseMeso(sampleTime,'화면 전환',true);
     else this.observeLocation(f.location,sampleTime,lostMap);
+    if(f.location!==2 && !this.huntStarted && (this.lastExpShape!=null || this.expShapes.size))this.resetExpShapes();
     if(lostMap){
       this.mapLostAt??=now;
       if(now-this.mapLostAt<minimapGrace){
@@ -248,7 +274,7 @@ export class AlertEngine{
       this.presetMismatch=null;
     }else this.mapLostAt=null;
     if(f.location===3||f.cashShop||this.config.rules.hunting_stop?.enabled===false)this.resetHuntStart();
-    else if(f.location===2)this.observeExperience(f.experience);
+    else if(f.location===2)this.observeExperience(f,sampleTime);
     this.observeHuntingStop(f.cashShop?3:f.location,f.idle,now);
     if(f.location===3){this.presetMismatch=null;this.presetCandidate=null;}
     if(f.location!==2){this.clearCapture(f.location===3,true,true);this.tick(now);return;}

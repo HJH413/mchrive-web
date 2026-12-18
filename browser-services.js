@@ -89,7 +89,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    if(!value)return;
    const clock=()=>formatClock.format(value.wallTime*1000);
    if(value.runeConfirmed&&(value.discontinuity||!frame?.runeConfirmed))times.lastRune=clock();
-   if(value.idle===3&&(value.discontinuity||frame?.idle!==3))times.lastStop=clock();
+   if(value.huntStarted&&value.idle===3&&(value.discontinuity||!frame?.huntStarted||frame.idle!==3))times.lastStop=clock();
    const next=value.signature??null;
    if(next!==null&&candidate===next){
      if(accepted!==null&&accepted!==next)times.lastExpChange=clock();
@@ -329,7 +329,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      observationEquipment:displayedEquipment,
      unknownHud:frame?.unknownHud?{...frame.unknownHud,choices:journal.characterChoices()}:null,
      journalStatus,bossMode:isBossMode(),location:isBossMode()?'boss':['unknown','no_minimap_or_other','hunting','town'][frame?.location??0],minimap:region(frame?.region),expBar:region(frame?.rail),
-     ...times,runeActive:frame?.rune>=0?!!frame.runeConfirmed:null,ocrError:frame?.location===2&&frame.signature==null,idle:{stopped:frame?.idle===3,seconds:frame?.seconds??0,reason:''},
+     ...times,runeActive:frame?.rune>=0?!!frame.runeConfirmed:null,ocrError:frame?.location===2&&frame.signature==null,idle:{stopped:!!frame?.huntStarted&&frame.idle===3,seconds:frame?.seconds??0,reason:frame?.huntStarted===false?'awaiting_gain':''},
      runtimePolicy:{mode},performance:{analysis_fps:opts.fps??defaultAnalysisFps,show_resources:opts.resources,booster_hotkey:''},
      devTools:!el('dev-panel').hidden,masterVolume:c.master,muted:c.muted,toastEnabled:c.popups,desktopNotifications:{...desktopNoticeState(),windowOpen:alerts.isBannerOpen()},audio:c.bindings,
      sounds:[...builtInSounds,...c.sounds.map(s=>({...s,builtin:false,missing:false}))],

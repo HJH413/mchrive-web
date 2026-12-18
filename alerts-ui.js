@@ -32,6 +32,7 @@ export async function alertControls(el){
   sink.paused=key=>isHuntingAlert(key)&&alertsPaused();
   watchPause(()=>{
     if(!alertsPaused())return;
+    engine.stopped=false;engine.stopUnknownSince=null;
     for(const key of engine.jobs.keys())if(isHuntingAlert(key))engine.jobs.delete(key);
     for(const card of [...sink.cards])if(isHuntingAlert(card.key))sink.remove(card);
     if(sink.current && isHuntingAlert(sink.current.key))sink.stopAudio();
@@ -213,7 +214,7 @@ export async function alertControls(el){
     },options(){const {fountain,janus,booster}=store.config.rules;
       const enabled=id=>store.config.rules[id]?.enabled!==false;
       return {warnMissingMap:store.config.minimapMissing===true,autoMeso:store.config.enabled&&store.config.auto,checkPreset:true,runeEnabled:enabled('rune'),stopEnabled:enabled('hunting_stop'),needExperience:!engine.huntStarted,iconEnabled:['booster','fountain','janus'].map(enabled),alertThresholds:[5,fountain.alert_before,janus.alert_before],boosterLink:booster.rune_link};},
-    frame:f=>engine.frame(f,now()),missing:()=>engine.missingFrame(now()),stop:(keepBanner=false,monitorOnly=false)=>{
+    frame:f=>{engine.frame(f,now());f.huntStarted=engine.huntStarted;},missing:()=>engine.missingFrame(now()),stop:(keepBanner=false,monitorOnly=false)=>{
       if(!keepBanner)sink.closeFloating();
       engine.clearCapture();engine.presetMismatch=null;engine.resetLocation();
       if(monitorOnly&&!store.config.auto)return;
