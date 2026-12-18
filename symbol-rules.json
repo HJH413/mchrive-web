@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "dataset_version": "2026.11.17-user-screenshots-1",
+  "dataset_version": "2026.12.19-authentic-daily-1",
   "timezone": "Asia/Seoul",
   "source": {
     "kind": "user-provided-screenshots",
@@ -932,7 +932,7 @@
       "category": "AUTHENTIC",
       "max_level": 11,
       "daily_reward_rules": {
-        "default_daily": 15,
+        "default_daily": 30,
         "weekly": 0,
         "weekly_eligible": false,
         "weekly_payout_day": null
@@ -1018,7 +1018,7 @@
       "category": "AUTHENTIC",
       "max_level": 11,
       "daily_reward_rules": {
-        "default_daily": 15,
+        "default_daily": 30,
         "weekly": 0,
         "weekly_eligible": false,
         "weekly_payout_day": null
@@ -1104,7 +1104,7 @@
       "category": "AUTHENTIC",
       "max_level": 11,
       "daily_reward_rules": {
-        "default_daily": 15,
+        "default_daily": 30,
         "weekly": 0,
         "weekly_eligible": false,
         "weekly_payout_day": null
