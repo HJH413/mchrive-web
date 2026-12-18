@@ -5,6 +5,7 @@ import {lookupCharacterBasicByName} from './character-lookup.js';
 import {loadLedger,upgradeLedger,recordReading,report,editMeasurement,addGroup,settings,exportCsv} from './asset-ledger.js';
 import {readProfile,generation} from './profile-store.js';
 import {recordCall} from './record-client.js';
+import {keyTag,matchingKey} from './backup-keys.js';
 const enc=new TextEncoder(),dec=new TextDecoder();
 let wasm;
 async function open(){
@@ -93,23 +94,63 @@ export function huntingRoster(){
 export function snapshot(){
   return access(doc=>{
     const rows=domain('list',doc.rows);
-    for(const r of rows)r.catalog=doc.catalogs[r.id]?domain('public',doc.catalogs[r.id]):null;
+    for(const r of rows){
+      r.catalog=doc.catalogs[r.id]?domain('public',doc.catalogs[r.id]):null;
+      r.needsKey=!rowOf(doc,r.id).key;
+    }
     const choices=targets(doc);
     return {rows,targets:choices,focus:choices.find(c=>c.id===doc.focus)??choices[0]??null,
       ledgers:doc.ledgers.filter(l=>l.active).map(({records,measurements,corrections,shardRecords,characters,...ledger})=>ledger)};
   });
 }
-export function save(id,alias,key){
-  return access(doc=>{
-    const old=id?rowOf(doc,id).key:null;
-    const changed=domain('save',{op:'save',rows:doc.rows,id,alias,key});
-    doc.rows=changed.rows;
-    if(old!==null && old!==rowOf(doc,id).key){
-      delete doc.catalogs[id];
-      for(const l of doc.ledgers.filter(l=>l.connection===id)){l.active=false;l.connection=null;l.selected=[];}
-    }
-    return changed.id;
+function assertAccount(doc,id,accounts){
+  const catalog=doc.catalogs[id];
+  const expected=catalog?.accounts.filter(a=>a.present||a.id===catalog.selectedAccountId||
+    doc.ledgers.some(l=>l.connection===id&&l.account===a.id))??[];
+  const incoming=new Set(accounts.map(([providerId])=>providerId));
+  if(!expected.length||!expected.every(a=>a.providerId&&incoming.has(a.providerId)))
+    throw Error('기존 메이플ID와 일치하지 않아 교체하지 않았어요. 같은 넥슨 계정에서 발급한 키를 입력하세요.');
+}
+export async function save(id,alias,key){
+  const change=doc=>domain('save',{op:'save',rows:doc.rows,id,alias,key});
+  if(!id||!key)return access(doc=>{
+    if(id&&!rowOf(doc,id).key)throw Error('복원된 연결에 사용할 API 키를 입력하세요.');
+    const next=change(doc);doc.rows=next.rows;return next.id;
   },true);
+  return navigator.locks.request('mchrive-account-refresh-'+id,async()=>{
+    const before=await access(doc=>{
+      const old=rowOf(doc,id),next=change(doc).rows.find(r=>r.id===id);
+      return {key:old.key,alias:old.alias,next:next.key,verify:old.key!==next.key&&
+        !!(doc.catalogs[id]||old.lastSuccessAt||doc.ledgers.some(l=>l.connection===id))};
+    });
+    // Validate without holding the profile write lock or changing the previous connection.
+    let result,tag;
+    if(before.verify){
+      let payload;
+      try{payload=await nexonRead('character/list',before.next,undefined,id);}
+      catch(error){
+        if(error instanceof TypeError||error.status===-2)
+          throw Error('넥슨 계정을 확인할 수 없어 키를 바꾸지 않았어요. 연결을 확인하고 다시 시도하세요.');
+        throw error;
+      }
+      result=domain('response',{include:true,at:new Date().toISOString(),status:200,payload,messages:nexonErrors});
+      if(!result.ok)throw Error(result.message);
+      tag=await keyTag(before.next);
+    }
+    return access(doc=>{
+      const old=rowOf(doc,id);
+      if(old.key!==before.key||old.alias!==before.alias)throw Error('연결이 변경되었습니다. 다시 시도하세요.');
+      const next=change(doc);
+      if(result){
+        assertAccount(doc,id,result._accounts);
+        delete result._accounts;
+        // Preserve local account, character and ledger IDs on future catalog syncs.
+        doc.catalogs[id].keyTag=tag;
+        doc.rows=domain('save',{op:'test',rows:next.rows,id,result}).rows;
+      }else doc.rows=next.rows;
+      return id;
+    },true);
+  });
 }
 export function resetMatches(id){
   return access(doc=>{
@@ -414,8 +455,21 @@ export async function assetCsv(filters){return exportCsv((await assetReport()).m
 const kstDay=ms=>new Date(ms+32400000).toISOString().slice(0,10);
 const seenMaintenance=new Set();
 export async function refresh(id,automatic=false){
+  if(!automatic){
+    const missing=await access(doc=>rowOf(doc,id).needsKey===true);
+    if(missing){
+      const previous=(await readProfile('restore'))?.previous;
+      const local=typeof previous==='string'?await recordCall(previous,'account'):null;
+      const doc=await readProfile(1),row=rowOf(doc,id);
+      const key=await matchingKey(doc,row,local);
+      if(!key)throw Error('일치하는 이전 키가 없어요. 연결 관리 → 이름·키 수정에서 같은 계정의 키를 입력하세요.');
+      await save(id,row.alias,key);
+      return {ok:true};
+    }
+  }
   return navigator.locks.request('mchrive-account-refresh-'+id,async()=>{
     const {key,lastSuccessAt,lastTestAt,lastTestOk,errorCode}=await access(doc=>rowOf(doc,id));
+    if(!key)return;
     const now=Date.now(),last=Date.parse(lastTestAt);
     if(automatic){
       const maintenance=isMaintenance(errorCode);
@@ -427,7 +481,7 @@ export async function refresh(id,automatic=false){
     let status,payload;
     try{payload=await nexonRead('character/list',key,undefined,id);status=200;}
     catch(e){status=e.status??-3;payload={error:{name:e.code}};}
-    const at=new Date(Date.now()).toISOString(),tag=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(key))),b=>b.toString(16).padStart(2,'0')).join('');
+    const at=new Date(Date.now()).toISOString(),tag=await keyTag(key);
     return access(doc=>{
       if(!doc.rows.some(r=>r.id===id && r.key===key))return;
       const result=domain('response',{include:true,at,status,payload,messages:nexonErrors});
@@ -458,7 +512,7 @@ export async function prepareFirstSetup(alias,key){
   if(!result.characterCount)throw Error('이 키로 조회할 수 있는 캐릭터가 없습니다.');
   const accounts=result._accounts.map(([id,items])=>({id,characters:items.map(([provider_id,name,world,job,level])=>({provider_id,name,world,job,level}))}));
   delete result._accounts;
-  const tag=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(key))),b=>b.toString(16).padStart(2,'0')).join('');
+  const tag=await keyTag(key);
   const catalog=domain('sync',{old:{},tag,at,accounts});
   return {accounts:domain('public',catalog).accounts,finish(ids,tier,pendant){
     return access(doc=>{

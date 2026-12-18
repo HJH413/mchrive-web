@@ -13,6 +13,7 @@ import {splitBackup} from './split-store.js';
 import {journalBackup} from './journal-store.js';
 import {backupFights,stageFights,replayDatabase} from './boss-replays.js';
 import {fullArchive} from './full-backup.js';
+import {driveRows,matchingKey} from './backup-keys.js';
 import {profileExtras,sharedSettings,applySharedSettings} from './profile-store.js';
 
 
@@ -31,6 +32,13 @@ export function backupControls(byId,withBackup){
   const ledger=byId('backup-ledgers'),voices=byId('backup-voices'),player=byId('backup-audio');
   const prefs=['buff-detection','pendant-detection'];
   calendarControls(byId);
+  const includeKeys=byId('drive-include-keys');
+  const keyPreference=profileName('drive-include-keys');
+  includeKeys.checked=localStorage.getItem(keyPreference)==='yes';
+  includeKeys.onchange=()=>localStorage.setItem(keyPreference,includeKeys.checked?'yes':'no');
+  window.addEventListener('storage',event=>{
+    if(event.key===keyPreference||event.key===null)includeKeys.checked=localStorage.getItem(keyPreference)==='yes';
+  });
   let busy=false,mediaUrl;
   async function operation(fn,exportOnly=false,status=note){
     if(busy||(transferring&&status===note))return false;
@@ -55,7 +63,7 @@ export function backupControls(byId,withBackup){
     restore.disabled=!file.files.length;
     note.textContent='';
   };
-  const restoreFile=(source,status=note)=>operation(async()=>{
+  const restoreFile=(source,status=note,drive=false)=>operation(async()=>{
     void logEvent('backup','restore_validation_started');
     status.textContent='백업 형식 확인 중';
     const data=await run({op:'parse',file:source},message=>{status.textContent=message;});
@@ -67,6 +75,13 @@ export function backupControls(byId,withBackup){
       status.textContent='복원을 취소했습니다.';return;
     }
     status.textContent='검증한 기록을 새 프로필에 저장하는 중';
+    if(drive&&data.state.rows.some(row=>row.needsKey)){
+      const local=await readProfile(1);
+      for(const row of data.state.rows){
+        const key=await matchingKey(data.state,row,local);
+        if(key){row.key=key;row.lastSuccessAt=data.state.catalogs[row.id].syncedAt;delete row.needsKey;}
+      }
+    }
     const next=crypto.randomUUID();data.resources.previous=generation;
     data.resources.previousShared=sharedSettings();
     const portraitKeys=[];
@@ -125,7 +140,7 @@ export function backupControls(byId,withBackup){
     if(cloud){
       if(automatic&&!state.rows.length&&!state.ledgers.length)throw Error('백업할 계정이 없어요.');
       const count=state.ledgers.filter(l=>l.active).reduce((n,l)=>n+(l.selected?.length??0),0);
-      state.rows=state.rows.map(({id,alias})=>({id,alias,needsKey:true}));
+      state.rows=driveRows(state.rows,includeKeys.checked&&localStorage.getItem(keyPreference)==='yes');
       const fights=await backupFights(),extra=await profileExtras();
       if(automatic){
         // Keep combat results but omit large video blobs and volatile diagnostic rows.
@@ -240,7 +255,7 @@ export function backupControls(byId,withBackup){
     showProgress('Google Drive에서 백업을 내려받는 중');
     const source=await downloadDrive(selected);
     progress.hidden=true;
-    await restoreFile(source,driveNote);
+    await restoreFile(source,driveNote,true);
   });
   disconnect.onclick=()=>{
     auto.stop();disconnectDrive();backups=[];files.replaceChildren();controls.hidden=disconnect.hidden=true;

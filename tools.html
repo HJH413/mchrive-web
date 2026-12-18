@@ -106,7 +106,7 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
   <div class="action-confirm-record" hidden><span></span><strong></strong><dl></dl></div>
   <p></p>
 </div><form class="action-buttons" method="dialog"><button value="cancel" autofocus>취소</button><button value="confirm">확인</button></form></dialog>
-<header>Mchrive <small>웹 <span id="web-version">3.1.29</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
+<header>Mchrive <small>웹 <span id="web-version">3.1.30</span></small></header><main id="monitoring" hidden><h1>메카이브</h1>
 <nav id="main-menu" aria-label="주 메뉴"></nav>
 <details id="general-settings"><summary>일반 설정</summary>
 <label><input id="system-alert" type="checkbox"> 데스크톱 배너 알림</label><p id="system-status" role="status"></p>
@@ -134,12 +134,18 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
 <p><a href="#backup-heading">브라우저 데이터 백업 및 복원</a></p>
 <button id="operations-refresh" type="button">게임 운영 데이터 새로고침</button><output id="operations-status"></output>
 <section id="release-notes" aria-labelledby="release-heading">
-<header class="release-head"><h2 id="release-heading">웹 3.1.29</h2><time datetime="2026-12-18">2026. 12. 18</time></header>
+<header class="release-head"><h2 id="release-heading">웹 3.1.30</h2><time datetime="2026-12-18">2026. 12. 18</time></header>
 <div class="release-body">
+<h3>넥슨 API 키 교체와 Google Drive 복원</h3>
+<p>계정 탭에서 연결 관리 → 이름·키 수정을 선택하세요. 새 키에서 기존 메이플ID가 확인되면 캐릭터 선택과 기록을 유지한 채 키만 교체합니다.</p>
+<p>키가 없는 백업을 복원했다면 계정 탭에서 이전 키 복구를 눌러 보세요. 이 기기에 일치하는 키가 없으면 키 다시 입력을 선택하세요.</p>
+<p>백업 관리에서 넥슨 API 키 포함을 켜면 이후 Google Drive 수동·자동 백업에 키가 별도 암호 없이 저장됩니다. 기본 설정은 꺼짐입니다.</p>
+</div>
+<details><summary>웹 3.1.29</summary>
 <h3>메뉴별 사용자 가이드와 캐릭터 카드 개선</h3>
 <p>화면 하단에서 사용자 가이드를 누르면 현재 메뉴의 설명이 새 탭에서 열립니다. API 키를 등록한 뒤에도 언제든 이용할 수 있습니다.</p>
 <p>등록 캐릭터 카드에서 레벨과 월드를 두 줄로 나눴습니다. 챌린저스처럼 긴 월드 이름도 아이콘 옆에 한 줄로 표시됩니다.</p>
-</div>
+</details>
 <details><summary>웹 3.1.28</summary>
 <h3>캐릭터별 장비 이력과 교체 기록</h3>
 <p>장비 탭에서 캐릭터와 프리셋을 선택해 현재 장비를 1주 전, 1개월 전 또는 원하는 날짜의 장비와 비교하세요.</p>
@@ -426,7 +432,11 @@ body.tool-window:has(#release-notes.tool-visible){padding:0;background:#f7f9fa}
     <button id="drive-disconnect" type="button" hidden>이 탭 연결 해제</button>
   </div>
   <p class="setup-restore-copy">백업을 저장한 Google 계정으로 연결한 뒤 날짜를 선택하세요.</p>
-  <p class="backup-management">수동 백업에는 보스 영상이 포함됩니다. 복원 후 넥슨 API 키를 다시 입력하세요.</p>
+  <p class="backup-management">수동 백업에는 보스 영상이 포함됩니다.</p>
+  <div class="backup-management drive-schedule">
+    <label><input type="checkbox" id="drive-include-keys"> 넥슨 API 키 포함</label>
+    <p>수동·자동 백업에 별도 암호 없이 키를 저장합니다. 본인 Google 계정에서만 사용하세요. 끄면 이후 백업에서만 제외됩니다.</p>
+  </div>
   <button id="drive-connect" type="button">Google Drive 연결</button>
   <div id="drive-actions" hidden>
     <button class="backup-management" id="drive-save" type="button">현재 기록 백업</button>
