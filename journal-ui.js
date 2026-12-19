@@ -23,6 +23,24 @@ export async function journalControls(byId){
   const enabled=byId('hunt-enable'),all=byId('hunt-all');
   let roster=[],local=[],choices=[],unknown=[],minutes=[],serial=0,revision=0,sendRoster=true;
   let writing=null,accountVersion=0,evidenceWorker,recordingTargets=settings.targets;
+  let todayTotals;
+  function recordingSummary(revision){
+    const {identity,start}=recorder;
+    if(start===null||recorder.interrupted||!identity?.id)return null;
+    const date=dateAt(Date.now()/1000);
+    if(todayTotals?.date!==date||todayTotals.revision!==revision){
+      const first=midnight(date);
+      const cache=todayTotals={date,revision,groups:todayTotals?.date===date?todayTotals.groups:null};
+      // Only read on opening the floating window, a journal edit or KST rollover.
+      // A late response updates its own snapshot, never a different day's totals.
+      journalRows(first,first+daySeconds).then(rows=>{
+        cache.groups=readJournal(kernels.reader,rows,date).groups;
+      }).catch(showError);
+    }
+    const groups=todayTotals.groups;
+    return {name:identity.name,
+      today:groups?duration(groups.find(g=>g.id===identity.id)?.displaySeconds??0):null};
+  }
   const guesses=new Map();
   function resetGuesses(){evidenceWorker?.terminate();evidenceWorker=null;guesses.clear();}
   function suggest(images){
@@ -161,6 +179,7 @@ export async function journalControls(byId){
     takeRoster(){if(sendRoster){sendRoster=false;return roster;}},
     setEnabled(value){enabled.checked=value;return configure({enabled:value});},
     isRecording(){return enabled.checked && recorder.start!==null && !recorder.interrupted;},
+    recordingSummary,
     options(){return enabled.checked?{revision}:null;},
     frame(data){if(enabled.checked && data.journalRevision===revision){
       recorder.frame(data,data.wallTime,recordingTargets);save().catch(showError);

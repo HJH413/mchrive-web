@@ -1,1 +1,0 @@
-export{t as Growth}from"./main-C1LfNbIr.js";

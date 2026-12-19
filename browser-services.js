@@ -309,11 +309,12 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const pendant=buffs.currentPendant(frame?.pendant);
    if(!base||!change)return;
    const c=alerts.config(),rule=c.rules,opts=readBrowserSettings(),stream=el('feed').srcObject,live=!!stream;
-   const journalStatus=!live?'화면 공유 대기':isBossMode()&&isBossRecording()?'현재 보스일지 기록 중':
-     !isBossMode()&&journal.isRecording?.()?'현재 사냥일지 기록 중':'일지 기록 대기';
-   alerts.setJournalStatus?.(journalStatus,live,isBossMode(),live && isHunting() && !!frame && !frame.region && !frame.bossHud && !frame.cashShop && c.minimapDetection!==false);
+   const bossMode=isBossMode(),recording=live&&!bossMode&&isHunting()&&journal.isRecording?.();
+   const journalStatus=!live?'화면 공유 대기':bossMode&&isBossRecording()?'현재 보스일지 기록 중':
+     recording?'현재 사냥일지 기록 중':'일지 기록 대기';
    const flags={minimap_detection:c.minimapDetection!==false,location_detection:c.minimapDetection!==false,experience_detection:true,minimap_missing_notification:c.minimapMissing===true,
      hunting_journal:el('hunt-enable').checked,buff_detection:el('buff-enable').checked,...Object.fromEntries(['rune','booster','fountain','janus','hunting_stop'].map(k=>[k+'_detection',rule[k]?.enabled!==false]))};
+   const missing=(frame?.buffs?.missing??[]).filter(label=>rule.buffs.required.includes(slots[slotLabels.indexOf(label)]));
    const timer=t=>({...t,...alerts.clock(t)}),mode=RuntimePolicy.mode(),menu=savedMenu();
    const activeIcon=(i,key)=>{
      const icon=frame?.icons?.[i]??heldIcons?.[i];
@@ -322,6 +323,20 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
        sampledSeconds:icon?.sampledSeconds??null,warningVerified:!!icon?.warning,repeatsRemaining:0};
    };
    const booster=frame?.icons?.[0],link=rule.booster.rune_link&&flags.booster_detection&&flags.rune_detection;
+   const runeActive=frame?.rune>=0?!!frame.runeConfirmed:null;
+   const boosterState={detected:booster?.seconds!=null,seconds:booster?.seconds??null,low:booster?.seconds>0&&booster.seconds<5,
+     scan_mode:booster?.seconds!=null?'tracking':booster?'searching':'waiting_for_key',options:rule.booster,count:booster?.count??0,target:rule.booster.target,repeatsRemaining:0,
+     rune_link_active:link,rune_session:link&&!!booster?.runeSession,rune_used_at:booster?.runeUsedAt??null,goal_reached:link&&!!booster?.runeSession&&booster.count>=rule.booster.target};
+   const mesoTimer=timer(c.timers.find(t=>t.id===c.meso)),janus=activeIcon(2,'janus'),fountain=activeIcon(1,'fountain');
+   const field=frame?.location===2&&!frame.cashShop&&!frame.bossHud;
+   alerts.setJournalStatus?.(journalStatus,live,bossMode,recording ? {
+     session:alerts.isBannerOpen()?journal.recordingSummary(dayRevision):null,
+     rune:flags.rune_detection?{active:runeActive,pending:frame?.rune===1&&!runeActive}:null,
+     booster:flags.booster_detection?boosterState:null,
+     timers:{meso:c.enabled?mesoTimer:null,janus:flags.janus_detection?janus:null,fountain:flags.fountain_detection?fountain:null},
+     required:flags.buff_detection?rule.buffs.required:[],missing,field,
+     buffs:field&&flags.buff_detection?frame.buffs:null
+   }:null);
    change({targets,order:menu.webOrder,analysisSample:browserSettings.sample,autoFps:opts.fps===null,state:{...base,
      assets:assetState(),
      nexonApi:{...base.nexonApi,gameNotices:summary.gameNotices,sundayEvents:summary.sundayEvents,bossDetails:summary.bossDetails,ledger:{...base.nexonApi.ledger,targetMap:summary.ledger?.targetMap??{}}},
@@ -331,20 +346,18 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      observationEquipment:displayedEquipment,
      unknownHud:frame?.unknownHud?{...frame.unknownHud,choices:journal.characterChoices()}:null,
      journalStatus,bossMode:isBossMode(),location:isBossMode()?'boss':['unknown','no_minimap_or_other','hunting','town'][frame?.location??0],minimap:region(frame?.region),expBar:region(frame?.rail),
-     ...times,runeActive:frame?.rune>=0?!!frame.runeConfirmed:null,ocrError:frame?.location===2&&frame.signature==null,idle:{stopped:!!frame?.huntStarted&&frame.idle===3,seconds:frame?.seconds??0,reason:frame?.huntStarted===false?'awaiting_gain':''},
+     ...times,runeActive,ocrError:frame?.location===2&&frame.signature==null,idle:{stopped:!!frame?.huntStarted&&frame.idle===3,seconds:frame?.seconds??0,reason:frame?.huntStarted===false?'awaiting_gain':''},
      runtimePolicy:{mode},performance:{analysis_fps:opts.fps??defaultAnalysisFps,show_resources:opts.resources,booster_hotkey:''},
      devTools:!el('dev-panel').hidden,masterVolume:c.master,muted:c.muted,toastEnabled:c.popups,desktopNotifications:{...desktopNoticeState(),windowOpen:alerts.isBannerOpen()},audio:c.bindings,
      sounds:[...builtInSounds,...c.sounds.map(s=>({...s,builtin:false,missing:false}))],
      voicePack:{selected:c.pack,packs:[{id:female,name:'기본음성(여성)',bundled:true},{id:male,name:'기본음성(남성)',bundled:true},...c.packs],events:voiceEvents,warning:'',timerBindings:{fountain:[],janus:[],meso:[]}},
      runeAlert:rule.rune,stopAlertCount:rule.hunting_stop?.repeat_count??0,stopAlertInterval:rule.hunting_stop?.repeat_interval??5,
-     fountain:activeIcon(1,'fountain'),janus:activeIcon(2,'janus'),booster:{detected:booster?.seconds!=null,seconds:booster?.seconds??null,low:booster?.seconds>0&&booster.seconds<5,
-       scan_mode:booster?.seconds!=null?'tracking':booster?'searching':'waiting_for_key',options:rule.booster,count:booster?.count??0,target:rule.booster.target,repeatsRemaining:0,
-       rune_link_active:link,rune_session:link&&!!booster?.runeSession,rune_used_at:booster?.runeUsedAt??null,goal_reached:link&&!!booster?.runeSession&&booster.count>=rule.booster.target},
+     fountain,janus,booster:boosterState,
      buffs:{options:rule.buffs,active:frame?.buffs?.items??[],catalog:buffCatalog,slotCount:frame?.buffs?.slots??0,uncertain:frame?.buffs?.uncertain,
-       missing:(frame?.buffs?.missing??[]).filter(label=>rule.buffs.required.includes(slots[slotLabels.indexOf(label)])),
+       missing,
        pendantStatus:pendant?.status,pendantItems:pendant?.items??[],pendantCharacter:pendant?.character?.name,
        pendantGear:pendant?.locations,scanError:''},
-     pendantRefresh:buffs.refreshState(),pendantDetection:el('pendant-enable').checked,mesoEnabled:c.enabled,mesoAutoStart:c.auto,mesoTimer:timer(c.timers.find(t=>t.id===c.meso)),timers:c.timers.filter(t=>t.id!==c.meso).map(timer)}});
+     pendantRefresh:buffs.refreshState(),pendantDetection:el('pendant-enable').checked,mesoEnabled:c.enabled,mesoAutoStart:c.auto,mesoTimer,timers:c.timers.filter(t=>t.id!==c.meso).map(timer)}});
  }
  const command=browserCommands({exportBackup,el,alerts,journal,home,buffs,services,refresh,emit,browserSettings,selectDetectedCharacter:(key,id)=>{
    if(!key || frame?.unknownHud?.key!==key)throw Error('게임 화면의 닉네임이 변경되었습니다.');

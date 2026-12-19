@@ -1,6 +1,7 @@
 import {asData} from './alert-store.js';
 import {mountPauseControl,alertsPaused,watchPause} from './alert-pause.js';
 import {floatingMeter} from './floating-meter.js';
+import {floatingBuffs} from './floating-buffs.js';
 import {alertIcon,backgroundNotice} from './browser-settings.js';
 import {female,male,numbers} from './alert-settings.js';
 
@@ -225,12 +226,15 @@ export class AlertOutput{
     }
     if(!finishVisible&&this.current&&!keep(this.current.key)&&this.current.key!=='preview')this.stopAudio();
   }
-  setJournalStatus(text='화면 공유 대기',shared=false,bossMode=false){
+  setJournalStatus(text='화면 공유 대기',shared=false,bossMode=false,summary=null){
     this.journalStatus=text;this.shared=shared;this.bossMode=bossMode;
+    this.buffSummary=shared&&!bossMode?summary:null;
     if(!this.pip)return;
     const doc=this.pip.document,idle=doc.querySelector('.alert-idle');
     if(idle.textContent!==text)idle.textContent=text;
     doc.body.dataset.hunting=shared?(bossMode?'boss':'running'):'waiting';
+    doc.querySelector('.alert-empty').hidden=!!this.buffSummary;
+    this.buffPanel.update(this.buffSummary);
   }
   closeFloating(){
     this.windowRequest=null;
@@ -265,7 +269,8 @@ export class AlertOutput{
     const stopWatching=watchPause(updateWaiting);
     area.append(this.stack,empty);
     const meter=floatingMeter(doc,owner);
-    area.append(meter.panel);
+    this.buffPanel=floatingBuffs(doc,(image,key)=>setAlertImage(image,alertIcon(key)));
+    area.append(meter.panel,this.buffPanel.panel);
     const refresh=()=>{if(this.bossMode)meter.update()};
     this.refreshMeter=refresh;owner.addEventListener('mchrive-meter-frame',refresh);
     header.append(logo,brand,idle);
@@ -273,14 +278,14 @@ export class AlertOutput{
     header.append(controls);
     const unmountPause=mountPauseControl(controls);
     doc.body.append(header,area);
-    this.setJournalStatus(this.journalStatus,this.shared,this.bossMode);
+    this.setJournalStatus(this.journalStatus,this.shared,this.bossMode,this.buffSummary);
     refresh();
     win.addEventListener('pagehide',()=>{
       unmountPause();
       stopWatching();
       owner.removeEventListener('mchrive-meter-frame',refresh);
       if(this.pip!==win)return;
-      this.refreshMeter=null;
+      this.refreshMeter=null;this.buffPanel=null;
       this.home.append(this.stack);this.pip=null;this.onWindowChange?.();
     },{once:true});
     this.onWindowChange?.();
