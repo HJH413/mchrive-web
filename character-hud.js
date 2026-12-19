@@ -92,22 +92,32 @@ class CharacterHud{
       sample.evidence.image=btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer())));
     }
     let c=sample.found;
+    // Anchor the selection to the original lettering, never to a chain of adjacent frames.
+    if(c || sample.evidence.raw==='모두에게')this.anchor=null;
+    else if(this.anchor?.key!==key){
+      const previous=this.anchor;
+      const current=sample.evidence;
+      const score=(field)=>this.identities.similar(previous[field],current[field]);
+      if(!previous || !(score('visual')>=.985 || (score('ink')>=.98 && score('visual')>=.92))){
+        this.anchor={key,visual:current.visual,ink:current.ink};
+      }
+    }
     let applied=false;
     if(c && this.manual?.id!==c.id)this.manual=null;
     if(!c && sample.evidence.raw!=='모두에게'){
       const selected=this.manual;
-      if(selected && (selected.key===key || this.identities.similar(selected.visual,sample.evidence.visual)>=.985))
+      if(selected && selected.anchor===this.anchor)
         c=this.identities.candidates.find(row=>row.id===selected.id);
       if(!c)this.manual=null;
-      if(!c && choice?.key===key){
+      if(!c && choice?.key===this.anchor.key){
         const matches=this.identities.candidates.filter(row=>row.id===choice.id && row.selectable!==false);
         if(matches.length===1){
-          c=matches[0];this.manual={key,id:c.id,visual:sample.evidence.visual};applied=true;
+          c=matches[0];this.manual={id:c.id,anchor:this.anchor};applied=true;
         }
       }
     }
     const result=c?{key,identity:{id:c.id,name:c.name},pendantTarget:c.pendantTarget??null,pendantReason:c.pendantReason}:
-      {key,image:'data:image/png;base64,'+sample.evidence.image};
+      {key,choiceKey:this.anchor?.key,image:'data:image/png;base64,'+sample.evidence.image};
     const evidence=c && !sample.found?{...sample.evidence,manualCharacterId:c.id}:sample.evidence;
     return {result,evidence,applied};
   }

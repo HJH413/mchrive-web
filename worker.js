@@ -294,7 +294,7 @@ async function processFrame(data){
     if(shardReading && data.streamShards)self.postMessage({kind:'storageShards',reading:shardReading});
     const detectedHud=owner?{account:owner.ledger??owner.account,key:character.key,
       image:observation.evidence.image?'data:image/png;base64,'+observation.evidence.image:null}:null;
-    const unknownHud=character?.image && observation.evidence.raw!=='모두에게'?{key:character.key,image:character.image}:null;
+    const unknownHud=character?.image && observation.evidence.raw!=='모두에게'?{key:character.choiceKey??character.key,image:character.image}:null;
     if(data.journal&&signature!==null)journal={signature,...character};
     const rail=railHeight?[left+offset,row+top,railWidth,railHeight]:null;
     const icons=hunting&&timedIcons?timedIcons.update(location,rune<0?-1:Number(runeConfirmed),region,interrupted||geometryChanged,now,width,height,bounds,pixels.buffer,data.buffs):null;
