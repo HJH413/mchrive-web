@@ -1,7 +1,7 @@
 importScripts('runtime-policy.js','vision.js','hunting-frame.js','map-visit.js','monitoring-worker.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
 const visit=new MapVisit();
 let timedIcons,huntingFrame,assetFrame;
-let bossObserver,bossModuleUrl,nextBossSample=0,bossHudUntil=-Infinity;
+let bossObserver,bossModuleUrl,nextBossSample=0,bossHudUntil=-Infinity,clockUntil=-Infinity;
 let runeCandidate=null;
 let huntStartReader,presetReady;
 let connection,profile='',module,clientFrame,resultPtr,observations,experienceTracker;
@@ -152,7 +152,7 @@ async function processFrame(data){
     const interrupted=data.captureInterrupted??data.discontinuity;
     let sourceBounds=clientBounds(original,data.width,data.height);
     let bossReading;
-    if(data.discontinuity || interrupted)bossHudUntil=-Infinity;
+    if(data.discontinuity || interrupted)bossHudUntil=clockUntil=-Infinity;
     if((data.bossMode || data.autoDetect) && (now>=nextBossSample || interrupted)){
       const moduleUrl=data.bossDevModule??'./boss-observer.js';
       if(moduleUrl!==bossModuleUrl){
@@ -162,7 +162,8 @@ async function processFrame(data){
         bossModuleUrl=moduleUrl;
       }
       bossReading=bossObserver(original,data.width,data.height,sourceBounds,data.trackingBoss);
-      if(bossReading.name||bossReading.clock||bossReading.practice||bossReading.death)bossHudUntil=now+2;
+      if(bossReading.name||bossReading.practice||bossReading.death)bossHudUntil=now+2;
+      if(bossReading.clock)clockUntil=now+2;
       nextBossSample=now+.4;
     }
     let {pixels,width,height,bounds}=huntingFrame.prepare(original,data.width,data.height,sourceBounds,now,interrupted);
@@ -217,7 +218,9 @@ async function processFrame(data){
     }
     geometry=shape;
     const checkStop=hunting&&data.buffs?.stopEnabled===true;
-    const bossHud=now<bossHudUntil;
+    // Field boosters share the boss countdown artwork. A clock alone can
+    // suppress missing-map warnings, but must not mask a valid hunting HUD.
+    const bossHud=now<bossHudUntil || (now<clockUntil && (!region || !!data.bossMode || !!data.trackingBoss));
     const watchPreset=hunting && data.buffs?.checkPreset===true;
     const checkShop=checkStop || (locate&&hunting&&data.buffs?.warnMissingMap&&!region&&!bossHud) ||
       watchPreset || (hunting && (data.buffs?.autoMeso===true || data.journal));

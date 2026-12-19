@@ -218,13 +218,13 @@ export class AlertOutput{
     }
     this.display();
   }
-  clearCapture(preserveMap=false,finishVisible=false,preserveHuntingStop=false){
+  clearCapture(preserveMap=false,finishVisible=false,preserveHuntingStop=false,playing=null){
     const keep=key=>key===assetReadingKey||key==='preview:banner'||key.startsWith('timer:')||
       preserveMap&&key==='minimap_missing'||preserveHuntingStop&&key==='hunting_stop';
     for(const c of [...this.cards])if(!keep(c.key)){
       if(!finishVisible || !c.node)this.remove(c);
     }
-    if(!finishVisible&&this.current&&!keep(this.current.key)&&this.current.key!=='preview')this.stopAudio();
+    if(!finishVisible&&this.current&&this.current.key!==playing&&!keep(this.current.key)&&this.current.key!=='preview')this.stopAudio();
   }
   setJournalStatus(text='화면 공유 대기',shared=false,bossMode=false,summary=null){
     this.journalStatus=text;this.shared=shared;this.bossMode=bossMode;

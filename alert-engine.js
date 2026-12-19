@@ -111,7 +111,7 @@ export class AlertEngine{
       this.onMeso?.(reason+' · 일시정지',at);
     }
     const job=this.jobs.get(key);
-    if(!immediate && job && this.sink.current?.key===key && this.sink.current.started)job.remaining=0;
+    if(job && this.sink.current?.key===key && this.sink.current.started)job.remaining=0;
     else if(immediate || job)this.cancel(key,true);
   }
   observeLocation(location,at,lostMap=false){
@@ -246,11 +246,12 @@ export class AlertEngine{
   missingFrame(now){
     this.pauseMeso(now,'화면 수신 중단');
     this.observeHuntingStop(0,0,now);
-    this.clearCapture(false,false,true);
+    this.clearCapture({reset:false,finishVisible:true});
   }
   frame(f,now){
     if(f.mapChanged){
-      this.clearCapture(false);
+      // Drop the old map's queued repeats, but let the current clip finish.
+      this.clearCapture({reset:false,finishPlaying:true});
       this.presetMismatch=null;this.presetCandidate=null;
     }else if(f.discontinuity)this.mapAlert(0,false,false,now);
     const warnMissing=this.config.minimapDetection!==false&&this.config.minimapMissing===true&&!f.cashShop&&!f.bossHud;
@@ -280,7 +281,7 @@ export class AlertEngine{
     else if(f.location===2)this.observeExperience(f,sampleTime);
     this.observeHuntingStop(f.cashShop?3:f.location,f.idle,now);
     if(f.location===3){this.presetMismatch=null;this.presetCandidate=null;}
-    if(f.location!==2){this.clearCapture(f.location===3,true,true);this.tick(now);return;}
+    if(f.location!==2){this.clearCapture({reset:f.location===3,preserveMap:true,finishVisible:true});this.tick(now);return;}
     this.field=true;
     this.observePreset(f,now);
     const rules=this.config.rules;
@@ -382,15 +383,16 @@ export class AlertEngine{
     for(const slot of slots.keys())this.invalidateSlot(slot);
     this.lastBuffs=null;this.buffWarnings.clear();this.observedBuffSlots.clear();
   }
-  clearCapture(reset=true,preserveMap=false,finishVisible=false){
+  clearCapture({reset=true,preserveMap=false,finishVisible=false,finishPlaying=false}={}){
     this.mapLostAt=null;
     if(!preserveMap)this.mapAlert(0,false,false,0);
     if(!finishVisible){this.resetHuntStart();this.stopped=false;this.stopUnknownSince=null;}
     this.field=false;this.runeVisible=false;this.pendingRune=null;this.runeSeen=-Infinity;this.pendantMissing=false;
     if(reset)this.seen.clear();
     else this.seen.delete('booster');
-    for(const key of this.jobs.keys())if(!key.startsWith('timer:')&&!(preserveMap&&key==='minimap_missing')&&!(finishVisible&&key==='hunting_stop'))this.cancel(key,!finishVisible);
-    this.sink.clearCapture(preserveMap,finishVisible,this.stopped);
+    const playing=finishPlaying&&this.sink.current?.started?this.sink.current.key:null;
+    for(const key of this.jobs.keys())if(!key.startsWith('timer:')&&!(preserveMap&&key==='minimap_missing')&&!(finishVisible&&key==='hunting_stop'))this.cancel(key,!finishVisible&&key!==playing);
+    this.sink.clearCapture(preserveMap,finishVisible,this.stopped,playing);
     if(reset)this.resetBuffs();
     this.sink.expire();
   }
