@@ -1,4 +1,5 @@
-importScripts('runtime-policy.js','vision.js','hunting-frame.js','monitoring-worker.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
+importScripts('runtime-policy.js','vision.js','hunting-frame.js','map-visit.js','monitoring-worker.js','asset-reader.js','asset-identity.js','asset-monitor.js','character-hud.js');
+const visit=new MapVisit();
 let timedIcons,huntingFrame,assetFrame;
 let bossObserver,bossModuleUrl,nextBossSample=0,bossHudUntil=-Infinity;
 let runeCandidate=null;
@@ -85,7 +86,7 @@ function missingSceneStamp(pixels,width,height){
   }
   return stamp;
 }
-let lastHuntRevision,vision,previous,geometry,missingScene,nextSearch=0,assets,characterHud;
+let lastHuntRevision,vision,previous,geometry,missingScene,nextSearch=0,earlySearch=0,assets,characterHud;
 async function assetMonitor(){
   const reader=await new AssetReader(module).init();
   return new AssetMonitor(reader,characterHud.identities);
@@ -173,7 +174,7 @@ async function processFrame(data){
     const huntChanged=data.huntRevision!==lastHuntRevision;
     lastHuntRevision=data.huntRevision;
     if(huntChanged){
-      previous=null;nextSearch=0;
+      nextSearch=0;
       if(timedIcons){timedIcons.clear();timedIcons.buffs.reset();timedIcons.timers=[0,1,2].map(createIconTimer);}
     }
     const sameGeometry=geometry===shapeKey()&&!interrupted;
@@ -182,29 +183,46 @@ async function processFrame(data){
       const [x,y,rw,rh]=previous;
       if(module.browser_validate(framePtr,w,h,x-offset,y-top,rw,rh)===1)region=previous;
     }
-    const retryMissing=!previous&&sameGeometry&&now<nextSearch;
-    const stamp=retryMissing?missingSceneStamp(pixels,width,height):null;
-    if(locate&&(now>=nextSearch||(!region&&(!retryMissing||stamp!==missingScene)))){
+    // Keep a search hint even when covered. Only a validated region can
+    // feed location, rune, journal or alarm decisions.
+    const retryMissing=locate&&!region&&sameGeometry&&now<nextSearch;
+    const stamp=retryMissing&&now>=earlySearch?missingSceneStamp(pixels,width,height):null;
+    if(locate&&!region&&(!retryMissing || (stamp!==null && stamp!==missingScene))){
       const found=findMinimap(framePtr,bounds);
       if(found)region=found;
-      else if(!region&&top&&!offset){
+      else if(top&&!offset){
         // An unframed flat band can also be part of the game itself.
         const full=[0,0,width,height];framePtr=clientFrame.prepare(pixels,width,full);
         region=findMinimap(framePtr,full);
         if(region){bounds=full;sourceBounds=full;[offset,top,w,h]=bounds;}
         else framePtr=clientFrame.prepare(pixels,width,bounds);
       }
-      missingScene=region?null:stamp??missingSceneStamp(pixels,width,height);
-      nextSearch=module.next_minimap(now,!!region,2,1);
+      if(!region){
+        missingScene=stamp??missingSceneStamp(pixels,width,height);
+        earlySearch=retryMissing?now+.25:now;
+        nextSearch=now+1;
+      }
     }
+    if(region){previous=region;nextSearch=0;missingScene=null;}
+    else if(!sameGeometry)previous=null;
     const shape=shapeKey();
     const geometryChanged=geometry!==shape;
-    const assetReset=geometryChanged||interrupted;
+    // Resizing changes screen coordinates, not the normalized map landmarks.
+    const resetVisit=interrupted||!locate;
+    let mapChanged=resetVisit && !!visit.current;
+    if(resetVisit)visit.reset();
     if(geometryChanged||interrupted||huntChanged){
       module.browser_reset_tracking(observations,experienceTracker);
       runeCandidate=null;
     }
-    geometry=shape;previous=region;
+    geometry=shape;
+    const checkStop=hunting&&data.buffs?.stopEnabled===true;
+    const bossHud=now<bossHudUntil;
+    const watchPreset=hunting && data.buffs?.checkPreset===true;
+    const checkShop=checkStop || (locate&&hunting&&data.buffs?.warnMissingMap&&!region&&!bossHud) ||
+      watchPreset || (hunting && (data.buffs?.autoMeso===true || data.journal));
+    if(checkShop)huntStartReader??=await import("./hunt-start.js");
+    const cashShop=!!checkShop&&huntStartReader.cashShopFooter(original,data.width,data.height);
     let location=0,rune=-1,runeConfirmed=false,idle=0,seconds=0,signature=null,left,row,railWidth,railHeight;
     if(locate){
       let detectedRune,strongRune,runeX,runeY,observedIdle;
@@ -213,6 +231,16 @@ async function processFrame(data){
       if(module.browser_markers(observations,crop,w*3,Math.max(0,rw-8),Math.max(0,rh-8),resultPtr)<0)
         throw Error('룬·장소 판독 실패');
       [location,detectedRune,strongRune,runeX,runeY]=new Int32Array(module.memory.buffer,resultPtr,5);
+      const priorLocation=visit.location;
+      if(visit.observe(region,location,pixels,width,bounds)){
+        mapChanged=true;
+        runeCandidate=null;
+        // A confirmed town/field switch already has three fresh votes and
+        // town mode clears EXP activity. Don't make it vote twice.
+        if(!priorLocation || location<2 || priorLocation===location)
+          module.browser_reset_tracking(observations,experienceTracker);
+      }
+      if(visit.pending)location=0;
       rune=data.buffs?.runeEnabled===false?-1:detectedRune;
       if(location!==2 || !strongRune || data.buffs?.runeEnabled===false){
         runeCandidate=null;
@@ -225,7 +253,7 @@ async function processFrame(data){
         runeCandidate.last=now;
         runeConfirmed=rune===1 && now-runeCandidate.since>=.4;
       }
-      const trackExperience=hunting&&(data.buffs?.stopEnabled!==false||!!data.journal);
+      const trackExperience=hunting&&!bossHud&&!cashShop&&(data.buffs?.stopEnabled!==false||!!data.journal);
       const expMode=!trackExperience||location===3?0:location===2?1:2;
       if(module.browser_experience(experienceTracker,framePtr,w,h,expMode,now,resultPtr)<0)
         throw Error('경험치 판독 실패');
@@ -234,16 +262,13 @@ async function processFrame(data){
       signature=module.browser_journal_signature(experienceTracker,resultPtr)
         ?new BigUint64Array(module.memory.buffer,resultPtr,1)[0].toString():null;
     }
-    const checkStop=hunting&&data.buffs?.stopEnabled===true;
-    const bossHud=now<bossHudUntil;
     const checkMissing=locate&&hunting&&data.buffs?.warnMissingMap&&!region&&location!==3&&!bossHud;
-    const watchPreset=hunting && data.buffs?.checkPreset===true;
-    const checkShop=checkStop || checkMissing || watchPreset || (hunting && data.buffs?.autoMeso===true);
-    if(checkShop)huntStartReader??=await import("./hunt-start.js");
-    const cashShop=checkShop&&huntStartReader.cashShopFooter(original,data.width,data.height);
-    const checkStart=checkStop&&data.buffs?.needExperience!==false&&location===2;
+    const checkStart=checkStop&&!bossHud&&data.buffs?.needExperience!==false&&location===2;
+    const rail=railHeight?[left+offset,row+top,railWidth,railHeight]:null;
     const experience=(checkStart||checkMissing)&&!cashShop?
-      huntStartReader.readExperience(original,data.width,data.height):null;
+      huntStartReader.readExperience(pixels,width,height,rail):null;
+    if(mapChanged)characterHud?.resetVisit();
+    const trackingReset=geometryChanged||interrupted||mapChanged;
     let journal,asset=null,pending,pendantCharacter;
     const roster=data.roster??data.journal?.roster;
     const seen=new Date(data.wallTime==null?Date.now():data.wallTime*1000).toISOString();
@@ -253,13 +278,15 @@ async function processFrame(data){
     const sourceRegion=sourceRect(region);
     const saveKey=region?[seen.slice(0,19),...sourceRegion].join('/'):null;
     const saveRegion=region&&saveKey!==lastSaveKey;
-    const scanAssets=data.assets&&(!assets||assets.shouldScan(original,data.width,sourceBounds,now,assetReset));
+    const scanAssets=data.assets&&(!assets||assets.shouldScan(original,data.width,sourceBounds,now,trackingReset));
     const assetCapturedAt=seen.replace('Z','000+00:00');
     let sharedCharacter,storageQuantity=null;
-    const readCharacter=(asset=false)=>sharedCharacter??=characterHud.read(framePtr,w,h,asset,data.characterChoice);
+    const inMap=!!visit.current && !!(region||characterHud?.automatic) && !visit.pending && !bossHud && !cashShop;
+    const readCharacter=(asset=false)=>sharedCharacter??=characterHud.read(framePtr,w,h,asset,
+      mapChanged?null:data.characterChoice,{inMap,scale:huntingFrame.scale});
     if(watchPreset)presetReady??=huntStartReader.presetEntryDelay();
     const stableField=presetReady?.(now,watchPreset && location===2 && !!region && !bossHud && !cashShop,
-      huntChanged || geometryChanged || interrupted || data.discontinuity);
+      huntChanged || trackingReset || data.discontinuity);
     const checkPreset=stableField &&
       (data.buffs.binding || (roster??characterHud?.roster)?.some(c=>c.pendantTarget));
     const needIdentity=bossReading?.name||data.journal||data.buffs?.pendantEnabled||checkPreset||data.assets;
@@ -274,7 +301,7 @@ async function processFrame(data){
         if(scanAssets){
           assets??=await assetMonitor();
           const rawPtr=huntingFrame.scale===1?framePtr:assetFrame.prepare(original,data.width,sourceBounds);
-          asset=assets.update(rawPtr,sourceBounds[2],sourceBounds[3],now,assetReset,readCharacter,count=>{storageQuantity=count;},assetCapturedAt);
+          asset=assets.update(rawPtr,sourceBounds[2],sourceBounds[3],now,trackingReset,readCharacter,count=>{storageQuantity=count;},assetCapturedAt);
           assetChoices=assets.choices();
         }
       });
@@ -283,21 +310,22 @@ async function processFrame(data){
       if(!scanAssets)asset=assets.current;
       pending=assetChoices;
     }else if(assets&&(assets.next||assets.source)){assets.clear();assetChoices=undefined;}
-    if(needIdentity)readCharacter();
-    const observation=await sharedCharacter,character=observation?.result;
+    if(needIdentity)readCharacter(storageQuantity!=null);
+    const live=await sharedCharacter;
+    const observation=(inMap && needIdentity ? characterHud.automatic : null)??live;
+    const character=observation?.result;
     const owner=character?.identity
       ?characterHud.identities.candidates.find(c=>c.id===character.identity.id):null;
-    const shardReading=storageQuantity!=null && owner && observation.evidence.raw!=='모두에게'?{
+    const shardReading=storageQuantity!=null && owner && live?.result.identity?.id===owner.id && live.evidence.raw!=='모두에게'?{
       source:'storage',walletShards:storageQuantity,confirmed:{account:owner.ledger??owner.account,name:owner.name},
-      identity:observation.evidence,sharedIdentity:true,visitId:assets.visitId,capturedAt:assetCapturedAt
+      identity:live.evidence,sharedIdentity:true,visitId:assets.visitId,capturedAt:assetCapturedAt
     }:null;
     if(shardReading && data.streamShards)self.postMessage({kind:'storageShards',reading:shardReading});
     const detectedHud=owner?{manual:!!observation.evidence.manualCharacterId,account:owner.ledger??owner.account,key:character.key,
       image:observation.evidence.image?'data:image/png;base64,'+observation.evidence.image:null}:null;
     const unknownHud=character?.image && observation.evidence.raw!=='모두에게'?{key:character.choiceKey??character.key,image:character.image}:null;
     if(data.journal&&signature!==null)journal={signature,...character};
-    const rail=railHeight?[left+offset,row+top,railWidth,railHeight]:null;
-    const icons=hunting&&timedIcons?timedIcons.update(location,rune<0?-1:Number(runeConfirmed),region,interrupted||geometryChanged,now,width,height,bounds,pixels.buffer,data.buffs):null;
+    const icons=hunting&&timedIcons?timedIcons.update(location,rune<0?-1:Number(runeConfirmed),region,trackingReset,now,width,height,bounds,pixels.buffer,data.buffs):null;
     const buffs=data.buffs?.enabled&&timedIcons?timedIcons.buffs.state(now,location===2):null;
     // Identify the exact name image that the pendant reader sampled. The HUD
     // backdrop can change between video frames even while the name stays put.
@@ -319,5 +347,5 @@ async function processFrame(data){
       pendant.hud={...hud,region:sourceRect(hud.region),previewSize:hud.preview?hud.region.slice(2):null};
     }
     const sourceIcons=icons?.map(state=>state?{...state,region:sourceRect(state.region)}:state)??null;
-    self.postMessage({kind:'frame',cashShop,experience,bossReading,bossHud,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons?.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
+    self.postMessage({kind:'frame',mapChanged,cashShop,experience,bossReading,bossHud,shardReading,detectedHud,detectedCharacter:character?.identity?.name??null,unknownHud,choiceApplied:data.characterChoice?!!observation?.applied:undefined,journal,signature,discontinuity:data.discontinuity,sampleTime:now,wallTime:data.wallTime,journalRevision:data.journal?.revision,asset,pending,region:sourceRegion,width:data.width,height:data.height,location,rune,runeConfirmed,rail:sourceRect(rail),idle,seconds,icons:sourceIcons,fountainRead:timedIcons?.fountainRead,buffs,pendant,presetHud,search:sourceBounds});
 }

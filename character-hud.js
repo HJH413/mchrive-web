@@ -34,8 +34,11 @@ class CharacterHud{
     this.reader=new AssetReader(wasm);this.identities=new AssetIdentities(db,wasm,cv);
     this.roster=[];this.invalidate();
   }
+  resetVisit(){
+    this.automatic=null;this.last=null;this.anchor=null;this.manual=null;
+  }
   invalidate(){
-    this.last=null;
+    this.resetVisit();
     const local=this.identities.load().characters;
     const rows=this.roster.map(c=>({...c,keys:[...c.keys],visuals:[...c.visuals],aliases:[...c.aliases]}));
     const registeredKeys=new Set(rows.flatMap(c=>c.keys));
@@ -57,7 +60,17 @@ class CharacterHud{
     }));
     this.invalidate();
   }
-  async read(ptr,w,h,asset=false,choice=null){
+  async read(ptr,w,h,asset=false,choice=null,{inMap=false,scale=1}={}){
+    // Keep the original evidence together. Never learn an obscured name or
+    // a later frame's mask as an alias of the character we already know.
+    // Asset writes require a fresh look at the HUD even on the same map.
+    if(inMap && this.automatic && !asset)return this.automatic;
+    const observation=await this.recognize(ptr,w,h,asset,choice,scale);
+    if(inMap && !this.automatic && observation?.result.identity && this.last.found)
+      this.automatic=observation;
+    return observation;
+  }
+  async recognize(ptr,w,h,asset,choice,scale){
     const hud=this.reader.nickname.read(ptr,w,h);
     if(!hud)return null;
     const key=await nicknameKey(hud.mask);
@@ -90,7 +103,7 @@ class CharacterHud{
       // Bright effects behind the HUD can join adjacent strokes. Respect ambiguous matches.
       if(!sample.found && sample.evidence.raw!=='모두에게' && candidates.length &&
           !matches(sample.evidence.raw).length && !candidates.some(c=>c.keys.includes(key))){
-        const retryName=await this.reader.ocr(sample.patch,true,165).catch(()=>'');
+        const retryName=await this.reader.ocr(sample.patch,true,scale>1?135:165).catch(()=>'');
         const rows=retryName && retryName!=='모두에게' && matches(retryName);
         if(rows && rows.length===1){
           sample.evidence.raw=sample.evidence.name=retryName;

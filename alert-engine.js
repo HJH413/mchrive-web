@@ -249,7 +249,10 @@ export class AlertEngine{
     this.clearCapture(false,false,true);
   }
   frame(f,now){
-    if(f.discontinuity)this.mapAlert(0,false,false,now);
+    if(f.mapChanged){
+      this.clearCapture(false);
+      this.presetMismatch=null;this.presetCandidate=null;
+    }else if(f.discontinuity)this.mapAlert(0,false,false,now);
     const warnMissing=this.config.minimapDetection!==false&&this.config.minimapMissing===true&&!f.cashShop&&!f.bossHud;
     this.mapAlert(f.location,!!f.region,warnMissing,now,f.experience);
     const sampleTime=f.sampleTime??now;

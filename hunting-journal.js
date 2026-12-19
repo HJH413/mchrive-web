@@ -97,6 +97,10 @@ export class HuntRecorder{
     if(this.saved===null || stamp-this.saved>=10)this.flush();
   }
   frame(frame,when,targets=null){
+    if(frame.mapChanged){
+      this.unread=[];
+      this.signature=null;
+    }
     const {signature=null,identity=unknown,image=null}=frame.journal??{};
     const route=this.clock.browser_journal_route(this.timer,frame.connected!==false,frame.location??0,
       !!frame.rail,signature!==null,frame.sampleTime);

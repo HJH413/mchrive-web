@@ -59,6 +59,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
  }
  function updateCharacterDisplay(value){
    const name=value?.detectedCharacter;
+   if(value?.mapChanged)clearCharacterDisplay();
    if(!el('feed').srcObject){
      clearTimeout(nameTimeout);clearTimeout(equipmentTimeout);
      clearCharacterDisplay();return;
@@ -85,7 +86,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
  const times={lastRune:null,lastStop:null,lastExpChange:null};
  const formatClock=new Intl.DateTimeFormat('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  function observe(value){
-   if(!value||value.discontinuity){candidate=null;accepted=null;}
+   if(!value||value.discontinuity||value.mapChanged){candidate=null;accepted=null;}
    if(!value)return;
    const clock=()=>formatClock.format(value.wallTime*1000);
    if(value.runeConfirmed&&(value.discontinuity||!frame?.runeConfirmed))times.lastRune=clock();

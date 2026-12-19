@@ -31,9 +31,12 @@ class HuntingFrame {
     const cv=this.cv;
     this.source.create(height,width,cv.CV_8UC4);
     this.source.data.set(pixels);
-    const client=this.source.roi(new cv.Rect(x,y,w,h));
+    // Lv., nickname and EXP are bottom-anchored. Keep the fractional row
+    // from a window frame at the top rather than cutting across the text.
+    this.insetY=Math.round(h-Math.floor(h/this.scale)*this.scale);
+    const client=this.source.roi(new cv.Rect(x,y+this.insetY,w,h-this.insetY));
     try{
-      cv.resize(client,this.resized,new cv.Size(0,0),1/this.scale,1/this.scale,cv.INTER_LINEAR);
+      cv.resize(client,this.resized,new cv.Size(0,0),1/this.scale,1/this.scale,cv.INTER_CUBIC);
     }finally{client.delete();}
     const rw=this.resized.cols,rh=this.resized.rows;
     return {pixels:this.resized.data.slice(),width:rw,height:rh,bounds:[0,0,rw,rh]};
@@ -51,9 +54,9 @@ class HuntingFrame {
   sourceRect(rect,[left,top,w,h]){
     if(!rect||this.scale===1)return rect;
     const [x,y,rw,rh]=rect;
-    const sx=Math.round(x*this.scale),sy=Math.round(y*this.scale);
+    const sx=Math.round(x*this.scale),sy=this.insetY+Math.round(y*this.scale);
     const right=x+rw===this.resized.cols?w:Math.min(w,Math.round((x+rw)*this.scale));
-    const bottom=y+rh===this.resized.rows?h:Math.min(h,Math.round((y+rh)*this.scale));
+    const bottom=y+rh===this.resized.rows?h:Math.min(h,this.insetY+Math.round((y+rh)*this.scale));
     return [left+sx,top+sy,right-sx,bottom-sy];
   }
 }
