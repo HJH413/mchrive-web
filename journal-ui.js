@@ -1,3 +1,4 @@
+import {nicknameChoices} from './nickname-choices.js';
 import {reportFeature} from './feature-event.js';
 import {journalKernels,HuntRecorder,readJournal,dateAt,midnight,daySeconds,resolveRecordingTargets} from './hunting-journal.js';
 import {journalDatabase,journalRows,applyChanges,assignCharacter,saveSettings} from './journal-store.js';
@@ -46,7 +47,7 @@ export async function journalControls(byId){
     all.checked=recordingTargets===null;
     choices=roster.filter(c=>c.selectable);
     for(const c of local){
-      if(roster.some(r=>r.account===c.account && r.name===c.name))continue;
+      if(roster.some(r=>(r.ledger===c.account || r.account===c.account) && r.name===c.name))continue;
       choices.push({...c,id:'local/'+JSON.stringify([c.account,c.name]),label:c.account+' · '+c.name});
     }
     options(assignee,choices,'캐릭터 선택');
@@ -150,7 +151,7 @@ export async function journalControls(byId){
   byId('hunt-assign-all').onclick=()=>correct(true).catch(showError);
   await refreshRoster();events.addEventListener('change',()=>refreshRoster().catch(showError));
   return {
-    characterChoices(){return choices.map(({id,label})=>({id,label}));},
+    characterChoices(){return nicknameChoices(roster);},
     targets(ids){return configure({targets:ids});},
     async openDay(date,id){
       day.value=date;await render();filter.value=id??'';await render();

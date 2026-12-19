@@ -292,7 +292,7 @@ async function processFrame(data){
       identity:observation.evidence,sharedIdentity:true,visitId:assets.visitId,capturedAt:assetCapturedAt
     }:null;
     if(shardReading && data.streamShards)self.postMessage({kind:'storageShards',reading:shardReading});
-    const detectedHud=owner?{account:owner.ledger??owner.account,key:character.key,
+    const detectedHud=owner?{manual:!!observation.evidence.manualCharacterId,account:owner.ledger??owner.account,key:character.key,
       image:observation.evidence.image?'data:image/png;base64,'+observation.evidence.image:null}:null;
     const unknownHud=character?.image && observation.evidence.raw!=='모두에게'?{key:character.choiceKey??character.key,image:character.image}:null;
     if(data.journal&&signature!==null)journal={signature,...character};

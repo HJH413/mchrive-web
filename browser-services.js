@@ -52,10 +52,10 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
  let query='',page=1,preview=null,detail=null;
  let candidate=null,accepted=null,heldIcons=null;
  let shardProfile,liveReading,liveBalances;
- let displayedName=null,displayedEquipment=null,nameTimeout,equipmentTimeout;
+ let manualName=false,displayedName=null,displayedEquipment=null,nameTimeout,equipmentTimeout;
  let displayedAccount=null,displayedHud=null,pendingCharacter=null;
  function clearCharacterDisplay(){
-   displayedName=null;displayedAccount=null;displayedHud=null;displayedEquipment=null;pendingCharacter=null;
+   manualName=false;displayedName=null;displayedAccount=null;displayedHud=null;displayedEquipment=null;pendingCharacter=null;
  }
  function updateCharacterDisplay(value){
    const name=value?.detectedCharacter;
@@ -68,7 +68,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
    const key=name?JSON.stringify([name,hud?.account]):null;
    if(name && (!displayedName || !changed || value.choiceApplied || key===pendingCharacter)){
      if(changed){displayedEquipment=null;displayedHud=null;}
-     displayedName=name;displayedAccount=hud?.account??null;
+     manualName=!!hud?.manual;displayedName=name;displayedAccount=hud?.account??null;
      if(hud?.image)displayedHud=hud;
      pendingCharacter=null;
      clearTimeout(nameTimeout);
@@ -326,6 +326,7 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      nexonApi:{...base.nexonApi,gameNotices:summary.gameNotices,sundayEvents:summary.sundayEvents,bossDetails:summary.bossDetails,ledger:{...base.nexonApi.ledger,targetMap:summary.ledger?.targetMap??{}}},
      equipmentChanges:summary.equipmentChanges,equipmentRevision,flags,running:live,huntingRunning:live&&isHunting(),busy:el('toggle').disabled&&mode==='normal',connection:live?'connected':'waiting',resolution:el('size').textContent,detectionPreview:null,
      huntingRevision:dayRevision,detectedCharacter:encounterCharacter()??displayedName,
+     manualDetection:manualName&&!encounterCharacter(),
      observationEquipment:displayedEquipment,
      unknownHud:frame?.unknownHud?{...frame.unknownHud,choices:journal.characterChoices()}:null,
      journalStatus,bossMode:isBossMode(),location:isBossMode()?'boss':['unknown','no_minimap_or_other','hunting','town'][frame?.location??0],minimap:region(frame?.region),expBar:region(frame?.rail),

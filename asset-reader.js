@@ -121,7 +121,7 @@ class AssetReader{
     const result=this.wasm.browser_asset_locate(this.state,this.frame);
     if(result<0)throw Error('창고·인벤토리 위치 판독 실패');return result;
   }
-  async ocr(p,nickname=false){
+  async ocr(p,nickname=false,threshold=145){
     if(!this.ocrEngine){
       this.ocrBase??=new URL('ocr/',self.location.href).href;
       importScripts(this.ocrBase+'tesseract.min.js');
@@ -135,7 +135,7 @@ class AssetReader{
       const fg=new OffscreenCanvas(p.w,p.h),fc=fg.getContext('2d'),data=fc.createImageData(p.w,p.h);
       for(let i=0;i<p.w*p.h;i++){
         const rgb=p.bytes.subarray(3*i,3*i+3),max=Math.max(...rgb),min=Math.min(...rgb);
-        const level=max>=145 && (max-min)*255<=95*max?0:255;
+        const level=max>=threshold && (max-min)*255<=95*max?0:255;
         data.data.set([level,level,level,255],4*i);
       }
       fc.putImageData(data,0,0);ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);

@@ -76,6 +76,7 @@ export function huntingRoster(){
       const local=(ledger.characters??[]).filter(c=>c.active!==false);
       const add=(c,id,name,selectable=true,pendantTarget=null,pendantReason='계정 연결 필요')=>choices.push({id,name,selectable,ledger:ledger.id,pendantTarget,pendantReason,
         targetKey:pendantTarget?[ledger.connection,ledger.account,pendantTarget].join(':'):null,
+        world:ledger.world,accountLabel:ledger.connection?rowOf(doc,ledger.connection).alias:ledger.name,
         account:ledger.name,label:[ledger.name,ledger.world,name].filter(Boolean).join(' · '),
         keys:c?.hud_keys??[],images:c?.nickname_images??[],aliases:c?.aliases??[]});
       if(!ledger.connection){for(const c of local)add(c,c.id,c.nickname);continue;}

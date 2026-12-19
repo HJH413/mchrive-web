@@ -40,7 +40,7 @@ class CharacterHud{
     const rows=this.roster.map(c=>({...c,keys:[...c.keys],visuals:[...c.visuals],aliases:[...c.aliases]}));
     const registeredKeys=new Set(rows.flatMap(c=>c.keys));
     for(const c of local){
-      const matches=rows.filter(r=>r.account===c.account && r.name===c.name);
+      const matches=rows.filter(r=>(r.ledger===c.account || r.account===c.account) && r.name===c.name);
       if(matches.length===1){
         const row=matches[0];
         for(const field of ['keys','visuals','aliases'])row[field].push(...(c[field]??[]).filter(v=>field!=='keys'||!registeredKeys.has(v)));
@@ -84,7 +84,20 @@ class CharacterHud{
         const raw=sample.evidence.raw;
         sample.evidence.name=this.reader.wasm.asset_nickname(mem.text(raw),false)?raw:null;
       }finally{mem.close();}
-      sample.found=this.identities.matchHud(sample.evidence);sample.textRead=true;
+      sample.found=this.identities.matchHud(sample.evidence);
+      const candidates=this.identities.candidates;
+      const matches=name=>candidates.filter(c=>c.name===name||c.aliases?.includes(name));
+      // Bright effects behind the HUD can join adjacent strokes. Respect ambiguous matches.
+      if(!sample.found && sample.evidence.raw!=='모두에게' && candidates.length &&
+          !matches(sample.evidence.raw).length && !candidates.some(c=>c.keys.includes(key))){
+        const retryName=await this.reader.ocr(sample.patch,true,165).catch(()=>'');
+        const rows=retryName && retryName!=='모두에게' && matches(retryName);
+        if(rows && rows.length===1){
+          sample.evidence.raw=sample.evidence.name=retryName;
+          sample.found=rows[0];
+        }
+      }
+      sample.textRead=true;
       sample.retryAt=performance.now()+2000;
     }
     if(!sample.evidence.image && (asset || !sample.found)){
