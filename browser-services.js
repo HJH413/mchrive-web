@@ -111,7 +111,14 @@ export function browserServices({exportBackup,home,growth,alerts,journal,buffs,b
      const elapsed=read?Math.max(0,performance.now()/1000-read.at).toFixed(1):null;
      const value=read?.seconds==null?'숫자 없음':read.seconds+'초';
      const fountain=read?`${value} (${elapsed}초 전${read.discarded?', '+read.discarded+'로 제외':''})`:'판독 결과 대기';
-     return '파운틴 최근 판독 · '+fountain+'     메소 회수 · '+(!config.enabled?'미사용':mode[alerts.clock(meso).status]);
+     // The saved game image can be newer than the last worker observation.
+     const exp=!frame?'판독 대기':!isHunting()?'감지 중지':frame.bossHud?'보스 화면':frame.cashShop?'캐시샵':
+       frame.location===3?'마을':frame.location!==2?'사냥터 미확인':
+       !el('hunt-enable').checked&&config.rules.hunting_stop?.enabled===false?'감지 꺼짐':
+       !frame.rail?'바 미감지':frame.signature==null?'숫자 미확인':'숫자 감지';
+     const age=frame?.sampleTime==null?'':` (${Math.max(0,performance.now()/1000-frame.sampleTime).toFixed(1)}초 전)`;
+     return '파운틴 최근 판독 · '+fountain+'     메소 회수 · '+(!config.enabled?'미사용':mode[alerts.clock(meso).status])
+       +'     경험치 · '+exp+age;
    },
    selectPanel(id){
      const restoreOnly=id==='setup-restore';
