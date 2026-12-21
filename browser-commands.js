@@ -165,6 +165,7 @@ export function browserCommands({exportBackup,el,alerts,journal,home,buffs,servi
      case 'importSound':case 'importVoicePack':el(c.action==='importSound'?'sound-add':'pack-add').click();return;
      case 'pendantDetection':check('pendant-enable',c.enabled);emit();return;
      case 'refreshPendantEquipment':await buffs.refreshEquipment();break;
+     case 'acceptHuntingGear':buffs.acceptHuntingGear(c.id,c.accept===true);emit();return;
      case 'performanceOptions':{const o=c.options;if(o.analysis_fps>=5){el('analysis-fps').value=o.analysis_fps;el('analysis-fps').dispatchEvent(new Event('change'));}if(typeof o.show_resources==='boolean')check('perf-enabled',o.show_resources);break;}
      case 'copyPerformanceSummary':await parent.navigator.clipboard.writeText(el('perf-values').textContent);return;
      default:await sound(c);break;

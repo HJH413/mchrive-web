@@ -222,6 +222,11 @@ export class AlertEngine{
     }
   }
   observePreset(f,now){
+    if(f.huntingConfirmed || f.huntingGear?.current===true){
+      if(this.presetMismatch)this.cancel('hunting_preset',true);
+      this.presetMismatch=this.presetCandidate=null;
+      return;
+    }
     const gear=f.huntingGear;
     const target=f.presetTarget;
     const previous=this.presetMismatch;

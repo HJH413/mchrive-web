@@ -10,6 +10,7 @@ export function buffControls(byId){
   let binding=null,lastHud=null,running=false,scopeVersion=0,revision=0,catalogRequest,equipmentRequest;
   let registered=null,maintenanceRetry,lastAutomatic=null;
   let confirmed=null,iconConfirmed=false,inTown=false,freshVisit=false;
+  let acceptedTarget=null,review=null,reviewId=0;
   const manualRefreshUntil=new Map();
   function applyTarget(){
     if(!registered || key.value.trim())return;
@@ -24,6 +25,7 @@ export function buffControls(byId){
     if(!enabled.checked || !pendant.checked)byId('pendant-status').textContent='꺼짐';
   }
   function unlink(){
+    acceptedTarget=null;review=null;
     confirmed=null;iconConfirmed=false;binding=null;lastHud=null;revision++;scopeVersion++;canvas.width=1;canvas.height=1;
     equipmentRequest?.abort();equipmentRequest=null;message.textContent='';
     byId('pendant-status').textContent='캐릭터 미확인';refresh();
@@ -91,9 +93,15 @@ export function buffControls(byId){
   refresh();
   return {
     currentPendant(frameResult){return confirmed??frameResult??(iconConfirmed?{status:'버프창에서 확인'}:null);},
+    acceptHuntingGear(id,accept){
+      if(!review || review.id!==id || review.target!==binding?.target || inTown)return;
+      acceptedTarget=accept?review.target:null;
+      review.accepted=accept;
+    },
     refreshState(){
       const availableNow=available()&&!!binding&&binding.hud===lastHud?.key;
-      return {available:availableNow,pending:!!equipmentRequest,remaining:Math.max(0,Math.ceil((manualRefreshUntil.get(binding?.target)??0)-performance.now()/1000)),error:binding?.error??''};
+      return {available:availableNow,pending:!!equipmentRequest,remaining:Math.max(0,Math.ceil((manualRefreshUntil.get(binding?.target)??0)-performance.now()/1000)),error:binding?.error??'',
+        review:review&&{id:review.id,accepted:review.accepted},pendantConfirmed:iconConfirmed};
     },
     async refreshEquipment(){
       const state=this.refreshState(),now=performance.now()/1000;
@@ -121,6 +129,7 @@ export function buffControls(byId){
       byId('buff-status').textContent=enabled.checked?(rows.join(' / ') || (state?.slots?'감지된 버프 없음':'판독 대기')):'꺼짐';
       let result=data?.pendant;
       if(data?.location===3 && running){
+        acceptedTarget=null;review=null;
         if(!inTown){
           confirmed=null;iconConfirmed=false;lastAutomatic=null;freshVisit=true;scopeVersion++;revision++;
           equipmentRequest?.abort();equipmentRequest=null;
@@ -170,9 +179,19 @@ export function buffControls(byId){
         canvas.getContext('2d').putImageData(new ImageData(lastHud.preview,w,h),0,0);
       }else if(!lastHud?.preview && canvas.width!==1)canvas.width=1;
       const presetMatches=presetHud && binding && (binding.automatic?binding.target===autoTarget:binding.hud===presetHud.key);
+      if(acceptedTarget && binding && binding.target!==acceptedTarget)acceptedTarget=null;
       if(presetMatches){
         data.presetTarget=binding.target;
         if(!binding.error && now<binding.equipment?.until)data.huntingGear=binding.equipment.locations;
+      }
+      if(data){
+        const gear=data.huntingGear;
+        const worn=iconConfirmed || gear?.current===true;
+        if(presetMatches && !worn && gear?.active && gear.hunting && gear.active!==gear.hunting){
+          if(review?.target!==binding.target)
+            review={id:++reviewId,target:binding.target,accepted:acceptedTarget===binding.target};
+        }else review=null;
+        data.huntingConfirmed=worn || !!review?.accepted;
       }
       if(presetMatches || (available() && !confirmed && !inTown && binding && lastHud?.key===binding.hud)){
         const fresh=freshVisit;freshVisit=false;
