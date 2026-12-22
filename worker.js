@@ -86,7 +86,7 @@ function missingSceneStamp(pixels,width,height){
   }
   return stamp;
 }
-let lastHuntRevision,vision,previous,geometry,missingScene,nextSearch=0,earlySearch=0,assets,characterHud;
+let expLayout,lastHuntRevision,vision,previous,geometry,missingScene,nextSearch=0,earlySearch=0,assets,characterHud;
 async function assetMonitor(){
   const reader=await new AssetReader(module).init();
   return new AssetMonitor(reader,characterHud.identities);
@@ -213,7 +213,9 @@ async function processFrame(data){
     let mapChanged=resetVisit && !!visit.current;
     if(resetVisit)visit.reset();
     if(geometryChanged||interrupted||huntChanged){
-      module.browser_reset_tracking(observations,experienceTracker);
+      const layout=sourceBounds.slice(2).join('/')+'/'+huntingFrame.scale;
+      module.browser_reset_tracking(observations,experienceTracker,layout!==expLayout);
+      expLayout=layout;
       runeCandidate=null;
     }
     geometry=shape;
@@ -241,7 +243,7 @@ async function processFrame(data){
         // A confirmed town/field switch already has three fresh votes and
         // town mode clears EXP activity. Don't make it vote twice.
         if(!priorLocation || location<2 || priorLocation===location)
-          module.browser_reset_tracking(observations,experienceTracker);
+          module.browser_reset_tracking(observations,experienceTracker,false);
       }
       if(visit.pending)location=0;
       rune=data.buffs?.runeEnabled===false?-1:detectedRune;

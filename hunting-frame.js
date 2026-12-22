@@ -24,7 +24,7 @@ class HuntingFrame {
         if(measured)break;
       }
       // A covered level label gives no evidence that the user changed scale.
-      this.scale=measured||(this.key===key&&!interrupted?this.scale:1);
+      this.scale=measured||(this.key===key?this.scale:1);
       this.key=key;this.nextCheck=now+0.5;
     }
     if(this.scale===1)return {pixels,width,height,bounds};
